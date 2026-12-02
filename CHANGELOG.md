@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+### Added — paper-menu-type-gui 1.1.0
+
+- `StockedShop.java`：全服共用庫存的交易介面。`PlayerPurchaseEvent` 檢查並扣庫存（賣完就取消，伺服器會重送交易清單），下一 tick 以新的 `MerchantRecipe`（`uses` = 已售出）重建所有開著的介面並呼叫 `MerchantView#updateRecipes()`（Paper 26.3 build 270 起）；1.21.11 沒有這個方法，以 `// @1.21.11:` 改為重新開啟介面
+- 行為依 Paper 26.3 build 273 原始碼確認（`MerchantResultSlot`、`CraftMerchantCustom`、`CraftMerchantView`）；需要玩家在線，只做兩版編譯驗證
+- 範例 3：每日限量商店（每天午夜補貨）；Fallback 補上「改了交易但介面沒更新」「超賣」「每個玩家各自一份庫存」
+
 ### Changed — Paper 26.3 build 273
 
 - 26.3 dev bundle／paper-api 由 `26.3.build.258-stable` 升到 `26.3.build.273-stable`（`verify/`、`PLATFORM.md`、各技能建置範例、README、網站文件頁）；實機檢查的 Paper 伺服器隨之改為 build 273
