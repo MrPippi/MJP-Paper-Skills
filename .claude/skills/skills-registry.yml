@@ -1319,11 +1319,11 @@ skills:
       - "addRecipes"
 
   - id: paper-menu-type-gui
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-ui
-    description: "Paper MenuType 原版介面：可攜式工作台、鐵砧、切石機、鍛造台與自訂交易，方塊實體類介面的暫存陷阱 / Paper MenuType vanilla menus: portable crafting table, anvil, stonecutter, smithing, custom merchant, block-entity menu caveats"
+    description: "Paper MenuType 原版介面：可攜式工作台、鐵砧、切石機、鍛造台與自訂交易（全服共用庫存、開著的介面即時更新），方塊實體類介面的暫存陷阱 / Paper MenuType vanilla menus: portable crafting table, anvil, stonecutter, smithing, custom merchant (shared stock, live updates to open screens), block-entity menu caveats"
     skill_file: paper/paper-menu-type-gui/SKILL.md
     examples_file: paper/paper-menu-type-gui/examples.md
     inputs:
@@ -1343,6 +1343,8 @@ skills:
         description: "可攜式鐵砧與花費上限"
       - name: "TradeMenu.java"
         description: "自訂交易介面"
+      - name: "StockedShop.java"
+        description: "全服共用庫存的交易介面，購買或補貨時即時更新開著的介面"
     tags: [paper-api, menu-type, gui, anvil, merchant]
     trigger_keywords:
       - "MenuType"
@@ -1352,6 +1354,9 @@ skills:
       - "open vanilla menu"
       - "custom merchant"
       - "AnvilView"
+      - "限量商店"
+      - "limited stock shop"
+      - "updateRecipes"
 
   - id: paper-datapack-bundling
     version: "1.0.1"

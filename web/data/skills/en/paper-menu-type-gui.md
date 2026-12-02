@@ -40,6 +40,21 @@ merchant.setRecipes(List.of(offer(new ItemStack(Material.EMERALD), new ItemStack
 player.openInventory(MenuType.MERCHANT.builder().merchant(merchant).title(Component.text("Wandering Baker")).build(player));
 ```
 
+### StockedShop.java (shared stock, live updates)
+
+```java
+@EventHandler(ignoreCancelled = true)
+public void onPurchase(PlayerPurchaseEvent event) {               // fires before a custom merchant trade; cancelling resends the offers
+    int index = view.getTopInventory().getSelectedRecipeIndex();
+    if (stock[index] <= 0) { event.setCancelled(true); return; }   // someone else bought the last one this tick
+    stock[index]--;
+    queueRefresh();                                                // next tick: update every open screen
+}
+
+view.getMerchant().setRecipes(recipes());   // uses = sold so far, so a sold-out offer shows vanilla's red cross
+view.updateRecipes();                       // Paper 26.3 build 270+; on 1.21.11 open the menu again
+```
+
 ---
 
 ## Rules
@@ -48,6 +63,8 @@ player.openInventory(MenuType.MERCHANT.builder().merchant(merchant).title(Compon
 - `checkReachable` defaults to `false`; with `true` the screen closes when the player walks out of reach
 - Block-entity menus (furnace, brewing stand, hopper, shulker box, 9x3 / 9x6 chest, crafter) without `location` use a **temporary block entity that is not in the world**: it does not run (a furnace never smelts) and nothing saves its contents; use `Bukkit.createInventory` for storage
 - Track your own screens by player UUID, not by title text
+- Changed offers (`setRecipes`, `setUses`) do **not** reach a screen that is already open: from Paper 26.3 build 270 call `MerchantView#updateRecipes()`, which recalculates the result slot and resends the offers; 1.21.11 has no such method, so reopen the menu
+- Check and decrement a shared stock in `PlayerPurchaseEvent`, not only in the display; each `Merchant` counts `uses` on its own offers
 
 ---
 

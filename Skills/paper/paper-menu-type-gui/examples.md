@@ -97,3 +97,60 @@ public final class RemoteFurnace {
 
 - If the block at the location is not a furnace, Paper silently falls back to a temporary furnace that never smelts; the type check above prevents that
 - An unloaded chunk would have to be loaded first; refusing is simpler than loading chunks on demand
+
+---
+
+## Example 3: Limited daily shop
+
+**Input:**
+```
+a /dailyshop with 3 offers, 20 of each per day for the whole server; restock at midnight
+```
+
+**Output — one `StockedShop` for the whole server; the restock runs on the main thread, and every open screen shows the refill at once:**
+```java
+package com.example.workstations;
+
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+
+public final class DailyShopPlugin extends JavaPlugin {
+
+    private static final ZoneId ZONE = ZoneId.systemDefault();
+
+    private StockedShop shop;
+
+    @Override
+    public void onEnable() {
+        shop = new StockedShop(this, Component.text("Daily Shop"), List.of(
+                new StockedShop.Offer(new ItemStack(Material.EMERALD, 2), new ItemStack(Material.GOLDEN_APPLE), 20),
+                new StockedShop.Offer(new ItemStack(Material.EMERALD, 8), new ItemStack(Material.ENDER_PEARL, 4), 20),
+                new StockedShop.Offer(new ItemStack(Material.DIAMOND), new ItemStack(Material.EXPERIENCE_BOTTLE, 16), 20)));
+        getServer().getPluginManager().registerEvents(shop, this);
+        scheduleRestock();
+    }
+
+    /** Ticks until the next midnight, then once a day; the stock is in memory, so a restart also refills it. */
+    private void scheduleRestock() {
+        LocalDateTime now = LocalDateTime.now(ZONE);
+        long ticks = Math.max(1, Duration.between(now, LocalDate.now(ZONE).plusDays(1).atStartOfDay()).toSeconds() * 20);
+        Bukkit.getScheduler().runTaskTimer(this, shop::restock, ticks, 24L * 60 * 60 * 20);
+    }
+
+    public StockedShop shop() {
+        return shop;                                    // the /dailyshop command calls shop().open(player)
+    }
+}
+```
+
+- The timer drifts when the server lags (a tick is not always 50 ms); a shop that must restock exactly at midnight should check the date in a short repeating task instead
+- Keep the stock in a database if it must survive restarts (see `paper-sqlite-repository`); `StockedShop` only holds it in memory
