@@ -19,7 +19,7 @@ export const SERVER_PROJECTS = ['paper', 'folia'];
 const USER_AGENT = 'mjp-paper-skills-runtime-check/1.0 (+https://github.com/MrPippi/MJP-Paper-Skills)';
 const PREPARED_DIRS = ['libraries', 'versions', 'cache'];
 
-/** The dev bundle verify/build.gradle pins for `mc`, e.g. 26.3.build.258-stable. */
+/** The dev bundle verify/build.gradle pins for `mc`, e.g. 26.3.build.273-stable. */
 export function pinnedBundle(mc) {
   const gradle = fs.readFileSync(path.join(REPO_ROOT, 'verify', 'build.gradle'), 'utf8');
   const escaped = mc.replace(/\./g, '\\.');
@@ -29,7 +29,7 @@ export function pinnedBundle(mc) {
 }
 
 /**
- * The server build to test: Paper matches the dev bundle (26.3.build.258-stable → build 258; a SNAPSHOT → the
+ * The server build to test: Paper matches the dev bundle (26.3.build.273-stable → build 258; a SNAPSHOT → the
  * latest build); Folia has no dev bundle of its own here, so it uses its latest build for `mc`.
  */
 export function serverBuildFor(mc, bundle, project = 'paper') {

@@ -196,7 +196,7 @@ For APIs beyond the templates, the [NMS quick reference](docs/paper-nms) covers 
 |------|-----------|
 | Minecraft / Paper | 1.21.11 and 26.3 (templates default to 26.3; 1.21.11 differences are marked `// @1.21.11:`) (`paper-world-clock` is 26.3 only) |
 | Spigot | Not a target. Each `SKILL.md` states whether it is Paper only, core portable or works on Spigot (checked against Spigot-API 26.3) |
-| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.258-stable` |
+| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.273-stable` |
 | Java | 21 (1.21.11) / 25 (26.3) |
 | Build | Gradle 9.7.1+ (verified with 9.8.1), Groovy DSL |
 | Paperweight userdev | `2.0.0-beta.24` (NMS skills only; no `reobfJar` needed) |

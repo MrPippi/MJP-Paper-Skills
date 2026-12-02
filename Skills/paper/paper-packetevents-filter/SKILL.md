@@ -69,7 +69,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.258-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
     compileOnly 'com.github.retrooper:packetevents-spigot:2.13.0'
     compileOnly 'com.comphenix.protocol:ProtocolLib:5.3.0'
 }

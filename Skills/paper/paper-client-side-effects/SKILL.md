@@ -69,7 +69,7 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). Only
 
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.258-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
 }
 ```
 

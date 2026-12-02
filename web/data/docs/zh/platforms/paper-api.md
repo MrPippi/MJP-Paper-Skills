@@ -32,7 +32,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.258-stable' // 1.21.11：'1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable' // 1.21.11：'1.21.11-R0.1-SNAPSHOT'
 
     // 軟依賴（伺服器上由對應插件提供，不可打包進 jar）
     compileOnly 'com.github.MilkBowl:VaultAPI:1.7.1'
@@ -56,7 +56,7 @@ tasks.withType(JavaCompile).configureEach {
 
 | 項目 | 26.3（預設） | 1.21.11 |
 |------|-------------|---------|
-| `paper-api` 版本 | `26.3.build.258-stable` | `1.21.11-R0.1-SNAPSHOT` |
+| `paper-api` 版本 | `26.3.build.273-stable` | `1.21.11-R0.1-SNAPSHOT` |
 | Java toolchain / `options.release` | `25` | `21` |
 | `plugin.yml` / `paper-plugin.yml` 的 `api-version` | `'26.3'` | `'1.21.11'` |
 

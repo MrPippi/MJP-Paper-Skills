@@ -62,7 +62,7 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). The 
 
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.258-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
     compileOnly 'org.xerial:sqlite-jdbc:3.49.1.0'
     testImplementation 'org.xerial:sqlite-jdbc:3.49.1.0'
     testImplementation platform('org.junit:junit-bom:5.11.4')

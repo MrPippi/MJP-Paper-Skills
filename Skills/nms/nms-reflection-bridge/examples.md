@@ -12,7 +12,7 @@ cache_enabled: true
 **build.gradle (no Paperweight):**
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.258-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
 }
 ```
 

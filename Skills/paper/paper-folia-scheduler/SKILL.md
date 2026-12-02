@@ -20,7 +20,7 @@ Folia runs each group of nearby chunks ("region") on its own thread. There is no
 | World-independent: broadcasts, console commands, game rules, weather and time | `getGlobalRegionScheduler()` | main thread | the global region thread |
 | Database, files, HTTP | `getAsyncScheduler()` | pool thread | pool thread |
 
-Observed at runtime (the same jar on Paper 26.3 build 258, Paper 1.21.11, Folia 26.3 build 28 and Folia 1.21.11):
+Observed at runtime (the same jar on Paper 26.3 build 273, Paper 1.21.11, Folia 26.3 build 30 and Folia 1.21.11):
 
 | Behavior | Paper | Folia |
 |------|------|------|

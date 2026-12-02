@@ -45,7 +45,7 @@ public void onTimeSkip(TimeSkipEvent event) {        // 26.3: TimeSkipEvent exte
 - Always use `world.getDefaultClock()` and handle `null` (the Nether has no clock)
 - Worlds of the same type share one `WorldClock` key, but pause, rate and time are **per world**
 - Apply settings in `onEnable` and in `WorldLoadEvent`
-- Runtime-verified on Paper 26.3 build 258: a paused world advanced 0 ticks in 40, rate 4 advanced 160, a paused clock with a rate still did not move; a cancelled `/time add` left the time unchanged; after a restart the 0.5 rate and an arena paused at 6000 were kept
+- Runtime-verified on Paper 26.3 build 273: a paused world advanced 0 ticks in 40, rate 4 advanced 160, a paused clock with a rate still did not move; a cancelled `/time add` left the time unchanged; after a restart the 0.5 rate and an arena paused at 6000 were kept
 
 ---
 

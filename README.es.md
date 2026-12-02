@@ -196,7 +196,7 @@ Para las APIs que las plantillas no cubren, la [referencia rápida de NMS](docs/
 |------|-----------|
 | Minecraft / Paper | 1.21.11 y 26.3 (las plantillas usan 26.3 por defecto; las diferencias de 1.21.11 se marcan con `// @1.21.11:`) (`paper-world-clock` solo 26.3) |
 | Spigot | No es objetivo. Cada `SKILL.md` indica si es solo Paper, núcleo portable o funciona en Spigot (verificado con Spigot-API 26.3) |
-| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.258-stable` |
+| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.273-stable` |
 | Java | 21 (1.21.11) / 25 (26.3) |
 | Compilación | Gradle 9.7.1+ (verificado con 9.8.1), Groovy DSL |
 | Paperweight userdev | `2.0.0-beta.24` (solo skills de NMS; no se necesita `reobfJar`) |
