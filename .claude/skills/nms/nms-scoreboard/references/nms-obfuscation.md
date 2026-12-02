@@ -34,7 +34,7 @@ plugins {
 }
 
 dependencies {
-    paperweight.paperDevBundle('26.3.build.258-stable')
+    paperweight.paperDevBundle('26.3.build.273-stable')
 }
 
 java {

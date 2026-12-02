@@ -97,7 +97,7 @@ MJP-Paper-Skills/
 | 項目 | 內容 |
 |------|------|
 | MC 版本 | 1.21.11、26.3 |
-| Paper Dev Bundle | `26.3.build.258-stable`（預設）、`1.21.11-R0.1-SNAPSHOT` |
+| Paper Dev Bundle | `26.3.build.273-stable`（預設）、`1.21.11-R0.1-SNAPSHOT` |
 | Paperweight | `io.papermc.paperweight.userdev` 2.0.0-beta.24+ |
 | 命名 | Mojang 官方名稱（26.1 起原版不再混淆；Paper runtime 直接使用） |
 | Java | 25（26.3）／21（1.21.11） |
@@ -218,7 +218,7 @@ plugins {
 }
 
 dependencies {
-    paperweight.paperDevBundle('26.3.build.258-stable')
+    paperweight.paperDevBundle('26.3.build.273-stable')
 }
 
 java {

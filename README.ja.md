@@ -196,7 +196,7 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 |------|-----------|
 | Minecraft / Paper | 1.21.11 と 26.3（テンプレートは 26.3 が既定。1.21.11 との差異は `// @1.21.11:` で明示）（`paper-world-clock` は 26.3 のみ） |
 | Spigot | 対象外。各 `SKILL.md` に Paper 専用・コア移植可・Spigot で動作のいずれかを明記（Spigot-API 26.3 で確認） |
-| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.258-stable` |
+| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.273-stable` |
 | Java | 21 (1.21.11) / 25 (26.3) |
 | ビルド | Gradle 9.7.1+（9.8.1 で検証済み）、Groovy DSL |
 | Paperweight userdev | `2.0.0-beta.24`（NMS スキルのみ。`reobfJar` は不要） |

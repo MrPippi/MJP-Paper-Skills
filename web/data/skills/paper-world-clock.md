@@ -71,7 +71,7 @@ public void onTimeSkip(TimeSkipEvent event) {        // 26.3：TimeSkipEvent 繼
 - 一律用 `world.getDefaultClock()` 並處理 `null`（地獄沒有時鐘）
 - 同類型世界共用同一個 `WorldClock` key，但暫停、流速、時間**每個世界各自獨立**
 - 在 `onEnable` 與 `WorldLoadEvent` 都套用設定
-- 實機驗證（Paper 26.3 build 258）：暫停世界 40 tick 前進 0、流速 4 前進 160、暫停中即使設流速也不前進；`/time add` 被取消後時間不變；重啟後流速 0.5 與暫停在 6000 的競技場都保留
+- 實機驗證（Paper 26.3 build 273）：暫停世界 40 tick 前進 0、流速 4 前進 160、暫停中即使設流速也不前進；`/time add` 被取消後時間不變；重啟後流速 0.5 與暫停在 6000 的競技場都保留
 
 ---
 

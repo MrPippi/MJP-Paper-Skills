@@ -61,7 +61,7 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). Soft
 
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.258-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
     compileOnly('com.github.MilkBowl:VaultAPI:1.7.1') { exclude group: 'org.bukkit' }
     compileOnly 'me.clip:placeholderapi:2.11.6'
     compileOnly 'com.github.retrooper:packetevents-spigot:2.13.0'

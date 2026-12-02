@@ -15,7 +15,7 @@ plugins {
 }
 
 def targets = [
-    '26.3'   : [bundle: '26.3.build.258-stable', java: 25],
+    '26.3'   : [bundle: '26.3.build.273-stable', java: 25],
     '1.21.11': [bundle: '1.21.11-R0.1-SNAPSHOT', java: 21],
 ]
 def mc = providers.gradleProperty('mc').getOrElse('26.3')

@@ -40,7 +40,7 @@ repositories {
 
 dependencies {
     // Paperweight provides Mojang-mapped Paper + NMS API
-    paperweight.paperDevBundle('26.3.build.258-stable')
+    paperweight.paperDevBundle('26.3.build.273-stable')
 }
 
 java {
@@ -75,7 +75,7 @@ tasks {
 
 | Item | 26.3 (default) | 1.21.11 |
 |------|-------------|---------|
-| `paperweight.paperDevBundle(...)` | `'26.3.build.258-stable'` | `'1.21.11-R0.1-SNAPSHOT'` |
+| `paperweight.paperDevBundle(...)` | `'26.3.build.273-stable'` | `'1.21.11-R0.1-SNAPSHOT'` |
 | `JavaLanguageVersion.of(...)` / `options.release.set(...)` | `25` | `21` |
 | `api-version` in `paper-plugin.yml` | `'26.3'` | `'1.21.11'` |
 
@@ -140,7 +140,7 @@ public final class MyNmsPlugin extends JavaPlugin {
 | `1.21.11-R0.1-SNAPSHOT` (**verified**) | 1.21.11 | `org.bukkit.craftbukkit` | `net.minecraft.server.level.ServerPlayer` |
 | `26.1.2.build.<n>-stable` | 26.1.2 | `org.bukkit.craftbukkit` | same as above |
 | `26.2.build.135-stable` (no longer verified; last 26.2 build) | 26.2 | `org.bukkit.craftbukkit` | same as above |
-| `26.3.build.258-stable` (**default, verified**) | 26.3 | `org.bukkit.craftbukkit` | same as above |
+| `26.3.build.273-stable` (**default, verified**) | 26.3 | `org.bukkit.craftbukkit` | same as above |
 
 > From 26.x on, the Paper dev bundle version format changed to `<MC version>.build.<build number>-<channel>` (no longer `-R0.1-SNAPSHOT`). The latest build can be looked up at
 > https://repo.papermc.io/repository/maven-public/io/papermc/paper/dev-bundle/maven-metadata.xml

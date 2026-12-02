@@ -40,7 +40,7 @@ repositories {
 
 dependencies {
     // Paperweight 提供 Mojang-mapped Paper + NMS API
-    paperweight.paperDevBundle('26.3.build.258-stable')
+    paperweight.paperDevBundle('26.3.build.273-stable')
 }
 
 java {
@@ -75,7 +75,7 @@ tasks {
 
 | 項目 | 26.3（預設） | 1.21.11 |
 |------|-------------|---------|
-| `paperweight.paperDevBundle(...)` | `'26.3.build.258-stable'` | `'1.21.11-R0.1-SNAPSHOT'` |
+| `paperweight.paperDevBundle(...)` | `'26.3.build.273-stable'` | `'1.21.11-R0.1-SNAPSHOT'` |
 | `JavaLanguageVersion.of(...)` / `options.release.set(...)` | `25` | `21` |
 | `paper-plugin.yml` 的 `api-version` | `'26.3'` | `'1.21.11'` |
 
@@ -140,7 +140,7 @@ public final class MyNmsPlugin extends JavaPlugin {
 | `1.21.11-R0.1-SNAPSHOT`（**已驗證**） | 1.21.11 | `org.bukkit.craftbukkit` | `net.minecraft.server.level.ServerPlayer` |
 | `26.1.2.build.<n>-stable` | 26.1.2 | `org.bukkit.craftbukkit` | 同上 |
 | `26.2.build.135-stable`（不再驗證；26.2 最後一個 build） | 26.2 | `org.bukkit.craftbukkit` | 同上 |
-| `26.3.build.258-stable`（**預設、已驗證**） | 26.3 | `org.bukkit.craftbukkit` | 同上 |
+| `26.3.build.273-stable`（**預設、已驗證**） | 26.3 | `org.bukkit.craftbukkit` | 同上 |
 
 > 26.x 起 Paper dev bundle 版本格式改為 `<MC版本>.build.<build號>-<channel>`（不再是 `-R0.1-SNAPSHOT`），可在
 > https://repo.papermc.io/repository/maven-public/io/papermc/paper/dev-bundle/maven-metadata.xml 查詢最新 build。

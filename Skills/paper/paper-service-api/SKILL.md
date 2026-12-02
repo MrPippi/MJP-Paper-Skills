@@ -53,7 +53,7 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). In a
 ```groovy
 // shop/build.gradle
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.258-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
     compileOnly project(':wallet')   // only so WalletApi is visible at compile time; must not be packaged into the jar
 }
 ```

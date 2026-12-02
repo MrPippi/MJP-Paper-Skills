@@ -32,7 +32,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.258-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
 
     // Soft dependencies (provided by the corresponding plugins on the server; must not be bundled into the jar)
     compileOnly 'com.github.MilkBowl:VaultAPI:1.7.1'
@@ -56,7 +56,7 @@ tasks.withType(JavaCompile).configureEach {
 
 | Item | 26.3 (default) | 1.21.11 |
 |------|-------------|---------|
-| `paper-api` version | `26.3.build.258-stable` | `1.21.11-R0.1-SNAPSHOT` |
+| `paper-api` version | `26.3.build.273-stable` | `1.21.11-R0.1-SNAPSHOT` |
 | Java toolchain / `options.release` | `25` | `21` |
 | `api-version` in `plugin.yml` / `paper-plugin.yml` | `'26.3'` | `'1.21.11'` |
 

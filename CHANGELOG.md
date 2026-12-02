@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Changed — Paper 26.3 build 273
+
+- 26.3 dev bundle／paper-api 由 `26.3.build.258-stable` 升到 `26.3.build.273-stable`（`verify/`、`PLATFORM.md`、各技能建置範例、README、網站文件頁）；實機檢查的 Paper 伺服器隨之改為 build 273
+- 重新驗證：26.3 全部範本編譯與片段 import 檢查通過；實機檢查 14 個情境 207 項全過（Paper 26.3 build 273、Folia 26.3 build 30）。`paper-world-clock`、`paper-folia-scheduler` 的實機紀錄改為新 build
+
 ### Changed — 平台改由 registry 定義
 
 - registry `platforms` 新增 `label`、`skills_dir`、`category_prefix`、`targets`、`references`、`language`、`forbidden_imports`、`snippet_docs`、`skill_list`（原平台層級的 `mc_versions` 改為 `targets`）；技能層級的 `mc_versions` 不變（也接受 `targets`）

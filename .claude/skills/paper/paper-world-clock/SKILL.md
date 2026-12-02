@@ -20,7 +20,7 @@ Minecraft 26.1 replaced the single "day time" with **world clocks** (`minecraft:
 | Nobody may change time in the arena world | cancel `ClockTimeSkipEvent` |
 | Sleeping skips the night only in the survival world | allow `NIGHT_SKIP` there, cancel it elsewhere |
 
-Observed on Paper 26.3 build 258 with the default configuration (runtime test):
+Observed on Paper 26.3 build 273 with the default configuration (runtime test):
 
 | Fact | Detail |
 |------|------|
@@ -234,7 +234,7 @@ src/main/java/com/example/clock/
 | Which clock | `world.getDefaultClock()`; never assume `WorldClocks.OVERWORLD` for every world, and handle `null` |
 | Freeze | Set the time first, then pause; a paused clock does not advance even with a rate set (verified) |
 | Day length | `rate = 20 min / desired length`; affects the day/night cycle and everything driven by the clock |
-| Per world | Pause / rate / time are per world (observed on 26.3 build 258); apply them to each world explicitly |
+| Per world | Pause / rate / time are per world (observed on 26.3 build 273); apply them to each world explicitly |
 | Blocking changes | Listen to `TimeSkipEvent` (26.3: a `ClockTimeSkipEvent` subclass with `getWorld()`) and cancel it; `SkipReason.NIGHT_SKIP` is sleeping |
 | Old code | `World#setTime` still works on 26.3 and maps to the default clock, but cannot pause or change the rate |
 
