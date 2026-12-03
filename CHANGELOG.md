@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Added — paper-chat-renderer（registry 7.7.0，共 40 個技能）
+
+- `paper-chat-renderer`（新分類 `paper-chat`）：`AsyncChatDecorateEvent` 依權限開放玩家顏色標籤（只有顏色、裝飾、漸層，不開放 click／hover／insert）；`AsyncChatEvent` 在 `LOWEST` 取消禁言訊息、在 `HIGH` 依頻道與忽略名單過濾 `viewers()`（保留發送者與主控台），並設定每位觀看者渲染的 `ChatRenderer`（管理員 MiniMessage 格式、玩家文字以 `Placeholder.component` 插入、觀看者名稱高亮）；`/ignore`、`/staffchat` 以 Brigadier 註冊。範例：禁言並以 `SignedMessage.Signature` 從所有客戶端刪除最近的訊息、以玩家執行緒更新的位置快照做區域聊天
+- 行為依 Paper 26.3 build 273 原始碼確認（`ChatProcessor`、`ImprovedChatDecorator`、`ServerGamePacketListenerImpl#handleChat`、`CraftPlayer#deleteMessage`）：非預設渲染器改用 `paper:raw` 聊天類型、修改後的文字以未簽章內容送出、未動過的 `viewers()` 走原版廣播；需要玩家連線，只做兩版編譯驗證（範本與範例皆編譯）
+
 ### Added — paper-menu-type-gui 1.1.0
 
 - `StockedShop.java`：全服共用庫存的交易介面。`PlayerPurchaseEvent` 檢查並扣庫存（賣完就取消，伺服器會重送交易清單），下一 tick 以新的 `MerchantRecipe`（`uses` = 已售出）重建所有開著的介面並呼叫 `MerchantView#updateRecipes()`（Paper 26.3 build 270 起）；1.21.11 沒有這個方法，以 `// @1.21.11:` 改為重新開啟介面

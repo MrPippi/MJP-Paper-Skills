@@ -108,7 +108,7 @@ permissions:
 | 僅 Paper 的 API | 使用的技能 |
 |------|------|
 | Adventure / MiniMessage（`net.kyori.*`）— Spigot 沒有內建 Adventure | 幾乎所有技能（訊息） |
-| `io.papermc.paper.*`（Dialog、Brigadier `Commands`、lifecycle、registry 事件、資料元件、`AsyncChatEvent`、世界邊界事件、`Tick`） | `paper-dialog-ui`、`paper-brigadier-command`、`paper-chest-gui`、`paper-client-side-effects`、`paper-discord-bridge`、`paper-registry-events`、`paper-data-components` |
+| `io.papermc.paper.*`（Dialog、Brigadier `Commands`、lifecycle、registry 事件、資料元件、`AsyncChatEvent`、`ChatRenderer`、世界邊界事件、`Tick`） | `paper-dialog-ui`、`paper-chat-renderer`、`paper-brigadier-command`、`paper-chest-gui`、`paper-client-side-effects`、`paper-discord-bridge`、`paper-registry-events`、`paper-data-components` |
 | `Entity#teleportAsync`、`World#getChunkAtAsync`、`ItemStack#editMeta`、`Bukkit#getMinecraftVersion`、`PlayerKickEvent.Cause`、`org.bukkit.GameRules` | `paper-safe-teleport`、`paper-disposable-world`、`paper-combat-tag`、`paper-chest-gui`、`paper-packetevents-filter` |
 
 每個 `SKILL.md` 的版本段落用三種等級標明 Spigot 狀態：
