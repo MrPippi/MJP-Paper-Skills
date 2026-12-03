@@ -1,4 +1,4 @@
-version: "7.6.0"
+version: "7.7.0"
 updated: "2026-11-28"
 description: "MJP-Paper-Skills — Minecraft Paper Agent Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
 
@@ -1505,6 +1505,50 @@ skills:
       - "display entity"
       - "插值動畫"
       - "浮空文字"
+
+  - id: paper-chat-renderer
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-chat
+    description: "Paper 聊天格式：AsyncChatEvent＋ChatRenderer 每位觀看者各自渲染（提及高亮）、AsyncChatDecorateEvent 依權限開放玩家顏色標籤（不開放 click／hover）、viewers 做頻道與忽略名單、禁言、簽章訊息刪除、非同步聊天執行緒規則 / Paper chat formatting: AsyncChatEvent + per-viewer ChatRenderer (mention highlights), permission-gated player color tags in AsyncChatDecorateEvent (never click / hover), viewers for channels and ignore lists, mutes, signed message deletion, async chat thread rules"
+    skill_file: paper/paper-chat-renderer/SKILL.md
+    examples_file: paper/paper-chat-renderer/examples.md
+    inputs:
+      - name: format
+        description: "管理員撰寫的 MiniMessage 聊天格式（含 <name>、<message>）"
+        required: true
+      - name: channels
+        description: "聊天頻道與可讀取的權限"
+        required: false
+      - name: player_formatting
+        description: "玩家可使用的格式標籤與權限"
+        required: false
+      - name: moderation
+        description: "忽略名單、限時禁言、刪除訊息"
+        required: false
+    outputs:
+      - name: "ChatFormatter.java"
+        description: "AsyncChatEvent：禁言、依頻道與忽略名單過濾 viewers、每位觀看者渲染"
+      - name: "ChatInput.java"
+        description: "AsyncChatDecorateEvent：依權限解析玩家的顏色標籤"
+      - name: "ChatState.java"
+        description: "執行緒安全的頻道、忽略名單、禁言狀態"
+      - name: "ChatStyle.java"
+        description: "不可變的聊天格式"
+      - name: "Channel.java"
+        description: "頻道與讀取權限"
+    tags: [paper-api, chat, chat-renderer, minimessage, adventure]
+    trigger_keywords:
+      - "聊天格式"
+      - "chat format"
+      - "AsyncChatEvent"
+      - "ChatRenderer"
+      - "聊天頻道"
+      - "staff chat"
+      - "忽略玩家"
+      - "禁言"
+      - "提及高亮"
 
 platforms:
   # Each platform is one folder of skills plus the tooling that checks them. The scripts

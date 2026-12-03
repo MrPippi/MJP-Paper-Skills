@@ -51,6 +51,7 @@ const ICON_BY_SUFFIX: Record<string, PixelIconName> = {
   data: 'book',
   ui: 'chest',
   display: 'sign',
+  chat: 'sign',
   player: 'head',
   world: 'grass',
   gameplay: 'sword',

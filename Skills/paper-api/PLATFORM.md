@@ -108,7 +108,7 @@ The templates target Paper. Spigot-API 26.3 contains only the `org.bukkit` and `
 | Paper-only API | Used by |
 |------|------|
 | Adventure / MiniMessage (`net.kyori.*`) — Spigot has no native Adventure | almost every skill (messages) |
-| `io.papermc.paper.*` (Dialog, Brigadier `Commands`, lifecycle, registry events, data components, `AsyncChatEvent`, world border events, `Tick`) | `paper-dialog-ui`, `paper-brigadier-command`, `paper-chest-gui`, `paper-client-side-effects`, `paper-discord-bridge`, `paper-registry-events`, `paper-data-components` |
+| `io.papermc.paper.*` (Dialog, Brigadier `Commands`, lifecycle, registry events, data components, `AsyncChatEvent`, `ChatRenderer`, world border events, `Tick`) | `paper-dialog-ui`, `paper-chat-renderer`, `paper-brigadier-command`, `paper-chest-gui`, `paper-client-side-effects`, `paper-discord-bridge`, `paper-registry-events`, `paper-data-components` |
 | `Entity#teleportAsync`, `World#getChunkAtAsync`, `ItemStack#editMeta`, `Bukkit#getMinecraftVersion`, `PlayerKickEvent.Cause`, `org.bukkit.GameRules` | `paper-safe-teleport`, `paper-disposable-world`, `paper-combat-tag`, `paper-chest-gui`, `paper-packetevents-filter` |
 
 Each `SKILL.md` states its Spigot status in its version section with one of three levels:
@@ -148,3 +148,4 @@ Paper stopped importing new Spigot API after its 2024-12-13 hard fork, so APIs a
 | `paper-world-clock` | paper-world | Per-world clock control (26.3 only) |
 | `paper-folia-scheduler` | paper-threading | Paper and Folia scheduling with region, entity, global and async schedulers |
 | `paper-display-entities` | paper-display | TextDisplay / ItemDisplay holograms and animations, one copy guaranteed |
+| `paper-chat-renderer` | paper-chat | Chat formats with AsyncChatEvent and ChatRenderer: channels, ignore, mutes, safe player colors |
