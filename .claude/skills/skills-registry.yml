@@ -1,4 +1,4 @@
-version: "7.7.0"
+version: "7.8.0"
 updated: "2026-11-28"
 description: "MJP-Paper-Skills — Minecraft Paper Agent Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
 
@@ -1549,6 +1549,118 @@ skills:
       - "忽略玩家"
       - "禁言"
       - "提及高亮"
+
+  - id: paper-resource-pack
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-network
+    description: "Paper 伺服器資源包：設定階段（AsyncPlayerConnectionConfigureEvent）送出並等載入完成才進服、多個資源包、固定 UUID 與 SHA-1、ResourcePackCallback 狀態、拒絕或失敗時中斷連線、遊戲中重新載入與小遊戲專用資源包 / Paper server resource packs: sent during configuration (AsyncPlayerConnectionConfigureEvent) and loaded before join, multiple packs, stable UUIDs and SHA-1, ResourcePackCallback status, disconnect on decline or failure, in-game reload and per-minigame packs"
+    skill_file: paper/paper-resource-pack/SKILL.md
+    examples_file: paper/paper-resource-pack/examples.md
+    inputs:
+      - name: packs
+        description: "每個資源包的名稱、網址與 SHA-1"
+        required: true
+      - name: required
+        description: "拒絕或載入失敗時是否中斷連線"
+        required: false
+      - name: hosting
+        description: "CDN 或伺服器自己提供"
+        required: false
+    outputs:
+      - name: "PackDelivery.java"
+        description: "設定階段送出並等待結果、遊戲中重送、每位玩家的狀態"
+      - name: "PackSpec.java"
+        description: "不可變的資源包定義（固定 UUID、驗證 SHA-1）"
+      - name: "PackHasher.java"
+        description: "本機 zip 的 SHA-1"
+      - name: "PackPlugin.java"
+        description: "讀設定、計算缺少的雜湊、/packreload"
+    tags: [paper-api, resource-pack, configuration-phase, adventure]
+    trigger_keywords:
+      - "資源包"
+      - "resource pack"
+      - "材質包"
+      - "強制資源包"
+      - "ResourcePackRequest"
+      - "sendResourcePacks"
+      - "PlayerResourcePackStatusEvent"
+      - "AsyncPlayerConnectionConfigureEvent"
+
+  - id: paper-proxy-messaging
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-integration
+    description: "以 BungeeCord 頻道與 BungeeCord／Velocity 代理溝通：Connect 傳送、PlayerCount、GetServers、GetServer、Forward 跨伺服器自訂資料，需要線上玩家當載體、回應以 CompletableFuture 配對並逾時、轉發資料視為不可信 / Plugin messaging with BungeeCord / Velocity proxies on the BungeeCord channel: Connect, PlayerCount, GetServers, GetServer, Forward for cross-server data, a connected player as carrier, responses matched to futures with timeouts, forwarded data treated as untrusted"
+    skill_file: paper/paper-proxy-messaging/SKILL.md
+    examples_file: paper/paper-proxy-messaging/examples.md
+    inputs:
+      - name: proxy
+        description: "BungeeCord 或 Velocity（Velocity 需開 bungee-plugin-message-channel）"
+        required: true
+      - name: servers
+        description: "代理設定中的伺服器名稱"
+        required: false
+      - name: forwarded_messages
+        description: "要轉給其他子伺服器的自訂資料"
+        required: false
+    outputs:
+      - name: "ProxyMessenger.java"
+        description: "透過任一線上玩家送出請求、以 future 配對回應並逾時、分派轉發資料"
+      - name: "NoCarrierException.java"
+        description: "沒有玩家在線可載送訊息"
+      - name: "ProxyPlugin.java"
+        description: "註冊頻道、/hub、以 Forward 全網公告"
+    tags: [paper-api, bungeecord, velocity, plugin-messaging, cross-server]
+    trigger_keywords:
+      - "BungeeCord 頻道"
+      - "plugin messaging"
+      - "跨伺服器"
+      - "cross-server"
+      - "傳送到其他伺服器"
+      - "PlayerCount"
+      - "Velocity 訊息"
+      - "全網廣播"
+
+  - id: paper-custom-advancements
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-gameplay
+    description: "Paper 自訂進度：插件內附資料包放進度 JSON（自己的分頁、背景、父子關係、隱藏挑戰、獎勵），只用不帶條件的 minecraft:impossible／tick 觸發讓同一份 JSON 在 1.21.11 與 26.3 都能載入，由 Java 授予條件、多條件進度條、自訂公告 / Paper custom advancements: advancement JSON in a plugin-bundled data pack (own tab, background, parents, hidden challenges, rewards), condition-free minecraft:impossible / tick triggers so one JSON loads on 1.21.11 and 26.3, criteria awarded from Java, multi-criteria progress bars, custom announcements"
+    skill_file: paper/paper-custom-advancements/SKILL.md
+    examples_file: paper/paper-custom-advancements/examples.md
+    inputs:
+      - name: tab
+        description: "根進度：標題、圖示、背景"
+        required: true
+      - name: advancements
+        description: "每個進度的父進度、框型、條件數、是否隱藏、獎勵"
+        required: true
+      - name: triggers
+        description: "授予條件的遊戲事件"
+        required: false
+    outputs:
+      - name: "advancement/*.json"
+        description: "分頁與進度（內附資料包）"
+      - name: "QuestBootstrap.java"
+        description: "bootstrap 時註冊內附資料包"
+      - name: "Quests.java"
+        description: "授予單一條件與步驟計數、讀取進度"
+      - name: "QuestPlugin.java"
+        description: "進服與擊殺時授予（PDC 計數）、自訂公告"
+    tags: [paper-api, advancement, datapack, quest]
+    trigger_keywords:
+      - "自訂進度"
+      - "custom advancement"
+      - "成就"
+      - "任務進度"
+      - "awardCriteria"
+      - "AdvancementProgress"
+      - "進度分頁"
+      - "PlayerAdvancementDoneEvent"
 
 platforms:
   # Each platform is one folder of skills plus the tooling that checks them. The scripts

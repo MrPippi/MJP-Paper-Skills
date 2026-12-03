@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+### Added — paper-resource-pack、paper-proxy-messaging、paper-custom-advancements（registry 7.8.0，共 43 個技能）
+
+- `paper-resource-pack`（`paper-network`）：在 `AsyncPlayerConnectionConfigureEvent`（設定階段、虛擬執行緒）送出資源包並阻塞等待結果，玩家進服時已套用；`ResourcePackCallback` 追蹤狀態（設定階段不會觸發 `PlayerResourcePackStatusEvent`）、「必須」的資源包被拒或失敗時自行中斷連線（伺服器只對 `server.properties` 的資源包這樣做）、由名稱產生固定 UUID、`replace(true)`、缺 SHA-1 時以 `computeHashAndBuild` 計算、`/packreload`。範例：以 JDK HttpServer 自行提供 zip、小遊戲專用資源包加掛與移除。行為依 Paper 26.3 build 273 原始碼確認（`PaperConfigurationTask`、`ServerCommonPacketListenerImpl`）；需要玩家連線，只做兩版編譯驗證
+- `paper-proxy-messaging`（`paper-integration`）：BungeeCord 頻道的 Connect、PlayerCount、GetServers、GetServer、Forward；以任一線上玩家當載體、回應依子頻道與參數排隊配對並 5 秒逾時、`sync()` 回主執行緒、保留子頻道名稱檢查、轉發資料當不可信輸入。範例：即時人數的伺服器選單、HMAC 簽章的跨伺服器訊息。原始碼確認：`sendPluginMessage` 只在連線已註冊的頻道送出（沒走代理或 Velocity 未開 `bungee-plugin-message-channel` 時靜默丟棄）、`BungeeCord` ↔ `bungeecord:main` 對應；需要代理與玩家，只做兩版編譯驗證
+- `paper-custom-advancements`（`paper-gameplay`）：插件內附資料包的進度分頁（`minecraft:tick` 根進度、`minecraft:impossible` 條件、五步進度條、隱藏挑戰、經驗獎勵），`Quests` 授予／步驟計數／重設，擊殺數存在玩家 PDC、`PlayerAdvancementDoneEvent` 改公告。逐檔比對兩版原版進度 JSON：`display`、`requirements`、`rewards.experience` 相同，觸發條件格式改變，因此不帶條件的進度兩版通用。實機檢查（新情境 `custom-advancements`，26.3 與 1.21.11 各 19 項）：資料包啟用、四個進度載入、父子關係、條件、requirements、框型、隱藏旗標、`/minecraft:reload` 後仍在
+
 ### Added — paper-chat-renderer（registry 7.7.0，共 40 個技能）
 
 - `paper-chat-renderer`（新分類 `paper-chat`）：`AsyncChatDecorateEvent` 依權限開放玩家顏色標籤（只有顏色、裝飾、漸層，不開放 click／hover／insert）；`AsyncChatEvent` 在 `LOWEST` 取消禁言訊息、在 `HIGH` 依頻道與忽略名單過濾 `viewers()`（保留發送者與主控台），並設定每位觀看者渲染的 `ChatRenderer`（管理員 MiniMessage 格式、玩家文字以 `Placeholder.component` 插入、觀看者名稱高亮）；`/ignore`、`/staffchat` 以 Brigadier 註冊。範例：禁言並以 `SignedMessage.Signature` 從所有客戶端刪除最近的訊息、以玩家執行緒更新的位置快照做區域聊天

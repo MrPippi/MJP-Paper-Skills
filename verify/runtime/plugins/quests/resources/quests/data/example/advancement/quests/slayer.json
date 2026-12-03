@@ -1,0 +1,26 @@
+{
+  "parent": "example:quests/first_steps",
+  "criteria": {
+    "kill_1": { "trigger": "minecraft:impossible" },
+    "kill_2": { "trigger": "minecraft:impossible" },
+    "kill_3": { "trigger": "minecraft:impossible" },
+    "kill_4": { "trigger": "minecraft:impossible" },
+    "kill_5": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["kill_1"], ["kill_2"], ["kill_3"], ["kill_4"], ["kill_5"]],
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "text": "Slayer"
+    },
+    "description": {
+      "text": "Defeat 5 hostile mobs"
+    },
+    "frame": "goal"
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

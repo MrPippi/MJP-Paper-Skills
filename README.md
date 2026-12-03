@@ -8,7 +8,7 @@ Low-level NMS with official Mojang names and pure Paper API, for any AI coding t
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-40-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-43-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
@@ -30,7 +30,7 @@ AI coding tools often get Paper plugins subtly wrong: outdated or obfuscated NMS
 - **Official Mojang names**: NMS code uses Paperweight userdev and the names Minecraft ships unobfuscated since 26.1.
 - **Thread-safe by design**: each skill states which thread every call runs on (main, Netty IO or async).
 - **Tool-agnostic**: the open [Agent Skills](https://agentskills.io) format works with Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI and more.
-- **Two tracks**: 16 NMS skills for low-level work and 24 Paper API skills that need only `paper-api`.
+- **Two tracks**: 16 NMS skills for low-level work and 27 Paper API skills that need only `paper-api`.
 - **Readable docs**: every skill is also published on the [documentation site](https://mrpippi.github.io/MJP-Paper-Skills), in English and Traditional Chinese.
 
 ## Contents
@@ -119,7 +119,7 @@ Describe the feature in plain language. The tool matches your request against ea
 
 ## Skill Catalog
 
-40 skills, all compile-verified against Paper 1.21.11 and 26.3. Browse them with filters and full templates on the [documentation site](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills); the machine-readable index is [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
+43 skills, all compile-verified against Paper 1.21.11 and 26.3. Browse them with filters and full templates on the [documentation site](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills); the machine-readable index is [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
 
 ### NMS (16 skills, requires Paperweight userdev)
 
@@ -142,7 +142,7 @@ Describe the feature in plain language. The tool matches your request against ea
 | Bridge | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | Reflection-based NMS access without Paperweight |
 | Bridge | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | Adapter pattern for multi-version NMS support |
 
-### Paper API (24 skills, requires only `paper-api`)
+### Paper API (27 skills, requires only `paper-api`)
 
 | Category | Skill | What it does |
 |----------|-------|--------------|
@@ -170,6 +170,9 @@ Describe the feature in plain language. The tool matches your request against ea
 | Threading | [`paper-folia-scheduler`](Skills/paper/paper-folia-scheduler/SKILL.md) | Paper and Folia scheduling with one code path: region, entity, global and async schedulers |
 | Display | [`paper-display-entities`](Skills/paper/paper-display-entities/SKILL.md) | Holograms and animated item/block displays with TextDisplay and ItemDisplay, one copy guaranteed |
 | Chat | [`paper-chat-renderer`](Skills/paper/paper-chat-renderer/SKILL.md) | Chat formats with AsyncChatEvent and per-viewer ChatRenderer: channels, ignore lists, mutes, safe player colors |
+| Network | [`paper-resource-pack`](Skills/paper/paper-resource-pack/SKILL.md) | Resource packs sent during configuration and loaded before players join; required packs enforced |
+| Integration | [`paper-proxy-messaging`](Skills/paper/paper-proxy-messaging/SKILL.md) | BungeeCord / Velocity plugin messaging: send players, player counts, server lists, cross-server Forward |
+| Gameplay | [`paper-custom-advancements`](Skills/paper/paper-custom-advancements/SKILL.md) | Custom advancement tabs in a bundled data pack, awarded from Java, one JSON for both versions |
 
 ---
 
@@ -214,12 +217,12 @@ The canonical `build.gradle` and `paper-plugin.yml` templates live in the two `P
 MJP-Paper-Skills/
 ├── .claude/skills/           # Ready-to-copy skill folder (mirrors Skills/, except the PLATFORM folders)
 ├── Skills/                   # Canonical skill sources
-│   ├── skills-registry.yml   # Index of all 40 skills (paper-nms + paper-api)
+│   ├── skills-registry.yml   # Index of all 43 skills (paper-nms + paper-api)
 │   ├── _shared/              # Threading and naming rules shared by all skills
 │   ├── paper-nms/PLATFORM.md # NMS build.gradle / paper-plugin.yml templates, version table
 │   ├── paper-api/PLATFORM.md # Paper API build setup, soft-dependency coordinates
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/ (16 NMS skills)
-│   └── paper/<skill-id>/     # SKILL.md (+ template.md for long templates) + examples.md + references/ (24 Paper API skills)
+│   └── paper/<skill-id>/     # SKILL.md (+ template.md for long templates) + examples.md + references/ (27 Paper API skills)
 ├── scripts/                  # references/ sync, template extraction, catalog sync, runtime checks, dev bundle canary
 ├── verify/                   # Gradle project that compiles the extracted templates for each version
 │   └── runtime/              # Real-server scenarios: probe plugins and expected checks per skill

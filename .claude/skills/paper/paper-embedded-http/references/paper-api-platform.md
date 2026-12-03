@@ -151,3 +151,6 @@ Paper stopped importing new Spigot API after its 2024-12-13 hard fork, so APIs a
 | `paper-folia-scheduler` | paper-threading | Paper and Folia scheduling with region, entity, global and async schedulers |
 | `paper-display-entities` | paper-display | TextDisplay / ItemDisplay holograms and animations, one copy guaranteed |
 | `paper-chat-renderer` | paper-chat | Chat formats with AsyncChatEvent and ChatRenderer: channels, ignore, mutes, safe player colors |
+| `paper-resource-pack` | paper-network | Resource packs sent during configuration and loaded before join, stable UUIDs, enforced required packs |
+| `paper-proxy-messaging` | paper-integration | BungeeCord / Velocity plugin messaging: Connect, PlayerCount, GetServers, Forward with timeouts |
+| `paper-custom-advancements` | paper-gameplay | Custom advancements in a bundled data pack, awarded from Java, one JSON for both versions |

@@ -18,7 +18,7 @@ MJP-Paper-Skills (Minecraft Paper Agent Skills) 是一套 Paper 插件開發的 
 執行時目錄：**`.claude/skills/`**（Claude Code 專用）
 規範來源：**`Skills/`**（authoritative source，與 `.claude/skills/` 內容相同）
 
-Web app（`web/`）保留供文件瀏覽；`web/data/skills/` 含全部 40 個技能頁面。
+Web app（`web/`）保留供文件瀏覽；`web/data/skills/` 含全部 43 個技能頁面。
 
 ### Repository Layout
 
@@ -35,12 +35,12 @@ MJP-Paper-Skills/
 │   ├── skills-canary.yml                ← 每週一：有更新的 Paper dev bundle（新 build 或下一版 beta）時先編譯一次，不擋 PR
 │   └── skills-runtime.yml               ← 在真的 Paper（部分情境另跑 Folia）伺服器上跑 verify/runtime/ 的情境（改到涵蓋的技能時、每週一），不擋 PR
 ├── .claude/
-│   └── skills/                          ← Claude Code 執行時（40 個技能，與 Skills/ 同步）
+│   └── skills/                          ← Claude Code 執行時（43 個技能，與 Skills/ 同步）
 │       ├── skills-registry.yml          ← 與 Skills/ 相同
 │       ├── _shared/
 │       └── nms/
 ├── Skills/                              ← Canonical source
-│   ├── skills-registry.yml              ← v7.7.0，40 個技能（paper-nms + paper-api）
+│   ├── skills-registry.yml              ← v7.8.0，43 個技能（paper-nms + paper-api）
 │   ├── _shared/
 │   │   ├── nms-threading.md
 │   │   ├── nms-obfuscation.md
@@ -67,7 +67,7 @@ MJP-Paper-Skills/
 │       ├── network.md                   ← Netty pipeline 結構與執行緒模型
 │       └── bukkit-nms-bridge.md         ← Bukkit ↔ NMS 橋接轉換表
 └── web/                                 ← Next.js 文件站
-    └── data/skills/                     ← 40 個技能 .md（已完整）
+    └── data/skills/                     ← 43 個技能 .md（已完整）
 ```
 
 ---
@@ -109,7 +109,7 @@ MJP-Paper-Skills/
 
 ## Skills Index
 
-所有技能以 `Skills/skills-registry.yml`（v7.7.0）為準（共 40 個：NMS 16 個、Paper API 24 個）。✅ = 已同步至 `.claude/skills/`。
+所有技能以 `Skills/skills-registry.yml`（v7.8.0）為準（共 43 個：NMS 16 個、Paper API 27 個）。✅ = 已同步至 `.claude/skills/`。
 
 **NMS 技能**（`platform: paper-nms`，`Skills/nms/`）
 
@@ -160,6 +160,9 @@ MJP-Paper-Skills/
 | `paper-folia-scheduler` | paper-threading | Paper／Folia 共用排程：區域、實體（retired）、全域、非同步排程器，folia-supported、teleportAsync | ✅ |
 | `paper-display-entities` | paper-display | Display 實體全息字與插值動畫：非持久化＋區塊載入重建、PDC 清除重複、單一玩家可見 | ✅ |
 | `paper-chat-renderer` | paper-chat | AsyncChatEvent＋ChatRenderer 聊天格式：每位觀看者渲染、頻道／忽略名單、禁言、玩家顏色標籤限制 | ✅ |
+| `paper-resource-pack` | paper-network | 伺服器資源包：設定階段送出並等載入完成、固定 UUID 與 SHA-1、強制資源包自行中斷連線 | ✅ |
+| `paper-proxy-messaging` | paper-integration | BungeeCord／Velocity plugin messaging：傳送、人數、伺服器清單、Forward，需線上玩家、逾時配對 | ✅ |
+| `paper-custom-advancements` | paper-gameplay | 內附資料包的自訂進度：不帶條件的觸發、Java 授予、進度條，兩版同一份 JSON | ✅ |
 
 ---
 
@@ -295,7 +298,7 @@ Paper API 技能（`Skills/paper/`）使用相同結構，差異：`name: paper-
 
 ## Web App (`web/`)
 
-Next.js 16 靜態匯出至 `web/out/`。`web/data/skills/` 含全部 40 個技能（每個一個 `.md`）。
+Next.js 16 靜態匯出至 `web/out/`。`web/data/skills/` 含全部 43 個技能（每個一個 `.md`）。
 
 ```bash
 cd web

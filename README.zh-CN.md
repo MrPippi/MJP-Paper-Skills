@@ -8,7 +8,7 @@
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-40-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-43-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
@@ -30,7 +30,7 @@ AI 编程工具经常在 Paper 插件上出现细微错误：过时或已混淆�
 - **Mojang 官方名称**：NMS 代码使用 Paperweight userdev，以及 Minecraft 自 26.1 起以未混淆形式发布的名称。
 - **线程安全的设计**：每个技能都会说明每次调用在哪个线程执行（主线程、Netty IO 或异步）。
 - **不限工具**：开放的 [Agent Skills](https://agentskills.io) 格式可用于 Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI 等工具。
-- **两条路线**：16 个处理底层工作的 NMS 技能，以及 24 个只需 `paper-api` 的 Paper API 技能。
+- **两条路线**：16 个处理底层工作的 NMS 技能，以及 27 个只需 `paper-api` 的 Paper API 技能。
 - **易读的文档**：每个技能也发布在[文档网站](https://mrpippi.github.io/MJP-Paper-Skills)上，提供英文和繁体中文版本。
 
 ## 目录
@@ -119,7 +119,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## 技能目录
 
-共 40 个技能，均已针对 Paper 1.21.11 和 26.3 完成编译验证。可在[文档网站](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)按条件筛选并查看完整模板；机器可读的索引为 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)。
+共 43 个技能，均已针对 Paper 1.21.11 和 26.3 完成编译验证。可在[文档网站](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)按条件筛选并查看完整模板；机器可读的索引为 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)。
 
 ### NMS（16 个技能，需要 Paperweight userdev）
 
@@ -142,7 +142,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 桥接 | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | 不依赖 Paperweight、通过反射访问 NMS |
 | 桥接 | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | 支持多版本 NMS 的适配器模式 |
 
-### Paper API（24 个技能，只需 `paper-api`）
+### Paper API（27 个技能，只需 `paper-api`）
 
 | 类别 | 技能 | 功能 |
 |----------|-------|--------------|
@@ -170,6 +170,9 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 线程 | [`paper-folia-scheduler`](Skills/paper/paper-folia-scheduler/SKILL.md) | Paper 与 Folia 共用的调度：区域、实体、全局与异步调度器 |
 | 显示 | [`paper-display-entities`](Skills/paper/paper-display-entities/SKILL.md) | 用 TextDisplay、ItemDisplay 制作全息字与动画展示，保证只有一份 |
 | 聊天 | [`paper-chat-renderer`](Skills/paper/paper-chat-renderer/SKILL.md) | 用 AsyncChatEvent 与按观看者渲染的 ChatRenderer 做聊天格式：频道、忽略列表、禁言、安全的玩家颜色 |
+| 网络 | [`paper-resource-pack`](Skills/paper/paper-resource-pack/SKILL.md) | 在配置阶段发送资源包并等加载完成才进服，强制资源包自行断开连接 |
+| 集成 | [`paper-proxy-messaging`](Skills/paper/paper-proxy-messaging/SKILL.md) | BungeeCord／Velocity plugin messaging：传送玩家、人数、服务器列表、跨服 Forward |
+| 玩法 | [`paper-custom-advancements`](Skills/paper/paper-custom-advancements/SKILL.md) | 内置数据包的自定义进度页签，由 Java 授予，两个版本同一份 JSON |
 
 ---
 
@@ -214,12 +217,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 MJP-Paper-Skills/
 ├── .claude/skills/           # 可直接复制的技能文件夹（镜像 Skills/，PLATFORM 文件夹除外）
 ├── Skills/                   # 技能的标准来源
-│   ├── skills-registry.yml   # 全部 40 个技能的索引（paper-nms + paper-api）
+│   ├── skills-registry.yml   # 全部 43 个技能的索引（paper-nms + paper-api）
 │   ├── _shared/              # 所有技能共用的线程与命名规则
 │   ├── paper-nms/PLATFORM.md # NMS build.gradle / paper-plugin.yml 模板、版本表
 │   ├── paper-api/PLATFORM.md # Paper API 构建配置、软依赖坐标
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/（16 个 NMS 技能）
-│   └── paper/<skill-id>/     # SKILL.md（长模板另有 template.md）+ examples.md + references/（24 个 Paper API 技能）
+│   └── paper/<skill-id>/     # SKILL.md（长模板另有 template.md）+ examples.md + references/（27 个 Paper API 技能）
 ├── scripts/                  # references/ 同步、模板提取、目录同步、实机检查、dev bundle canary
 ├── verify/                   # 为各版本编译所提取模板的 Gradle 项目
 │   └── runtime/              # 实机场景：各技能的探测插件与预期检查项

@@ -1,0 +1,20 @@
+{
+  "parent": "example:quests/root",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_sapling"
+    },
+    "title": {
+      "text": "First Steps"
+    },
+    "description": {
+      "text": "Join the server"
+    },
+    "frame": "task"
+  }
+}
