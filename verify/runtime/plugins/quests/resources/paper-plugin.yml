@@ -1,0 +1,5 @@
+name: Quests
+version: '1.0'
+main: com.example.quests.QuestPlugin
+bootstrapper: com.example.quests.QuestBootstrap
+api-version: '${apiVersion}'

@@ -1,0 +1,5 @@
+name: QuestsProbe
+version: '1.0'
+main: com.example.probe.quests.QuestsProbe
+api-version: '${apiVersion}'
+softdepend: [Quests]

@@ -8,7 +8,7 @@
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-40-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-43-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
@@ -30,7 +30,7 @@ AI 코딩 도구는 Paper 플러그인에서 미묘한 실수를 자주 합니�
 - **공식 Mojang 이름**: NMS 코드는 Paperweight userdev와, 26.1부터 Minecraft가 난독화 없이 제공하는 이름을 사용합니다.
 - **스레드 안전 설계**: 각 스킬은 모든 호출이 어느 스레드(메인, Netty IO, 비동기)에서 실행되는지 명시합니다.
 - **도구에 종속되지 않음**: 개방형 [Agent Skills](https://agentskills.io) 형식은 Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI 등에서 동작합니다.
-- **두 가지 트랙**: 저수준 작업을 위한 NMS 스킬 16개와 `paper-api`만 필요한 Paper API 스킬 24개가 있습니다.
+- **두 가지 트랙**: 저수준 작업을 위한 NMS 스킬 16개와 `paper-api`만 필요한 Paper API 스킬 27개가 있습니다.
 - **읽기 쉬운 문서**: 모든 스킬은 [문서 사이트](https://mrpippi.github.io/MJP-Paper-Skills)에도 게시되어 있으며, 영어와 중국어 번체로 제공됩니다.
 
 ## 목차
@@ -119,7 +119,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## 스킬 카탈로그
 
-40개의 스킬은 모두 Paper 1.21.11과 26.3를 대상으로 컴파일 검증되었습니다. 필터와 전체 템플릿은 [문서 사이트](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)에서 확인할 수 있으며, 기계가 읽을 수 있는 색인은 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)입니다.
+43개의 스킬은 모두 Paper 1.21.11과 26.3를 대상으로 컴파일 검증되었습니다. 필터와 전체 템플릿은 [문서 사이트](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)에서 확인할 수 있으며, 기계가 읽을 수 있는 색인은 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)입니다.
 
 ### NMS (스킬 16개, Paperweight userdev 필요)
 
@@ -142,7 +142,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 브리지 | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | Paperweight 없이 리플렉션으로 NMS에 접근 |
 | 브리지 | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | 멀티 버전 NMS 지원을 위한 어댑터 패턴 |
 
-### Paper API (스킬 24개, `paper-api`만 필요)
+### Paper API (스킬 27개, `paper-api`만 필요)
 
 | 카테고리 | 스킬 | 기능 |
 |----------|-------|--------------|
@@ -170,6 +170,9 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 스레드 | [`paper-folia-scheduler`](Skills/paper/paper-folia-scheduler/SKILL.md) | Paper와 Folia 공용 스케줄링: 리전, 엔티티, 글로벌, 비동기 스케줄러 |
 | 표시 | [`paper-display-entities`](Skills/paper/paper-display-entities/SKILL.md) | TextDisplay, ItemDisplay로 만드는 홀로그램과 애니메이션 전시 (항상 하나만 유지) |
 | 채팅 | [`paper-chat-renderer`](Skills/paper/paper-chat-renderer/SKILL.md) | AsyncChatEvent와 보는 사람별 ChatRenderer로 채팅 서식: 채널, 무시 목록, 뮤트, 안전한 플레이어 색상 |
+| 네트워크 | [`paper-resource-pack`](Skills/paper/paper-resource-pack/SKILL.md) | 구성 단계에서 리소스 팩을 보내고 로드가 끝난 뒤 입장, 필수 팩은 직접 연결 종료 |
+| 연동 | [`paper-proxy-messaging`](Skills/paper/paper-proxy-messaging/SKILL.md) | BungeeCord／Velocity 플러그인 메시지: 서버 이동, 인원 수, 서버 목록, Forward |
+| 게임플레이 | [`paper-custom-advancements`](Skills/paper/paper-custom-advancements/SKILL.md) | 내장 데이터 팩의 사용자 정의 발전 과제 탭, Java에서 부여, 두 버전에 같은 JSON |
 
 ---
 
@@ -214,12 +217,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 MJP-Paper-Skills/
 ├── .claude/skills/           # 바로 복사해 쓸 수 있는 스킬 폴더 (PLATFORM 폴더를 제외하고 Skills/를 미러링)
 ├── Skills/                   # 표준 스킬 소스
-│   ├── skills-registry.yml   # 전체 40개 스킬 색인 (paper-nms + paper-api)
+│   ├── skills-registry.yml   # 전체 43개 스킬 색인 (paper-nms + paper-api)
 │   ├── _shared/              # 모든 스킬이 공유하는 스레딩 및 명명 규칙
 │   ├── paper-nms/PLATFORM.md # NMS build.gradle / paper-plugin.yml 템플릿, 버전 표
 │   ├── paper-api/PLATFORM.md # Paper API 빌드 설정, 소프트 의존성 좌표
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/ (NMS 스킬 16개)
-│   └── paper/<skill-id>/     # SKILL.md (긴 템플릿은 template.md) + examples.md + references/ (Paper API 스킬 24개)
+│   └── paper/<skill-id>/     # SKILL.md (긴 템플릿은 template.md) + examples.md + references/ (Paper API 스킬 27개)
 ├── scripts/                  # references/ 동기화, 템플릿 추출, 카탈로그 동기화, 실서버 검사, dev bundle canary
 ├── verify/                   # 추출한 템플릿을 버전별로 컴파일하는 Gradle 프로젝트
 │   └── runtime/              # 실서버 시나리오: 스킬별 프로브 플러그인과 예상 검사 항목
