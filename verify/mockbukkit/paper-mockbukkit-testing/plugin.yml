@@ -1,0 +1,9 @@
+name: Kits
+version: '1.0.0'
+main: com.example.kit.KitPlugin
+api-version: '${apiVersion}'
+permissions:
+  kit.use:
+    default: true
+  kit.admin:
+    default: op

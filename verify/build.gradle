@@ -8,6 +8,11 @@
 // against the dev bundle plus the soft dependencies listed in Skills/paper-api/PLATFORM.md.
 // Paper API skills are also compiled against the dev bundle (a superset of paper-api);
 // the extractor rejects NMS imports in them separately.
+//
+// Sets that import MockBukkit are the exception: they compile against plain paper-api plus
+// MockBukkit (the dev bundle's real server classes must not sit next to the mocks), and
+//   ./gradlew testSkills -Pmc=26.3
+// runs their JUnit tests. Resources such as plugin.yml come from mockbukkit/<skill>/.
 
 plugins {
     id 'java'
@@ -15,8 +20,8 @@ plugins {
 }
 
 def targets = [
-    '26.3'   : [bundle: '26.3.build.273-stable', java: 25],
-    '1.21.11': [bundle: '1.21.11-R0.1-SNAPSHOT', java: 21],
+    '26.3'   : [bundle: '26.3.build.273-stable', java: 25, mockBukkit: 'mockbukkit-v26.3:4.134.1'],
+    '1.21.11': [bundle: '1.21.11-R0.1-SNAPSHOT', java: 21, mockBukkit: 'mockbukkit-v1.21:4.116.3'],
 ]
 def mc = providers.gradleProperty('mc').getOrElse('26.3')
 def target = targets[mc]
@@ -61,16 +66,25 @@ java {
 
 def extracted = layout.projectDirectory.dir("build/extracted/${mc}").asFile
 def skillTasks = []
+def skillTestTasks = []
+def usesMockBukkit = { File set ->
+    def found = false
+    set.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+        if (f.name.endsWith('.java') && f.getText('UTF-8').contains('import org.mockbukkit.')) found = true
+    }
+    found
+}
 
 if (extracted.isDirectory()) {
     extracted.eachDir { group ->
         group.eachDir { skill ->
             skill.eachDir { set ->
                 def name = "${skill.name}-${set.name}".replaceAll(/-(\w)/) { all, c -> c.toUpperCase() }
+                def mocked = usesMockBukkit(set)
                 def sourceSet = sourceSets.create(name) {
                     java.srcDirs = [set]
-                    resources.srcDirs = []
-                    compileClasspath += sourceSets.main.compileClasspath
+                    resources.srcDirs = mocked ? [file("mockbukkit/${skill.name}")] : []
+                    if (!mocked) compileClasspath += sourceSets.main.compileClasspath
                 }
                 tasks.named(sourceSet.compileJavaTaskName) {
                     options.encoding = 'UTF-8'
@@ -78,6 +92,35 @@ if (extracted.isDirectory()) {
                     options.compilerArgs += ['-Xlint:deprecation,removal']
                 }
                 skillTasks << sourceSet.compileJavaTaskName
+                if (mocked) {
+                    def implementation = sourceSet.implementationConfigurationName
+                    dependencies.add(implementation, "io.papermc.paper:paper-api:${target.bundle}")
+                    dependencies.add(implementation, "org.mockbukkit.mockbukkit:${target.mockBukkit}")
+                    dependencies.add(implementation, dependencies.platform('org.junit:junit-bom:6.1.3'))
+                    dependencies.add(implementation, 'org.junit.jupiter:junit-jupiter')
+                    dependencies.add(sourceSet.runtimeOnlyConfigurationName, 'org.junit.platform:junit-platform-launcher')
+                    tasks.named(sourceSet.processResourcesTaskName) {
+                        inputs.property('apiVersion', mc)
+                        filesMatching('*plugin.yml') { expand(apiVersion: mc) }
+                    }
+                    skillTestTasks << tasks.register("test${name.capitalize()}", Test) {
+                        group = 'verification'
+                        description = "Runs the JUnit tests of ${skill.name} (${set.name}) for Minecraft ${mc}."
+                        testClassesDirs = sourceSet.output.classesDirs
+                        classpath = sourceSet.runtimeClasspath
+                        useJUnitPlatform()
+                        testLogging {
+                            events 'passed', 'failed', 'skipped'
+                            exceptionFormat = 'full'
+                        }
+                        // MockBukkit skips tests that reach an unimplemented API; here that is a failure.
+                        afterSuite { suite, result ->
+                            if (suite.parent == null && result.skippedTestCount > 0) {
+                                throw new GradleException("${result.skippedTestCount} test(s) skipped in ${skill.name}")
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -153,6 +196,17 @@ tasks.register('compileSkills') {
     doFirst {
         if (skillTasks.isEmpty()) {
             throw new GradleException("Nothing extracted for ${mc}. Run: node ../scripts/extract-skill-java.mjs ${mc}")
+        }
+    }
+}
+
+tasks.register('testSkills') {
+    group = 'verification'
+    description = "Runs the MockBukkit tests of the extracted skill templates for Minecraft ${mc}."
+    dependsOn skillTestTasks
+    doFirst {
+        if (skillTestTasks.isEmpty()) {
+            throw new GradleException("No extracted skill uses MockBukkit for ${mc}. Run: node ../scripts/extract-skill-java.mjs ${mc}")
         }
     }
 }

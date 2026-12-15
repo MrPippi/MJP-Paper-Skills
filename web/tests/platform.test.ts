@@ -48,6 +48,7 @@ describe('categoryIconFor', () => {
     assert.equal(categoryIconFor('paper-world'), 'grass');
     assert.equal(categoryIconFor('paper-command'), 'command');
     assert.equal(categoryIconFor('paper-chat'), 'sign');
+    assert.equal(categoryIconFor('paper-testing'), 'creeper');
     assert.equal(categoryIconFor('something-else'), 'pickaxe');
   });
 

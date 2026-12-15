@@ -1,5 +1,6 @@
 # Compiles every complete Java template in Skills/ against Paper 26.3 and 1.21.11
-# (see verify/build.gradle and scripts/extract-skill-java.mjs).
+# (see verify/build.gradle and scripts/extract-skill-java.mjs) and runs the JUnit tests of
+# skills that use MockBukkit.
 name: Skills compile
 
 on:
@@ -67,3 +68,7 @@ jobs:
       - name: Check snippet imports
         working-directory: verify
         run: ./gradlew checkSnippetImports -Pmc=${{ matrix.mc }}
+
+      - name: Run MockBukkit tests
+        working-directory: verify
+        run: ./gradlew testSkills -Pmc=${{ matrix.mc }} --continue
