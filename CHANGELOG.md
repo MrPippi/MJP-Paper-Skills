@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+### Added — paper-mockbukkit-testing（registry 7.9.0，共 44 個技能）
+
+- `paper-mockbukkit-testing`（新分類 `paper-testing`）：以每日禮包插件示範怎麼測試，規則用純 JUnit、插件用 MockBukkit（載入、Brigadier 指令、箱子 GUI 點擊、推進 tick、權限、PDC 與重新連線、注入 `Clock` 控制時間）。`FailOnUnimplemented` 把 MockBukkit 未實作的 API 從「跳過、建置成功」改為失敗。範例：非同步查詢回主執行緒（邊 tick 邊等待並設期限）、以 `createMockPlugin()` 測試監聽器並保留 `final` 主類別
+- 實測確認的陷阱：`MockBukkit.load` 會產生主類別的子類別（主類別不可為 `final`，主類別內非 `public` 的 `@EventHandler` 不會註冊）；`teleportAsync`、`getChunkAtAsync`、`getAdvancement` 等未實作；1.21.11 沒有 `getHolder(false)`；`addItem` 在背包滿時會放進盔甲欄
+- 版本：26.3 用 `mockbukkit-v26.3:4.134.1`、1.21.11 用 `mockbukkit-v1.21:4.116.3`，JUnit 6.1.3。範本與範例的 17 項測試在兩版都實際執行通過
+- `verify/` 新增 `testSkills`：使用 MockBukkit 的技能改對 `paper-api` 編譯並執行 JUnit 測試，有測試被跳過也算失敗；`skills-compile.yml` 一併執行
+
 ### Added — paper-resource-pack、paper-proxy-messaging、paper-custom-advancements（registry 7.8.0，共 43 個技能）
 
 - `paper-resource-pack`（`paper-network`）：在 `AsyncPlayerConnectionConfigureEvent`（設定階段、虛擬執行緒）送出資源包並阻塞等待結果，玩家進服時已套用；`ResourcePackCallback` 追蹤狀態（設定階段不會觸發 `PlayerResourcePackStatusEvent`）、「必須」的資源包被拒或失敗時自行中斷連線（伺服器只對 `server.properties` 的資源包這樣做）、由名稱產生固定 UUID、`replace(true)`、缺 SHA-1 時以 `computeHashAndBuild` 計算、`/packreload`。範例：以 JDK HttpServer 自行提供 zip、小遊戲專用資源包加掛與移除。行為依 Paper 26.3 build 273 原始碼確認（`PaperConfigurationTask`、`ServerCommonPacketListenerImpl`）；需要玩家連線，只做兩版編譯驗證

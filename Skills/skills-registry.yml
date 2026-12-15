@@ -1,5 +1,5 @@
-version: "7.8.0"
-updated: "2026-11-28"
+version: "7.9.0"
+updated: "2026-12-15"
 description: "MJP-Paper-Skills — Minecraft Paper Agent Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
 
 skills:
@@ -1661,6 +1661,45 @@ skills:
       - "AdvancementProgress"
       - "進度分頁"
       - "PlayerAdvancementDoneEvent"
+
+  - id: paper-mockbukkit-testing
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-testing
+    description: "用 JUnit 與 MockBukkit 測試 Paper 插件，不必開伺服器：載入插件、模擬玩家進服、指令、箱子 GUI 點擊、推進 tick、權限、PDC、可控時鐘；主類別不可為 final、未實作 API 會讓測試被跳過卻顯示成功的防護，1.21.11 與 26.3 對應的版本 / Test Paper plugins with JUnit and MockBukkit, no server needed: load the plugin, simulate joins, commands, chest GUI clicks, ticks, permissions, PDC and a controllable clock; non-final main class, a guard against unimplemented APIs that silently skip tests, matching artifacts for 1.21.11 and 26.3"
+    skill_file: paper/paper-mockbukkit-testing/SKILL.md
+    examples_file: paper/paper-mockbukkit-testing/examples.md
+    inputs:
+      - name: main_class
+        description: "要載入的插件主類別（不可為 final）"
+        required: true
+      - name: behaviors
+        description: "測試要證明的行為（指令、點擊、延遲、權限）"
+        required: true
+      - name: time_source
+        description: "以建構子注入的 Clock，讓測試控制時間"
+        required: false
+    outputs:
+      - name: "KitPluginTest.java"
+        description: "載入插件後的整合測試：指令、GUI 點擊、tick、權限、重新連線"
+      - name: "ClaimPolicyTest.java"
+        description: "不碰 Bukkit 的規則用純 JUnit 測試"
+      - name: "FailOnUnimplemented.java"
+        description: "MockBukkit 未實作的 API 改為測試失敗，不再靜默跳過"
+      - name: "MutableClock.java"
+        description: "測試可自行推進的時鐘"
+    tags: [paper-api, testing, junit, mockbukkit]
+    trigger_keywords:
+      - "插件測試"
+      - "unit test plugin"
+      - "MockBukkit"
+      - "ServerMock"
+      - "PlayerMock"
+      - "模擬玩家"
+      - "測試 GUI 點擊"
+      - "performTicks"
+      - "UnimplementedOperationException"
 
 platforms:
   # Each platform is one folder of skills plus the tooling that checks them. The scripts

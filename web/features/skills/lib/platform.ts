@@ -57,6 +57,7 @@ const ICON_BY_SUFFIX: Record<string, PixelIconName> = {
   gameplay: 'sword',
   command: 'command',
   threading: 'redstone',
+  testing: 'creeper',
 };
 
 export function categoryIconFor(category: string): PixelIconName {
