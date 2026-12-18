@@ -51,7 +51,7 @@ describe('sitemap()', () => {
   it('skill entries use updatedAt as lastModified, monthly, priority 0.8', skipIfSiteUrlSet, () => {
     const first = entries[skillsStart];
     assert.equal(first.url, `${DEFAULT_SITE_URL}/docs/skills/nms-attribute-modifier`);
-    assert.equal((first.lastModified as Date).toISOString(), '2026-04-30T00:00:00.000Z');
+    assert.equal((first.lastModified as Date).toISOString(), '2026-12-18T00:00:00.000Z');
     assert.equal(first.changeFrequency, 'monthly');
     assert.equal(first.priority, 0.8);
   });

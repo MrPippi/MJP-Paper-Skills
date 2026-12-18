@@ -7,23 +7,63 @@
 package_name: com.example.rpg
 ```
 
-**Output — add an attack bonus when a player equips an item:**
+**Output — WeaponBonus.java, +5 attack damage while a diamond sword is held:**
 ```java
-@EventHandler
-public void onEquip(PlayerItemHeldEvent event) {
-    Player player = event.getPlayer();
-    // Remove the old bonus
-    AttributeUtil.removeModifier(player, Attributes.ATTACK_DAMAGE,
-        Identifier.fromNamespaceAndPath("myplugin", "sword_bonus"));
+package com.example.rpg;
 
-    org.bukkit.inventory.ItemStack held = player.getInventory().getItem(event.getNewSlot());
-    if (held != null && held.getType() == Material.DIAMOND_SWORD) {
-        // Add +5 attack damage
-        AttributeUtil.addModifier(player, Attributes.ATTACK_DAMAGE,
-            ModifierBuilder.addition("myplugin", "sword_bonus", 5.0));
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
+import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.ItemStack;
+
+/** The bonus is temporary (not saved), so it is computed again whenever the held item may have changed. */
+public final class WeaponBonus implements Listener {
+
+    private static final String NAMESPACE = "myplugin";
+    private static final String PATH = "sword_bonus";
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHeld(PlayerItemHeldEvent event) {
+        update(event.getPlayer(), event.getPlayer().getInventory().getItem(event.getNewSlot()));
+    }
+
+    @EventHandler
+    public void onSlotChange(PlayerInventorySlotChangeEvent event) {   // moved, dropped or picked up without switching slots
+        if (event.getSlot() == event.getPlayer().getInventory().getHeldItemSlot()) {
+            update(event.getPlayer(), event.getNewItemStack());
+        }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        update(event.getPlayer(), event.getPlayer().getInventory().getItemInMainHand());
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerPostRespawnEvent event) {
+        update(event.getPlayer(), event.getPlayer().getInventory().getItemInMainHand());
+    }
+
+    private static void update(Player player, ItemStack held) {
+        if (held != null && held.getType() == Material.DIAMOND_SWORD) {
+            AttributeUtil.addModifier(player, Attributes.ATTACK_DAMAGE, ModifierBuilder.addition(NAMESPACE, PATH, 5.0));
+        } else {
+            AttributeUtil.removeModifier(player, Attributes.ATTACK_DAMAGE, Identifier.fromNamespaceAndPath(NAMESPACE, PATH));
+        }
     }
 }
 ```
+
+If the bonus belongs to one particular item, put it on the item instead (`attribute_modifiers` component, see `nms-data-component`):
+vanilla then applies and removes it.
 
 ---
 
@@ -34,17 +74,50 @@ public void onEquip(PlayerItemHeldEvent event) {
 package_name: com.example.rpg
 ```
 
-**Output — apply a 50% movement speed Buff for 10 seconds:**
+**Output — SpeedBuff.java, +50% movement speed for 10 seconds; using it again restarts the 10 seconds:**
 ```java
-public void applySpeedBuff(Player player, Plugin plugin) {
-    AttributeUtil.addModifier(player, Attributes.MOVEMENT_SPEED,
-        ModifierBuilder.multiplyBase("myplugin", "speed_buff", 0.5)); // +50%
+package com.example.rpg;
 
-    // Remove after 10 seconds
-    Bukkit.getScheduler().runTaskLater(plugin, () -> {
-        AttributeUtil.removeModifier(player, Attributes.MOVEMENT_SPEED,
-            Identifier.fromNamespaceAndPath("myplugin", "speed_buff"));
-    }, 200L);
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Main thread only. The modifier is temporary: logging out, dying or a server stop during the buff ends it instead of saving it. */
+public final class SpeedBuff {
+
+    private static final String NAMESPACE = "myplugin";
+    private static final String PATH = "speed_buff";
+    private static final long DURATION_TICKS = 200L;
+
+    private final Plugin plugin;
+    private final Map<UUID, BukkitTask> expiry = new HashMap<>();
+
+    public SpeedBuff(Plugin plugin) {
+        this.plugin = plugin;
+    }
+
+    public void apply(Player player) {
+        UUID id = player.getUniqueId();
+        AttributeUtil.addModifier(player, Attributes.MOVEMENT_SPEED, ModifierBuilder.multiplyBase(NAMESPACE, PATH, 0.5));
+        BukkitTask previous = expiry.put(id, plugin.getServer().getScheduler().runTaskLater(plugin, () -> expire(id), DURATION_TICKS));
+        if (previous != null) {
+            previous.cancel();
+        }
+    }
+
+    private void expire(UUID id) {
+        expiry.remove(id);
+        Player player = plugin.getServer().getPlayer(id);   // looked up again: the entity changes when the player rejoins
+        if (player != null) {
+            AttributeUtil.removeModifier(player, Attributes.MOVEMENT_SPEED, Identifier.fromNamespaceAndPath(NAMESPACE, PATH));
+        }
+    }
 }
 ```
 
@@ -69,8 +142,8 @@ public void spawnBoss(Location loc, int difficulty) {
     AttributeUtil.setMaxHealth(zombie, maxHp);
     zombie.setHealth(maxHp);
 
-    // Add attack damage bonus
-    AttributeUtil.addModifier(zombie, Attributes.ATTACK_DAMAGE,
+    // Add attack damage bonus; permanent, so the boss keeps it when its chunk unloads
+    AttributeUtil.addPermanentModifier(zombie, Attributes.ATTACK_DAMAGE,
         ModifierBuilder.multiplyTotal("myplugin", "boss_attack_" + difficulty,
             difficulty * 0.5)); // difficulty 1 = x1.5, difficulty 2 = x2.0
 }

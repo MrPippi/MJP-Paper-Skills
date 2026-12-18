@@ -178,7 +178,7 @@ public class BossBarManager implements Listener {
         });
     }
 
-    /** Updates the player's Boss Bar title and progress. */
+    /** Updates the player's Boss Bar title and progress; does nothing for a player without a bar, so call getOrCreate first. */
     public void update(Player player, String title, float progress) {
         NmsBossBar bar = playerBars.get(player.getUniqueId());
         if (bar == null) return;
@@ -248,7 +248,8 @@ src/main/java/com/example/
 
 | Error | Cause | Solution |
 |------|------|------|
-| Boss Bar not shown | `addPlayer()` was not called | Make sure `getOrCreate()` or `addPlayer()` runs |
+| Boss Bar not shown | `addPlayer()` was not called, or only `update()` was, which ignores players without a bar | Make sure `getOrCreate()` or `addPlayer()` runs |
+| `UnsupportedOperationException: Use BukkitRunnable#runTaskTimer(Plugin, long, long)` | A `BukkitRunnable` was passed to `BukkitScheduler#runTaskTimer` | Call `runTaskTimer(plugin, delay, period)` on the runnable itself (examples.md, Example 2) |
 | Bar disappears after a player rejoins | PlayerJoinEvent is not handled | Call `addPlayer()` again in PlayerJoinEvent |
 | Crash from out-of-range progress | progress > 1.0 or < 0.0 | `setProgress` already clamps; verify the value you pass |
 | Memory leak (bar still held after the player leaves) | PlayerQuitEvent is not listened to | Use `BossBarManager` (has a built-in `@EventHandler`) |

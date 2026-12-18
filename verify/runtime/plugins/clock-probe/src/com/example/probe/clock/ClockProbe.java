@@ -7,6 +7,7 @@ import io.papermc.paper.world.WorldClock;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.event.world.ClockTimeSkipEvent;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,12 +50,17 @@ public final class ClockProbe extends Probe {
             check("paused clock with rate 4 does not advance", world.getFullTime() == t0);
             world.setClockPaused(clock, false);
             check("setDayLength(40 min) -> rate 0.5", WorldTime.setDayLength(world, Duration.ofMinutes(40)) && Math.abs(world.getClockRate(clock) - 0.5f) < 0.001);
-            check("freeze arena at 6000", WorldTime.freeze(arena, 6000L) && arena.isClockPaused(arena.getDefaultClock()));
+            // like ClockPlugin: the lock is registered first, and must not block the plugin's own changes
+            getServer().getPluginManager().registerEvents(new TimeLock(Set.of(world.getName(), ARENA), Set.of()), this);
+            check("freeze pauses a locked arena", WorldTime.freeze(arena, 6000L) && arena.isClockPaused(arena.getDefaultClock()));
+            check("freeze sets a locked arena to 6000", arena.getFullTime(arena.getDefaultClock()) == 6000L);
             check("nether has no clock -> freeze returns false", !WorldTime.freeze(Bukkit.getWorlds().get(1), 1000L));
-            getServer().getPluginManager().registerEvents(new TimeLock(Set.of(world.getName()), Set.of()), this);
             long t = world.getFullTime();
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "time add 1000");
             check("TimeLock blocks /time add in locked world", world.getFullTime() - t < 10);
+            // what Paper fires instead of TimeSkipEvent when time.affects-all-worlds is enabled
+            check("TimeLock blocks a time change that applies to all worlds",
+                    !new ClockTimeSkipEvent(clock, ClockTimeSkipEvent.SkipReason.COMMAND, 1000L).callEvent());
             arena.save();
             world.save();
             finish();

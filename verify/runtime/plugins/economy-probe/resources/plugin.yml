@@ -1,0 +1,5 @@
+name: EconomyProbe
+version: '1.0'
+main: com.example.probe.economy.EconomyProbe
+api-version: '${apiVersion}'
+depend: [Economy]

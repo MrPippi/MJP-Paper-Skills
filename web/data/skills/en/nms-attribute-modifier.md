@@ -24,7 +24,8 @@ Precisely control entity attributes through NMS `AttributeMap`, `AttributeInstan
 // Get the final attribute value (after all modifiers are applied)
 double hp = AttributeUtil.getValue(player, Attributes.MAX_HEALTH);
 
-// Add an additive modifier (+10 attack damage)
+// Add an additive modifier (+10 attack damage); temporary, not saved: add it again after a rejoin or respawn
+// Use addPermanentModifier when it must be saved with the entity (e.g. a boss)
 AttributeUtil.addModifier(player, Attributes.ATTACK_DAMAGE,
     ModifierBuilder.addition("myplugin", "sword_bonus", 10.0));
 
@@ -39,10 +40,10 @@ AttributeUtil.removeModifier(player, Attributes.ATTACK_DAMAGE,
 // Addition (baseValue + amount)
 AttributeModifier mod = ModifierBuilder.addition("myplugin", "buff_id", 5.0);
 
-// Multiply base (baseValue + baseValue * amount)
+// Multiply base: base is the base value plus all additions; several add up
 AttributeModifier mod = ModifierBuilder.multiplyBase("myplugin", "speed_boost", 0.2);
 
-// Multiply total (totalValue * (1 + amount))
+// Multiply total: finally times (1 + amount); several multiply
 AttributeModifier mod = ModifierBuilder.multiplyTotal("myplugin", "debuff", -0.1);
 ```
 

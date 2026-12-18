@@ -4,7 +4,7 @@ title: Paper World Clock
 titleZh: Paper 世界時鐘
 description: Paper 26.3 world clock API - pause or speed up time per world (day length), frozen-time lobbies, blocking /time and night skips with TimeSkipEvent, and handling dimensions without a clock. 26.3 only.
 descriptionZh: Paper 26.3 世界時鐘 API：每個世界獨立暫停或調整時間流速（白天長度）、固定時間的大廳、以 TimeSkipEvent 攔截 /time 與睡覺跳夜，並處理沒有時鐘的維度。僅 26.3。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-world
 categoryLabel: Paper 世界
@@ -18,7 +18,7 @@ triggerKeywords:
   - "day length"
   - "freeze time"
   - "ClockTimeSkipEvent"
-updatedAt: "2026-11-23"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-world-clock/SKILL.md
 mcVersions: ["26.3"]
 featured: false
@@ -56,11 +56,13 @@ world.setClockRate(clock, 0.5f);               // 一天 40 分鐘（20 分鐘 /
 
 ```java
 @EventHandler(ignoreCancelled = true)
-public void onTimeSkip(TimeSkipEvent event) {        // 26.3：TimeSkipEvent 繼承 ClockTimeSkipEvent，多了 getWorld()
-    if (locked.contains(event.getWorld().getName())
-            && event.getSkipReason() != ClockTimeSkipEvent.SkipReason.NIGHT_SKIP) {
-        event.setCancelled(true);                     // /time、setTime 都會被擋下
-    }
+public void onTimeSkip(ClockTimeSkipEvent event) {
+    if (ownChange) return;                            // 插件自己的 setFullTime 也會觸發：以 TimeLock.allow(...) 包起來
+    boolean nightSkip = event.getSkipReason() == ClockTimeSkipEvent.SkipReason.NIGHT_SKIP;
+    boolean blocked = event instanceof TimeSkipEvent perWorld
+            ? blocks(perWorld.getWorld().getName(), nightSkip)
+            : lockedWorlds.stream().anyMatch(world -> blocks(world, nightSkip));   // time.affects-all-worlds 開啟時沒有世界
+    if (blocked) event.setCancelled(true);            // /time、setTime 都會被擋下
 }
 ```
 

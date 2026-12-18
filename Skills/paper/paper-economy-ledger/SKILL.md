@@ -18,7 +18,7 @@ Provide an economy core you can drop straight into a plugin. The point: money mu
 3. **Append-only transaction log**: every change produces a `Transaction` (who, delta, balance after, note, time), written to the persistence layer atomically as one batch.
 4. **Shorthand and formatting**: parse `1.2k / 3m / 4b` (rejecting negatives, `NaN`, scientific notation, too many decimals, and values over the cap) and display amounts.
 5. **Escrow**: reserve the buyer's money first, pay the seller only after delivery succeeds; if delivery throws, refund in `finally`, so money or items never vanish.
-6. **Write-behind persistence**: memory is authoritative, and a single-thread queue writes to storage in order (implementation in [`paper-sqlite-repository`](../paper-sqlite-repository/SKILL.md)).
+6. **Write-behind persistence**: memory is authoritative, and a single-thread queue writes to storage in order (`SqliteLedgerStore`; for schema upgrades see [`paper-sqlite-repository`](../paper-sqlite-repository/SKILL.md)).
 7. **External surface**: expose the internal API first (see [`paper-service-api`](../paper-service-api/SKILL.md)), then optionally register a Vault `Economy` provider (isolation rules in [`paper-softdepend-hook`](../paper-softdepend-hook/SKILL.md)).
 
 ## Paper Version Requirements
@@ -41,7 +41,7 @@ Provide an economy core you can drop straight into a plugin. The point: money mu
 | `base_package` | `com.example.economy` | Root package; the API lives in `<base>.api` (must not be relocated) |
 | `currencies` | `coins` (2 decimals), `gems` (0) | Per currency: `id`, symbol, decimals, display pattern, starting balance |
 | `vault_currency` | `coins` | The one currency exposed to Vault (Vault supports a single currency) |
-| `persistence` | `sqlite` | Persistence layer; the template includes an in-memory `InMemoryLedgerStore` for tests |
+| `persistence` | `sqlite` | Persistence layer: `SqliteLedgerStore` (`ledger.db` in the data folder); `InMemoryLedgerStore` is for tests only |
 | `expose_vault` | `true` | Whether to register the Vault provider |
 
 ## Outputs
@@ -50,7 +50,7 @@ Provide an economy core you can drop straight into a plugin. The point: money mu
 - `Currency.java`, `Money.java`, `MoneyFormat.java`, `AmountParser.java` - currencies, minor-unit conversion, display, parsing
 - `Transaction.java`, `Ledger.java` - pure ledger and transaction log
 - `Escrow.java` - exception-safe escrow
-- `LedgerStore.java`, `InMemoryLedgerStore.java`, `WriteBehindQueue.java` - persistence interface and write-behind queue
+- `LedgerStore.java`, `SqliteLedgerStore.java`, `InMemoryLedgerStore.java`, `WriteBehindQueue.java` - persistence interface, SQLite and test implementations, write-behind queue
 - `EconomyApiImpl.java` - API implementation restricted to the main thread
 - `VaultEconomyProvider.java`, `VaultHook.java` - optional Vault provider and registration entry point
 - `EconomyPlugin.java` - wiring, registration, and draining the queue on disable
@@ -79,6 +79,8 @@ name: Economy
 main: com.example.economy.EconomyPlugin
 api-version: '26.3'
 softdepend: [Vault]
+libraries:
+  - org.xerial:sqlite-jdbc:3.49.1.0   # used by SqliteLedgerStore; downloaded by the server, not shaded
 ```
 
 `config.yml` (currency definitions; `decimals` is 0 to 2, `pattern` only controls thousands grouping and the fraction digits come from `decimals`; quote `starting-balance` so it is parsed as a string):
@@ -100,7 +102,7 @@ currencies:
 
 ## Code Template
 
-The full source lives in [`template.md`](template.md) (about 1,300 lines, compiled against Paper 1.21.11 and 26.3 in CI). **Read `template.md` before writing any code for this skill**, and copy from it instead of rebuilding the classes from the table below.
+The full source lives in [`template.md`](template.md) (about 1,550 lines, compiled against Paper 1.21.11 and 26.3 in CI). **Read `template.md` before writing any code for this skill**, and copy from it instead of rebuilding the classes from the table below.
 
 | File | Package | Role |
 |------|---------|------|
@@ -114,7 +116,8 @@ The full source lives in [`template.md`](template.md) (about 1,300 lines, compil
 | `Ledger.java` | `.domain` | Pure ledger: validate, mutate, record; no Bukkit, JUnit-testable |
 | `Escrow.java` | `.domain` | Reserve buyer funds, pay seller after delivery, refund in `finally` |
 | `LedgerStore.java` | `.storage` | Persistence interface |
-| `InMemoryLedgerStore.java` | `.storage` | In-memory store for tests and development |
+| `SqliteLedgerStore.java` | `.storage` | SQLite store: accounts, balances, append-only transactions; one SQL transaction per batch |
+| `InMemoryLedgerStore.java` | `.storage` | In-memory store for JUnit only (nothing survives a restart) |
 | `WriteBehindQueue.java` | `.storage` | Single-thread write-behind queue (ordered writes) |
 | `EconomyApiImpl.java` | root | Main-thread check + currency lookup; delegates to `Ledger` |
 | `VaultEconomyProvider.java` | `.vault` | Optional Vault `Economy` provider, built only by `VaultHook` |
@@ -144,8 +147,8 @@ economy/
     │   ├── Currency.java  Money.java  MoneyFormat.java  AmountParser.java
     │   └── Transaction.java  Ledger.java  Escrow.java
     ├── storage/
-    │   ├── LedgerStore.java  InMemoryLedgerStore.java  WriteBehindQueue.java
-    │   └── SqliteLedgerStore.java <- see paper-sqlite-repository
+    │   ├── LedgerStore.java  SqliteLedgerStore.java
+    │   └── InMemoryLedgerStore.java  WriteBehindQueue.java
     └── vault/                     <- the only place that imports net.milkbowl
         ├── VaultEconomyProvider.java
         └── VaultHook.java
@@ -156,7 +159,7 @@ economy/
 - `Ledger`/`Escrow` assume a single thread; `EconomyApiImpl` and the Vault provider allow only the **main thread** (violations throw `IllegalStateException`)
 - Persistence runs only on the single writer thread of `WriteBehindQueue`; only immutable `Transaction` records go through the queue, never Bukkit objects
 - When async work (HTTP, database) needs an amount, read the value on the main thread first and pass it in; to write back, return to the main thread with `runTask` and then call the API
-- The scheduler is already shut down in `onDisable`: drain synchronously with `queue.close(...)` and do not submit `runTaskAsynchronously` again
+- The scheduler is already shut down in `onDisable`: drain synchronously with `queue.close(...)`, then close the store, and do not submit `runTaskAsynchronously` again
 - See [`references/paper-threading.md`](references/paper-threading.md)
 
 ## Fallback
@@ -172,5 +175,7 @@ economy/
 | Messages show raw `§a$ 100` / `&a100` | Another provider's `Economy.format()` was put into MiniMessage | Convert to `Component` with `LegacyComponentSerializer`, or use the plain text from `EconomyApi.format` |
 | Other plugins still use the old economy | Priority too low, or this plugin is not registered | Register with `ServicePriority.Highest`; `softdepend: [Vault]`; confirm registration in the startup log |
 | `NoClassDefFoundError` without Vault installed | A Vault type appears in an `EconomyPlugin` field or signature | Vault types appear only in the `vault/` package; check `isPluginEnabled("Vault")` before calling `VaultHook` |
+| Every balance is back to the starting value after a restart | The plugin was wired with `InMemoryLedgerStore` | Use `SqliteLedgerStore` (the template does) |
+| The buyer keeps the items although the trade failed | `SETTLEMENT_FAILED` refunds the money but `Escrow` cannot undo the delivery | Move the items back when `trade` returns that outcome (examples.md, Example 2) |
 | One entry missing after restart | A write failed, or the queue was not drained on shutdown | Look for `Ledger write failed` in the log (includes uuid and amount); confirm `onDisable` calls `queue.close` |
 | `getOfflinePlayerIfCached` returns null | Legacy Vault method called by name for a player who never joined | Return `FAILURE`/0; callers should switch to the UUID variant |

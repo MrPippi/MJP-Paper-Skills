@@ -18,14 +18,25 @@ Manipulate the sidebar scoreboard, tablist display names, and player prefix/suff
 
 ## Generated Code
 
-### SidebarDisplay.java
+### ScoreboardManager.java (fixed line ids)
 
 ```java
-new SidebarDisplay("§6§lMyServer")
-    .addLine("§fPlayer: §e" + player.getName(), 14)
-    .addLine("§fLevel: §a1", 13)
-    .show(player);
+ScoreboardManager sidebars = new ScoreboardManager();
+sidebars.setLine(player, "coins", "§fCoins: §6" + coins, 12);   // same id: replaces the old text instead of adding a line
+sidebars.remove(player);                                        // also call it in PlayerQuitEvent
 ```
+
+### SidebarDisplay.java (a whole sidebar)
+
+```java
+new SidebarDisplay("§6§lMyServer", List.of(
+    "§7---------",
+    "§fPlayer: §e" + player.getName(),
+    "§7---------"                      // equal text is fine, every line has its own id
+)).show(sidebars, player);
+```
+
+The line id is the owner in the score packet and the text goes into its display field; with the text as the owner, every update would leave the old line behind.
 
 ### TeamManager.java (prefix/suffix)
 

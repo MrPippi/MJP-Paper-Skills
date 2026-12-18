@@ -4,7 +4,7 @@ title: NMS Boss Event
 titleZh: NMS Boss Bar 操作
 description: Operate Boss Bar progress, color, style, and per-player visibility via NMS ServerBossEvent on Paper 26.x with official Mojang names.
 descriptionZh: 透過 NMS ServerBossEvent 操作 Boss Bar 進度、顏色、風格與每人獨立可見性。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: nms-display
 categoryLabel: NMS 顯示
@@ -21,7 +21,7 @@ triggerKeywords:
   - "boss overlay"
   - "boss 顏色"
   - "boss 風格"
-updatedAt: "2026-04-30"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-boss-event/SKILL.md
 featured: false
 ---
@@ -72,7 +72,7 @@ bar.setTitle("§c§lBoss §f— 75%");
 // 建立每人獨立的 Boss Bar（各自顯示不同進度）
 BossBarManager manager = new BossBarManager(plugin);
 manager.getOrCreate(player, "§a任務進度", BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
-manager.update(player, "§a任務進度 50%", 0.5f);
+manager.update(player, "§a任務進度 50%", 0.5f);   // 玩家還沒有 Bar 時不做事，先呼叫 getOrCreate
 manager.remove(player);
 manager.removeAll();  // Plugin disable 時呼叫
 ```
@@ -82,4 +82,5 @@ manager.removeAll();  // Plugin disable 時呼叫
 ## 執行緒安全
 
 - `ServerBossEvent.addPlayer()` / `removePlayer()` **必須在主執行緒呼叫**
-- `setProgress()` / `setName()` 可在任意執行緒呼叫（封包自動排入 Netty write queue）
+- `setProgress()` / `setName()` 同樣只在主執行緒呼叫
+- 倒數用的 `BukkitRunnable` 以它自己的 `runTaskTimer(plugin, delay, period)` 啟動；傳給 `BukkitScheduler#runTaskTimer` 會丟 `UnsupportedOperationException`

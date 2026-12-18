@@ -4,7 +4,7 @@ title: NMS Fake Player
 titleZh: NMS 假玩家
 description: Client-less fake players (PvP bots, training dummies) backed by a real NMS ServerPlayer with vanilla combat and movement physics, confined NMS code and a version guard that disables only the bot feature.
 descriptionZh: 以真正的 NMS ServerPlayer 建立沒有客戶端的假玩家（PvP 機器人、訓練假人）：原版戰鬥與移動物理、NMS 限定在單一套件、版本不符時只停用機器人功能。
-version: "1.1.0"
+version: "1.1.1"
 status: active
 category: nms-player
 categoryLabel: NMS 玩家
@@ -17,7 +17,7 @@ triggerKeywords:
   - "機器人"
   - "訓練假人"
   - "ServerPlayer NPC"
-updatedAt: "2026-11-22"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-fake-player/SKILL.md
 featured: true
 ---
@@ -44,7 +44,7 @@ featured: true
 ### FakePlayer.java（只在 `nms/` 套件）
 
 ```java
-FakePlayer bot = FakePlayer.spawn(location, "Steve_Bot", challenger);
+FakePlayer bot = FakePlayer.spawn(location, BotNames.forPlayer(challenger.getName()), challenger);   // 例：Steve_Bot
 bot.clearSpawnInvulnerability();
 
 // 每 tick（主執行緒）
@@ -78,6 +78,7 @@ public Optional<Player> spawn(Location at, String name, Player skinFrom) {
 - 不走 `PlayerList` 登入流程：不觸發 `PlayerJoinEvent`、不在 tab 與 `getOnlinePlayers()`
 - 生成前對所有人送玩家資訊（`listed=false`），新上線玩家補送
 - 覆寫 `isClientAuthoritative()` 讓伺服器計算物理
+- 名稱最多 16 字元：超過時玩家資訊封包無法編碼，會讓看得到它的玩家全部斷線；`BotNames.forPlayer` 先把玩家名稱截到 12 字元再加 `_Bot`
 - 建構與移除時拆掉成就監聽，避免記憶體洩漏
 
 ---

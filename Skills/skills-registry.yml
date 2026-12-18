@@ -1,5 +1,5 @@
-version: "7.9.0"
-updated: "2026-12-15"
+version: "7.10.0"
+updated: "2026-12-18"
 description: "MJP-Paper-Skills — Minecraft Paper Agent Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
 
 skills:
@@ -40,7 +40,7 @@ skills:
       - "send packet"
 
   - id: nms-packet-interceptor
-    version: "1.1.0"
+    version: "1.2.0"
     status: active
     platform: paper-nms
     category: nms-packet
@@ -61,10 +61,12 @@ skills:
         description: "Netty pipeline 中的 handler 名稱（須唯一）"
         required: true
     outputs:
+      - name: "PacketFilter.java"
+        description: "過濾函式介面"
       - name: "PacketInterceptor.java"
-        description: "ChannelDuplexHandler 實作"
+        description: "ChannelDuplexHandler 實作（拆開 bundle 封包）"
       - name: "InterceptorManager.java"
-        description: "Join/Quit 事件管理注入與移除"
+        description: "注入與移除、過濾函式出錯時自動停用（fail-open）"
       - name: "InterceptorListener.java"
         description: "Bukkit 事件監聽器"
     tags: [nms, packet, netty, interceptor, channel-handler]
@@ -78,7 +80,7 @@ skills:
       - "packet listener"
 
   - id: nms-custom-entity
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-entity
@@ -105,6 +107,8 @@ skills:
         description: "PathfinderGoal 範本"
       - name: "EntitySpawner.java"
         description: "生成工具類"
+      - name: "CustomEntityReloader.java"
+        description: "區塊重載或重啟後換回自定義類別"
     tags: [nms, entity, ai, pathfinder, mob]
     trigger_keywords:
       - "自定義實體"
@@ -187,7 +191,7 @@ skills:
       - "adapter pattern NMS"
 
   - id: nms-nbt-manipulation
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-data
@@ -260,7 +264,7 @@ skills:
       - "slot intercept"
 
   - id: nms-scoreboard
-    version: "1.0.0"
+    version: "2.0.0"
     status: active
     platform: paper-nms
     category: nms-display
@@ -368,7 +372,7 @@ skills:
       - "per-player particle"
 
   - id: nms-attribute-modifier
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-entity
@@ -399,11 +403,11 @@ skills:
       - "Buff Debuff"
 
   - id: nms-block-entity
-    version: "1.0.0"
+    version: "2.0.0"
     status: active
     platform: paper-nms
     category: nms-world
-    description: "實作自定義 NMS BlockEntity（含 NBT 序列化、Tick 邏輯、客戶端同步） / Implement custom NMS BlockEntity with NBT serialization, tick logic, and client sync"
+    description: "以原版方塊實體的子類別實作自定義方塊實體：資料存 PersistentDataContainer、定時執行邏輯、區塊載入或重啟後自動換回 / Custom block entities as subclasses of a vanilla one (a barrel in the template): data in the PersistentDataContainer, logic every second, put back after chunk loads and restarts"
     skill_file: nms/nms-block-entity/SKILL.md
     examples_file: nms/nms-block-entity/examples.md
     inputs:
@@ -417,15 +421,15 @@ skills:
         description: "是否需要 tick 邏輯"
         required: false
       - name: base_block
-        description: "用哪個 NMS 方塊作為載體"
+        description: "作為載體的原版方塊（須有方塊實體，如 BARREL）"
         required: false
     outputs:
       - name: "CustomBlockEntity.java"
-        description: "BlockEntity 實作（含 NBT load/save）"
-      - name: "CustomBlockEntityTicker.java"
-        description: "ServerLevel tick 邏輯"
+        description: "原版方塊實體的子類別（資料存 PDC、每秒邏輯）"
+      - name: "CustomBlockEntities.java"
+        description: "安裝到方塊、區塊載入後換回、定時 tick"
       - name: "BlockEntityHelper.java"
-        description: "在世界中取得/設定 BlockEntity 工具"
+        description: "在世界中取得 BlockEntity 的工具"
     tags: [nms, block-entity, tile-entity, nbt, blockentitytype]
     trigger_keywords:
       - "BlockEntity"
@@ -498,7 +502,7 @@ skills:
       - "bulk block"
 
   - id: nms-boss-event
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-nms
     category: nms-display
@@ -531,7 +535,7 @@ skills:
       - "每人 boss bar"
 
   - id: nms-fake-player
-    version: "1.1.0"
+    version: "1.1.1"
     status: active
     platform: paper-nms
     category: nms-player
@@ -551,6 +555,8 @@ skills:
     outputs:
       - name: "NmsGuard.java"
         description: "版本守門（不碰 NMS）"
+      - name: "BotNames.java"
+        description: "假玩家名稱規則（≤16 字元，過長時截短玩家名稱）"
       - name: "EmptyConnection.java"
         description: "沒有客戶端的連線"
       - name: "FakePlayer.java"
@@ -610,7 +616,7 @@ skills:
       - "金額 k m b"
 
   - id: paper-chest-gui
-    version: "1.1.0"
+    version: "1.1.1"
     status: active
     platform: paper-api
     category: paper-ui
@@ -861,7 +867,7 @@ skills:
       - "殘留實體"
 
   - id: paper-economy-ledger
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-gameplay
@@ -879,13 +885,15 @@ skills:
         description: "暴露給 Vault 的幣種 id"
         required: false
       - name: persistence
-        description: "持久層（sqlite 或記憶體）"
+        description: "持久層（預設 sqlite；記憶體版只供測試）"
         required: false
     outputs:
       - name: "Ledger.java"
         description: "純帳本與 Transaction 交易紀錄"
       - name: "Escrow.java"
         description: "例外安全的託管（reserve → settle 或 refund）"
+      - name: "SqliteLedgerStore.java"
+        description: "SQLite 持久層（帳戶、餘額、交易紀錄，一批一個交易）"
       - name: "EconomyApi.java"
         description: "只含 JDK 型別的對外 API"
       - name: "VaultEconomyProvider.java"
@@ -1025,7 +1033,7 @@ skills:
       - "per-viewer lore"
 
   - id: paper-safe-teleport
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-gameplay
@@ -1393,7 +1401,7 @@ skills:
       - "pack.mcmeta"
 
   - id: paper-world-clock
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-world
@@ -1469,7 +1477,7 @@ skills:
       - "teleportAsync"
 
   - id: paper-display-entities
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-display

@@ -60,7 +60,8 @@ public void updateIfStillOpen(UUID playerId, ShopMenu menu, Consumer<Player> upd
 ```java
 @Override
 public void onDisable() {
-    if (menus != null) menus.closeAll();   // avoid ghost items
+    // calls each menu's onClose directly, then closes it: a plugin being disabled no longer receives InventoryCloseEvent
+    if (menus != null) menus.closeAll();
 }
 ```
 
@@ -82,4 +83,4 @@ public void onDisable() {
 - Events, creating an Inventory and `openInventory` all run on the main thread; JDBC / HTTP run async
 - Async lambdas carry only the UUID and immutable data; after returning to the main thread, confirm the plugin is enabled, the player is online and the menu is still open
 - Async loading takes a ticket from `LatestOnly` and discards stale results (the last click wins)
-- Before scheduling a task inside `onClose`, check `plugin.isEnabled()`, because `closeAll()` in `onDisable` triggers it synchronously
+- During `onDisable` the plugin already counts as disabled: its listeners are skipped and scheduling throws. `closeAll()` therefore calls `onClose` itself; `onClose` returns items synchronously first (once only) and checks `plugin.isEnabled()` before scheduling

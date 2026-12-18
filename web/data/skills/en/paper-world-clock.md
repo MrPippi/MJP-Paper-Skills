@@ -30,11 +30,13 @@ world.setClockRate(clock, 0.5f);               // 40-minute day (20 min / 40 min
 
 ```java
 @EventHandler(ignoreCancelled = true)
-public void onTimeSkip(TimeSkipEvent event) {        // 26.3: TimeSkipEvent extends ClockTimeSkipEvent and adds getWorld()
-    if (locked.contains(event.getWorld().getName())
-            && event.getSkipReason() != ClockTimeSkipEvent.SkipReason.NIGHT_SKIP) {
-        event.setCancelled(true);                     // blocks /time and setTime
-    }
+public void onTimeSkip(ClockTimeSkipEvent event) {
+    if (ownChange) return;                            // the plugin's own setFullTime fires it too: wrap it in TimeLock.allow(...)
+    boolean nightSkip = event.getSkipReason() == ClockTimeSkipEvent.SkipReason.NIGHT_SKIP;
+    boolean blocked = event instanceof TimeSkipEvent perWorld
+            ? blocks(perWorld.getWorld().getName(), nightSkip)
+            : lockedWorlds.stream().anyMatch(world -> blocks(world, nightSkip));   // no world when time.affects-all-worlds is on
+    if (blocked) event.setCancelled(true);            // blocks /time and setTime
 }
 ```
 

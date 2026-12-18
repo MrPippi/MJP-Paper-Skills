@@ -112,6 +112,7 @@ public record HologramSpec(String id, String world, double x, double y, double z
 ```java
 package com.example.hologram;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -220,9 +221,18 @@ public final class Holograms implements Listener {
         }
     }
 
-    /** Paper: call from onDisable so /reload or a disabled plugin leaves nothing behind. */
+    /**
+     * Call from onDisable so /reload or a disabled plugin leaves nothing behind. A plugin that is being disabled can no longer
+     * schedule (IllegalPluginAccessException), so displays are removed directly. On Paper that covers all of them; on Folia only
+     * those of the current region, and the rest disappear with the server because they are never saved.
+     */
     public void despawnAll() {
-        live.keySet().forEach(this::despawn);
+        for (TextDisplay display : live.values()) {
+            if (Bukkit.isOwnedByCurrentRegion(display)) {
+                display.remove();
+            }
+        }
+        live.clear();
     }
 
     private void spawn(HologramSpec spec) {
@@ -419,6 +429,7 @@ src/main/java/com/example/hologram/
 | Configure before spawn | `world.spawn(location, TextDisplay.class, d -> { ... })` sets everything before the entity is added, so clients never see a half-configured one |
 | Never saved | `setPersistent(false)`; the definition lives in the plugin (or its config) |
 | Respawn | `EntitiesUnloadEvent` → remove; `ChunkLoadEvent` → region scheduler `run` (next tick) → spawn if not alive |
+| Disable | Remove the displays directly in `onDisable`; `display.getScheduler().run(...)` throws there because the plugin already counts as disabled |
 | Leftover cleanup | PDC id tag; `EntitiesLoadEvent` removes tagged entities that are not the live copy |
 | Smooth animation | Per step: `setInterpolationDelay(0)`, `setInterpolationDuration(step)`, then `setTransformation(...)`; start one tick after spawning |
 | Movement | `setTeleportDuration(ticks)` makes the client interpolate teleports of the display; only 0..59 is accepted |
@@ -432,6 +443,7 @@ src/main/java/com/example/hologram/
 |------|------|------|
 | Hologram duplicated after every restart | Persistent displays spawned again on enable | `setPersistent(false)` and respawn from definitions; remove tagged leftovers in `EntitiesLoadEvent` |
 | Hologram missing after players walked away and came back | Non-persistent entity discarded with its chunk | Respawn on `ChunkLoadEvent` (this template) |
+| `IllegalPluginAccessException: Plugin attempted to register task while disabled` in `onDisable`, holograms stay | Cleanup went through a scheduler | Remove the entities directly (`despawnAll` in this template) |
 | Animation jumps instead of gliding | Interpolation duration not set, or the transformation changed on the spawn tick | Set delay 0 and duration before each `setTransformation`; first step at least one tick after spawning |
 | Everyone sees the private hologram for a moment | `setVisibleByDefault(false)` called after `spawn` returned | Call it inside the spawn consumer |
 | Folia: exceptions when updating text | Edited from another region's thread | Edit through `display.getScheduler()` (`setText` does) |

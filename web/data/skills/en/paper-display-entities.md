@@ -60,5 +60,6 @@ display.setTransformation(new Transformation(translation, new AxisAngle4f(angle,
 
 ## Thread Safety
 
+- Remove the entities directly in `onDisable`; a plugin that is being disabled cannot schedule (`IllegalPluginAccessException`)
 - Spawning changes the world: run it on the location's region scheduler (the main thread on Paper); edit a live display through its entity scheduler
 - On Folia chunk events of different regions can run at the same time, so `Holograms` keeps its maps in `ConcurrentHashMap`s

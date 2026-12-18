@@ -8,42 +8,74 @@ package_name: com.example.entities
 entity_class_name: BossZombie
 base_entity: Zombie
 entity_id: my_boss_zombie
-goal_class_name: BossChargeGoal
+goal_class_name: FollowClosestPlayerGoal (from SKILL.md, faster and with a longer range)
 ```
 
-**Output — BossZombie.java (key section):**
+**Output — BossZombie.java:**
 ```java
-import net.minecraft.world.entity.monster.zombie.Zombie; // Located in the monster.zombie subpackage since 26.x
+package com.example.entities;
 
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityTypes; // @1.21.11: import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import org.bukkit.Location;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+
+import java.util.Objects;
+
+@SuppressWarnings("UnstableApiUsage")
 public class BossZombie extends Zombie {
-    public BossZombie(EntityType<? extends Zombie> type, Level level) {
-        super(type, level);
+
+    public BossZombie(Level level) {
+        super(EntityTypes.ZOMBIE, level); // @1.21.11: super(EntityType.ZOMBIE, level);
+        setBase(Attributes.MAX_HEALTH, 200.0D);
+        setBase(Attributes.ATTACK_DAMAGE, 15.0D);
+        setBase(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
+        this.setHealth(this.getMaxHealth());
+    }
+
+    private void setBase(Holder<Attribute> attribute, double value) {
+        Objects.requireNonNull(this.getAttribute(attribute)).setBaseValue(value);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new BossChargeGoal(this, 2.0D, 64.0D));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.5D, false));
-        this.targetSelector.addGoal(1,
-            new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.5D, false));
+        this.goalSelector.addGoal(2, new FollowClosestPlayerGoal(this, 2.0D, 64.0D)); // charge in while there is no target in sight
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
-    public static AttributeSupplier.Builder createAttributes() {
-        return Zombie.createAttributes()
-            .add(Attributes.MAX_HEALTH, 200.0D)
-            .add(Attributes.ATTACK_DAMAGE, 15.0D)
-            .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
+    /** Main thread only. Returns null when another plugin cancelled the spawn. */
+    public static org.bukkit.entity.Zombie spawn(Location loc) {
+        ServerLevel level = ((CraftWorld) loc.getWorld()).getHandle();
+        BossZombie boss = new BossZombie(level);
+        boss.snapTo(loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), loc.getPitch());
+        boss.setPersistenceRequired();
+        return level.addFreshEntity(boss, CreatureSpawnEvent.SpawnReason.CUSTOM)
+            ? (org.bukkit.entity.Zombie) boss.getBukkitEntity() : null;
     }
 }
 ```
 
 **Usage:**
 ```java
-Location spawnLoc = player.getLocation();
-Entity boss = EntitySpawner.spawnBoss(spawnLoc);
-boss.setCustomName("§4§lBlood Lord");
+org.bukkit.entity.Zombie boss = BossZombie.spawn(player.getLocation());
+if (boss != null) {
+    boss.customName(Component.text("Blood Lord", NamedTextColor.DARK_RED, TextDecoration.BOLD));
+}
 ```
+
+To keep the boss AI after a restart, give it its own value for the `custom_entity` key and a branch in `CustomEntityReloader`.
 
 ---
 
@@ -96,31 +128,29 @@ public class CirclePatrolGoal extends Goal {
 **Input:**
 ```
 package_name: com.example.entities
-entity_class_name: StrongerZombie
+entity_class_name: CustomZombie (from SKILL.md)
 base_entity: Zombie
 ```
 
 **Output — EntityListener.java:**
 ```java
-import org.bukkit.event.entity.CreatureSpawnEvent;
-import org.bukkit.event.entity.EntitySpawnEvent;
+package com.example.entities;
 
-public class EntityListener implements Listener {
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+
+public final class EntityListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onSpawn(CreatureSpawnEvent event) {
-        // Only intercept natural spawns
+        // Only natural spawns; our own spawn below uses CUSTOM, so it does not come back here
         if (event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL) return;
-        if (!(event.getEntity() instanceof org.bukkit.entity.Zombie zombie)) return;
+        // The exact type: husks, drowned and zombie villagers are also org.bukkit.entity.Zombie
+        if (event.getEntityType() != org.bukkit.entity.EntityType.ZOMBIE) return;
 
-        Location loc = zombie.getLocation();
         event.setCancelled(true); // Cancel the vanilla spawn
-
-        // Replace with the custom version
-        ServerLevel nmsLevel = ((CraftWorld) loc.getWorld()).getHandle();
-        StrongerZombie custom = new StrongerZombie(EntityTypes.ZOMBIE, nmsLevel); // @1.21.11: StrongerZombie custom = new StrongerZombie(EntityType.ZOMBIE, nmsLevel);
-        custom.snapTo(loc.getX(), loc.getY(), loc.getZ());
-        nmsLevel.addFreshEntity(custom, CreatureSpawnEvent.SpawnReason.CUSTOM);
+        EntitySpawner.spawnCustomZombie(event.getLocation());
     }
 }
 ```

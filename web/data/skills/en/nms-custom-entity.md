@@ -27,21 +27,18 @@ public class CustomZombie extends Zombie {
 
     public CustomZombie(EntityType<? extends Zombie> type, Level level) {
         super(type, level);
+        setBase(Attributes.MAX_HEALTH, 40.0D);      // attributes belong to the EntityType; a subclass sets its own base values
+        setBase(Attributes.ATTACK_DAMAGE, 8.0D);
+        this.setHealth(this.getMaxHealth());
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new FollowClosestPlayerGoal(this, 1.2D, 32.0D));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, false));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, false));   // lower number first: attacking must come before following
+        this.goalSelector.addGoal(3, new FollowClosestPlayerGoal(this, 1.2D, 32.0D));
         this.targetSelector.addGoal(1,
             new NearestAttackableTargetGoal<>(this, Player.class, true));
-    }
-
-    public static AttributeSupplier.Builder createAttributes() {
-        return Zombie.createAttributes()
-            .add(Attributes.MAX_HEALTH, 40.0D)
-            .add(Attributes.ATTACK_DAMAGE, 8.0D);
     }
 }
 ```
@@ -55,6 +52,25 @@ public class FollowClosestPlayerGoal extends Goal {
     @Override public void tick() { /* re-plan the path every 10 ticks */ }
 }
 ```
+
+### CustomEntityReloader.java (puts the custom class back after a restart)
+
+```java
+@EventHandler
+public void onEntitiesLoad(EntitiesLoadEvent event) {   // it is saved as a plain zombie, so its AI is gone after loading
+    event.getEntities().forEach(CustomEntityReloader::restore);   // those with our PDC tag become CustomZombie again, same data
+}
+```
+
+---
+
+## Common Mistakes
+
+- Nobody calls a static `createAttributes()` on the subclass, so those attributes never apply: use `getAttribute(...).setBaseValue(...)` in the constructor, then `setHealth(getMaxHealth())`
+- When the follow goal has a higher priority than the melee goal, both need `MOVE` and the entity only walks along, never attacks
+- The custom class is not saved: mark the entity in its PDC, swap it back in `EntitiesLoadEvent`, and handle already loaded chunks in `onEnable`
+
+All of this is runtime-verified on Paper 26.3 and 1.21.11 (health, damage, actually attacking a player, still the custom class after a restart).
 
 ---
 

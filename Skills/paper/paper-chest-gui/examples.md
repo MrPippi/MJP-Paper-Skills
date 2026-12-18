@@ -307,7 +307,7 @@ import java.util.List;
 
 /**
  * Escrow-style menu: when opened, items are "borrowed" from the player's inventory into the menu, and must always be returned on close.
- * Since `closeAll()` in onDisable triggers onClose, players do not lose items when the server stops.
+ * `closeAll()` in onDisable calls onClose directly, so players do not lose items when the server stops; `returned` keeps it to once.
  */
 public final class EscrowMenu implements ShopMenu {
 
@@ -348,5 +348,5 @@ public final class EscrowMenu implements ShopMenu {
 
 **Verification (manual; most reliable when there is no mock):**
 1. Open any menu and run `/stop`: the menu must be closed first and the held items already returned
-2. Temporarily comment out `closeAll()` in `onDisable` and try again: the menu should stay until the server disconnects (confirms the call really has an effect)
-3. Add a `runTask` to some menu's `onClose` without checking `plugin.isEnabled()`, then `/stop`: you will see `IllegalPluginAccessException` (logged by `GuiListener`, without affecting other players' menu closing); it disappears once the check is added
+2. Temporarily comment out `menu.onClose(player)` in `closeAll()` and try again: the item is gone after the restart, because `GuiListener` does not receive `InventoryCloseEvent` while the plugin is being disabled
+3. Add a `runTask` to some menu's `onClose` without checking `plugin.isEnabled()`, then `/stop`: you will see `IllegalPluginAccessException` (logged by `closeAll()`, without affecting other players' menu closing); it disappears once the check is added

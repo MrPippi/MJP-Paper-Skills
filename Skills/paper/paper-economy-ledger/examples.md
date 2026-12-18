@@ -174,7 +174,12 @@ public final class ItemTrade {
     }
 
     public TradeResult buy(UUID buyer, UUID seller, String item, int count, String currency, long price) {
-        return escrow.trade(buyer, seller, currency, price, "market:" + item, () -> transfer(seller, buyer, item, count));
+        TradeResult result = escrow.trade(buyer, seller, currency, price, "market:" + item, () -> transfer(seller, buyer, item, count));
+        if (result.outcome() == Outcome.SETTLEMENT_FAILED && !transfer(buyer, seller, item, count)) {
+            // Escrow refunded the buyer after the items had moved; without this step the buyer keeps them for free
+            throw new IllegalStateException("Could not return " + count + " " + item + " from " + buyer + " to " + seller);
+        }
+        return result;
     }
 
     /** Returns false when out of stock (Escrow refunds); on a mid-way failure, move the already-moved items back first, then rethrow so Escrow refunds. */

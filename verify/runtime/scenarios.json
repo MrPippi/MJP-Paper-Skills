@@ -21,7 +21,14 @@
     "scheduling-probe": { "templates": "paper/paper-folia-scheduler/skill", "include": ["com/example/scheduling", "com/example/probe"] },
     "display-probe": { "templates": "paper/paper-display-entities/skill", "include": ["com/example/hologram", "com/example/probe"] },
     "quests": { "templates": "paper/paper-custom-advancements/skill", "include": ["com/example/quests"] },
-    "quests-probe": { "templates": "paper/paper-custom-advancements/skill", "include": ["com/example/probe"] }
+    "quests-probe": { "templates": "paper/paper-custom-advancements/skill", "include": ["com/example/probe"] },
+    "shop-gui": { "templates": "paper/paper-chest-gui/examples", "include": ["com/example/shop"] },
+    "holograms": { "templates": "paper/paper-display-entities/skill", "include": ["com/example/hologram"] },
+    "disable-probe": { "templates": ["paper/paper-chest-gui/examples", "paper/paper-display-entities/skill"], "support": ["client"], "include": ["com/example/probe"] },
+    "economy": { "templates": "paper/paper-economy-ledger/skill", "include": ["com/example/economy"] },
+    "economy-probe": { "templates": "paper/paper-economy-ledger/examples", "include": ["com/example/economy/trade", "com/example/probe"] },
+    "teleport-probe": { "templates": "paper/paper-safe-teleport/examples", "support": ["client"], "include": ["com/example/teleport", "com/example/probe"] },
+    "nms-probe": { "templates": ["nms/nms-custom-entity/skill", "nms/nms-attribute-modifier/skill", "nms/nms-nbt-manipulation/skill", "nms/nms-scoreboard/skill", "nms/nms-packet-interceptor/skill", "nms/nms-fake-player/skill", "nms/nms-boss-event/examples", "nms/nms-block-entity/skill"], "support": ["client"], "include": ["com/example/entities", "com/example/rpg", "com/example/nbt", "com/example/display", "com/example/network", "com/example/bot", "com/example/block", "com/example/probe"] }
   },
   "scenarios": [
     {
@@ -62,7 +69,7 @@
       "mc": ["26.3"],
       "plugins": ["clock-probe"],
       "starts": 2,
-      "checks": 8
+      "checks": 10
     },
     {
       "id": "service-api",
@@ -145,6 +152,38 @@
       "plugins": ["quests", "quests-probe"],
       "starts": 1,
       "checks": 19
+    },
+    {
+      "id": "plugin-disable",
+      "skills": ["paper-chest-gui", "paper-display-entities"],
+      "mc": ["26.3", "1.21.11"],
+      "plugins": ["shop-gui", "holograms", "disable-probe"],
+      "starts": 1,
+      "checks": 6
+    },
+    {
+      "id": "economy-ledger",
+      "skills": ["paper-economy-ledger"],
+      "mc": ["26.3", "1.21.11"],
+      "plugins": ["economy", "economy-probe"],
+      "starts": 2,
+      "checks": 9
+    },
+    {
+      "id": "safe-teleport",
+      "skills": ["paper-safe-teleport"],
+      "mc": ["26.3", "1.21.11"],
+      "plugins": ["teleport-probe"],
+      "starts": 1,
+      "checks": 7
+    },
+    {
+      "id": "nms-templates",
+      "skills": ["nms-custom-entity", "nms-attribute-modifier", "nms-nbt-manipulation", "nms-scoreboard", "nms-packet-interceptor", "nms-fake-player", "nms-boss-event", "nms-block-entity"],
+      "mc": ["26.3", "1.21.11"],
+      "plugins": ["nms-probe"],
+      "starts": 2,
+      "checks": 23
     }
   ]
 }

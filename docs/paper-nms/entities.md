@@ -235,14 +235,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 Objects.requireNonNull(mob.getAttribute(Attributes.MAX_HEALTH)).setBaseValue(100.0);
 mob.setHealth(100.0f); // 同時設定當前血量
 
-// 建構時設定（自定義實體）
-public static AttributeSupplier.Builder createAttributes() {
-    return Zombie.createAttributes()
-        .add(Attributes.MAX_HEALTH, 100.0D)
-        .add(Attributes.ATTACK_DAMAGE, 10.0D)
-        .add(Attributes.MOVEMENT_SPEED, 0.35D)
-        .add(Attributes.KNOCKBACK_RESISTANCE, 0.5D)
-        .add(Attributes.FOLLOW_RANGE, 64.0D);
+// 建構時設定（自定義實體）：屬性屬於 EntityType，沿用原版類型的子類別在自己的建構子改基礎值
+// 子類別上的靜態 createAttributes() 不會被呼叫，沒有效果
+public CustomZombie(Level level) {
+    super(EntityTypes.ZOMBIE, level); // @1.21.11: super(EntityType.ZOMBIE, level);
+    getAttribute(Attributes.MAX_HEALTH).setBaseValue(100.0D);
+    getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(10.0D);
+    setHealth(getMaxHealth());
 }
 ```
 

@@ -37,12 +37,13 @@ This is the NMS code most likely to break across versions, so the template also 
 |------|------|------|
 | `package_name` | `com.example.bot.nms` | Dedicated NMS package (only this package may import NMS) |
 | `supported_versions` | `1.21.11`, `26.3` | MC versions allowed to enable the feature |
-| `name_rule` | `<player>_Bot` | Fake player name rule (max 16 characters) |
+| `name_rule` | `<player>_Bot` | Fake player name rule; the result may have at most 16 characters, so the player name is cut to 12 (`BotNames.forPlayer`) |
 | `skin_source` | the challenger | Player the skin is taken from |
 
 ## Outputs
 
 - `NmsGuard.java` - version guard (**touches no NMS types**, so it loads safely even on a version mismatch)
+- `BotNames.java` - valid bot names (max 16 characters)
 - `EmptyConnection.java` - client-less connection: drops packets, keeping only the knockback velocity addressed to itself
 - `FakePlayer.java` - the fake player itself (spawn / tick / input / look / attack / remove), exposing only Bukkit types outward
 - `BotService.java` - Bukkit-side management and degradation (catches `LinkageError`, drives every tick, resends skin when a player joins)
@@ -90,6 +91,38 @@ public final class NmsGuard {
 
     public static boolean supported() {
         return SUPPORTED.contains(Bukkit.getMinecraftVersion());
+    }
+}
+```
+
+### `BotNames.java` (name rules, no NMS)
+
+```java
+package com.example.bot;
+
+import java.util.regex.Pattern;
+
+/**
+ * A profile name is at most 16 characters on the wire. A longer one cannot be encoded, and the failing player info packet
+ * disconnects every player who should see the bot.
+ */
+public final class BotNames {
+
+    private static final int MAX_LENGTH = 16;
+    private static final String SUFFIX = "_Bot";
+    private static final Pattern VALID = Pattern.compile("[A-Za-z0-9_]{1," + MAX_LENGTH + "}");
+    private static final Pattern NOT_ALLOWED = Pattern.compile("[^A-Za-z0-9_]");
+
+    private BotNames() {}
+
+    public static boolean isValid(String name) {
+        return name != null && VALID.matcher(name).matches();
+    }
+
+    /** {@code <player>_Bot}, with the player name cut so that the result fits: a 16-character name keeps its first 12. */
+    public static String forPlayer(String playerName) {
+        String base = NOT_ALLOWED.matcher(playerName).replaceAll("");
+        return base.substring(0, Math.min(base.length(), MAX_LENGTH - SUFFIX.length())) + SUFFIX;
     }
 }
 ```
@@ -405,13 +438,17 @@ public final class BotService implements Listener {
         ticker = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tickAll, 1L, 1L);
     }
 
-    /** Call on the main thread. Returns empty when the feature is disabled or the version does not match. */
+    /** Call on the main thread. Returns empty when the feature is disabled, the version does not match or the name is not valid. */
     public Optional<Player> spawn(Location at, String name, Player skinFrom) {
         if (!available) return Optional.empty();
+        if (!BotNames.isValid(name)) {
+            plugin.getLogger().warning("Invalid bot name '" + name + "': 1-16 letters, digits or _ (see BotNames.forPlayer)");
+            return Optional.empty();
+        }
         try {
             FakePlayer bot = FakePlayer.spawn(at, name, skinFrom);
+            bots.add(bot);   // before anything else that can fail, so shutdown() always finds and removes it
             bot.clearSpawnInvulnerability();
-            bots.add(bot);
             return Optional.of(bot.bukkit());
         } catch (LinkageError e) {
             disable(e);
@@ -475,6 +512,7 @@ public final class BotService implements Listener {
 src/main/java/com/example/bot/
 ├── BotService.java          ← Bukkit side; does not import NMS
 ├── NmsGuard.java            ← compares version string only; does not import NMS
+├── BotNames.java            ← name rules; does not import NMS
 ├── brain/                   ← AI decisions (Bukkit types only, unit-testable)
 └── nms/                     ← the only package that may import net.minecraft / craftbukkit
     ├── EmptyConnection.java
@@ -495,6 +533,7 @@ Use ArchUnit or a simple source-scan test to enforce that "only `nms/` may impor
 | Error | Cause | Fix |
 |------|------|------|
 | `NoSuchMethodError` / `NoClassDefFoundError` | The Paper build changed a constructor or method signature | `BotService` catches `LinkageError` and disables bots; recompile against the new dev bundle |
+| Everyone nearby is disconnected when a bot spawns (`String too big (was 20 characters, max 16)`) | The bot name is longer than 16 characters, e.g. `<player>_Bot` for a 16-character player | Build names with `BotNames.forPlayer`, check with `BotNames.isValid` |
 | Fake player cannot be knocked back | `EmptyConnection` also dropped the velocity packet | Keep the owner's `ClientboundSetEntityMotionPacket` and apply it on the next tick |
 | Spectators see the opponent hitting air | Viewers did not receive the player info packet | `showTo` everyone before spawning, and resend on join for newly joined players |
 | Fake player appears in tab / `getOnlinePlayers()` | Went through `PlayerList.placeNewPlayer` | Use `addFreshEntity` and remove it from `level.players()` |

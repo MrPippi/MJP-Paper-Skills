@@ -4,7 +4,7 @@ title: Paper Chest GUI
 titleZh: 箱子介面 GUI
 description: Build chest-inventory GUIs with the Bukkit API - holder marker interface, one cancelling listener, per-click revalidation, paging, gui.yml icons and safe shutdown.
 descriptionZh: 以 Bukkit API 建立箱子介面：InventoryHolder 標記介面、單一 GuiListener 防刷、每次點擊重新驗證、分頁與去彈跳、gui.yml 圖示、onDisable 關閉所有選單。
-version: "1.1.0"
+version: "1.1.1"
 status: active
 category: paper-ui
 categoryLabel: Paper 介面
@@ -17,7 +17,7 @@ triggerKeywords:
   - "createInventory"
   - "分頁"
   - "gui.yml"
-updatedAt: "2026-11-22"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-chest-gui/SKILL.md
 featured: false
 ---
@@ -83,7 +83,8 @@ public void updateIfStillOpen(UUID playerId, ShopMenu menu, Consumer<Player> upd
 ```java
 @Override
 public void onDisable() {
-    if (menus != null) menus.closeAll();   // 避免幽靈物品
+    // 直接呼叫每個選單的 onClose 再關閉：停用中的插件收不到 InventoryCloseEvent
+    if (menus != null) menus.closeAll();
 }
 ```
 
@@ -105,4 +106,4 @@ public void onDisable() {
 - 事件、建立 Inventory、`openInventory` 都在主執行緒；JDBC／HTTP 在非同步
 - 非同步 lambda 只帶 UUID 與不可變資料；回主執行緒後確認插件啟用、玩家在線、選單仍開著
 - 非同步載入用 `LatestOnly` 取號，過期結果丟棄（最後一次點擊為準）
-- `onClose` 內要排程任務時先檢查 `plugin.isEnabled()`，因為 `onDisable` 的 `closeAll()` 會同步觸發它
+- `onDisable` 期間插件已算停用：監聽器不會被呼叫、排程會丟例外。`closeAll()` 因此直接呼叫 `onClose`；`onClose` 要先同步歸還物品（只還一次），排程前檢查 `plugin.isEnabled()`

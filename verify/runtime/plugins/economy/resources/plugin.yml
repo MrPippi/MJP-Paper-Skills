@@ -1,0 +1,7 @@
+name: Economy
+version: '1.0'
+main: com.example.economy.EconomyPlugin
+api-version: '${apiVersion}'
+softdepend: [Vault]
+libraries:
+  - org.xerial:sqlite-jdbc:3.49.1.0

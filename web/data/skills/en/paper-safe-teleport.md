@@ -78,6 +78,9 @@ public static void teleport(Plugin plugin, Player player, Location verified) {
 - Solid, non-hazardous block underfoot; the feet, head and above-head cells must each be passable and neither liquid nor a hazard block
 - Overworld uses `HeightMap.MOTION_BLOCKING_NO_LEAVES`; the Nether (`hasCeiling()`) searches downward for a floor starting at `logicalHeight - 8`
 - The landing spot must satisfy `WorldBorder#isInside`; the search has an attempt limit, and failure sends the player a message
+- One active request per player, from warmup and search until the teleport finishes; otherwise repeating `/rtp` before the cooldown is recorded starts many searches
+- Check a player-set home at its saved height with `evaluateAt`; `evaluate` looks for the surface and would move a basement home above ground
+- Judge the spot inside the `getChunkAtAsync` callback: one tick later the chunk may be unloaded, and an unloaded chunk counts as unsafe
 - Cooldowns are keyed by UUID and store a timestamp, recorded only after a successful teleport
 - Teleporting is forbidden during combat: plug `paper-combat-tag` in through `TeleportGuard`, checking before warm-up starts, after the search completes and before teleporting
 

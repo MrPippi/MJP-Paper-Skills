@@ -1,0 +1,4 @@
+name: TeleportProbe
+version: '1.0'
+main: com.example.probe.teleport.TeleportProbe
+api-version: '${apiVersion}'

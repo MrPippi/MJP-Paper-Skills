@@ -133,7 +133,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | プレイヤー | [`nms-fake-player`](Skills/nms/nms-fake-player/SKILL.md) | クライアントなしの ServerPlayer によるフェイクプレイヤー（ボット） |
 | データ | [`nms-nbt-manipulation`](Skills/nms/nms-nbt-manipulation/SKILL.md) | アイテム、エンティティ、ブロックエンティティの CompoundTag NBT の読み書き |
 | データ | [`nms-data-component`](Skills/nms/nms-data-component/SKILL.md) | DataComponentType によるアイテムコンポーネント |
-| ワールド | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | NBT、ティック処理、クライアント同期を備えたカスタムブロックエンティティ |
+| ワールド | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | バニラのブロックを土台にしたカスタムブロックエンティティ（データの永続化とティック処理） |
 | ワールド | [`nms-chunk-access`](Skills/nms/nms-chunk-access/SKILL.md) | LevelChunk と ChunkSection への直接的なブロックアクセス |
 | ワールド | [`nms-particle-effect`](Skills/nms/nms-particle-effect/SKILL.md) | ClientboundLevelParticlesPacket によるパーティクル効果 |
 | 表示 | [`nms-scoreboard`](Skills/nms/nms-scoreboard/SKILL.md) | スコアボード、オブジェクティブ、チーム |

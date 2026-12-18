@@ -2,9 +2,9 @@
 id: nms-block-entity
 title: NMS Block Entity
 titleZh: NMS 自定義方塊實體
-description: Implement custom NMS BlockEntity with NBT serialization, tick logic, and client sync via packets on Paper 26.x with official Mojang names.
-descriptionZh: 繼承 NMS BlockEntity 實作自定義方塊實體，支援 NBT 讀寫、伺服器端 Tick、封包同步。
-version: "1.0.0"
+description: "Custom block entities as subclasses of a vanilla one (a barrel in the template): data in the PersistentDataContainer, logic every second, put back after chunk loads and restarts."
+descriptionZh: 以原版方塊實體的子類別實作自定義方塊實體：資料存 PersistentDataContainer、定時執行邏輯、區塊載入或重啟後自動換回。
+version: "2.0.0"
 status: active
 category: nms-world
 categoryLabel: NMS 世界
@@ -20,7 +20,7 @@ triggerKeywords:
   - "BlockEntityTicker"
   - "方塊 NBT"
   - "custom block nms"
-updatedAt: "2026-04-30"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-block-entity/SKILL.md
 featured: false
 ---
@@ -29,7 +29,9 @@ featured: false
 
 ## 目的
 
-繼承 NMS `BlockEntity` 實作自定義方塊實體，實現 NBT 讀寫、伺服器端 Tick 邏輯（`BlockEntityTicker`）、以及透過封包同步狀態至客戶端。
+把方塊原本的方塊實體換成它的子類別（範本用木桶），讓方塊有自己的伺服器端行為與資料：重啟後資料仍在、每秒執行邏輯，容器功能照常。
+
+插件無法使用自己的 `BlockEntityType`：註冊表在插件載入前就凍結，原版客戶端收到不認識的類型也會斷線。所以方塊與類型維持原版，自訂資料放在會隨原版一起存檔的 `PersistentDataContainer`，區塊載入時再換回自定義類別。只需要存資料時，Bukkit 的 `TileState#getPersistentDataContainer` 就夠了。
 
 ---
 
@@ -48,47 +50,50 @@ featured: false
 ### CustomBlockEntity.java
 
 ```java
-public class CustomBlockEntity extends BlockEntity {
+public class CustomBlockEntity extends BarrelBlockEntity {
 
-    private int storedEnergy = 0;
+    static final NamespacedKey ENERGY = new NamespacedKey("myplugin", "stored_energy");
 
-    public CustomBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public CustomBlockEntity(BlockPos pos, BlockState state) {
+        super(pos, state);
     }
 
-    // 1.21.6+：序列化改用 ValueOutput / ValueInput
-    @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
-        output.putInt("storedEnergy", storedEnergy);
+    public int getStoredEnergy() {
+        return persistentDataContainer.getOrDefault(ENERGY, PersistentDataType.INTEGER, 0);
     }
 
-    @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
-        storedEnergy = input.getIntOr("storedEnergy", 0);
-    }
-
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
+    public void setStoredEnergy(int energy) {
+        persistentDataContainer.set(ENERGY, PersistentDataType.INTEGER, Math.clamp(energy, 0, MAX_ENERGY));
+        setChanged();   // 否則區塊可能不會存檔
     }
 }
 ```
 
-### BlockEntityHelper.java（工具類）
+### CustomBlockEntities.java
 
 ```java
-// 在指定位置取得自定義 BlockEntity
-Optional<CustomBlockEntity> be = BlockEntityHelper.getCustom(location);
-
-// 標記已修改（觸發 NBT 儲存與客戶端同步）
-be.ifPresent(CustomBlockEntity::markDirtyAndSync);
+CustomBlockEntities generators = new CustomBlockEntities(plugin);
+generators.start();                              // 註冊事件、換回已載入區塊中的方塊、每秒 tick
+generators.place(block, player.getName());       // 已是木桶時保留內容物
 ```
+
+### BlockEntityHelper.java
+
+```java
+Optional<CustomBlockEntity> be = BlockEntityHelper.getCustom(location);
+```
+
+---
+
+## 規則
+
+- 自訂欄位與額外的 NBT key 都會遺失，因為重啟後是以原版類別載入
+- 客戶端只認得木桶：要顯示自訂資料用 Display 實體、動作列或選單
+- 破壞方塊會丟棄方塊實體，需要時在 `BlockBreakEvent` 把資料複製到掉落物
+- 在 Paper 26.3 與 1.21.11 實機驗證：保留木桶內容物、每秒 tick、重啟後擁有者／能量／內容物都在並繼續 tick
 
 ---
 
 ## 執行緒安全
 
 - 所有 BlockEntity 操作**必須在主執行緒呼叫**
-- `getUpdatePacket()` 封包在 Netty IO 執行緒傳送，建構資料須在主執行緒完成

@@ -4,7 +4,7 @@ title: NMS Packet Interceptor
 titleZh: NMS 封包攔截器
 description: Inject a custom ChannelDuplexHandler into the Netty pipeline to intercept and modify Clientbound and Serverbound NMS packets.
 descriptionZh: 透過 Netty ChannelDuplexHandler 注入玩家連線管線，攔截或修改 Clientbound 與 Serverbound 封包。
-version: "1.1.0"
+version: "1.2.0"
 status: active
 category: nms-packet
 categoryLabel: NMS 封包
@@ -18,7 +18,7 @@ triggerKeywords:
   - "封包監聽"
   - "修改封包"
   - "packet listener"
-updatedAt: "2026-11-22"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-packet-interceptor/SKILL.md
 featured: true
 ---
@@ -51,41 +51,44 @@ featured: true
 ### PacketInterceptor.java（ChannelDuplexHandler）
 
 ```java
-public final class PacketInterceptor extends ChannelDuplexHandler {
-
-    // Serverbound（客戶端 → 伺服器）
-    @Override
-    public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
-        if (msg instanceof Packet<?> packet) {
-            Packet<?> modified = inboundFilter.apply(player, packet);
-            if (modified == null) return; // 取消封包
-            msg = modified;
-        }
-        super.channelRead(ctx, msg);
+// Clientbound（伺服器 → 客戶端）
+@Override
+public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
+    Object result = switch (msg) {
+        case ClientboundBundlePacket bundle -> filterBundle(bundle);   // 實體生成封包包在 bundle 裡，要拆開逐一過濾
+        case Packet<?> packet -> apply(outboundFilter, packet);
+        default -> msg;
+    };
+    if (result == null) {
+        promise.trySuccess();   // 取消的封包也要完成 promise
+        return;
     }
-
-    // Clientbound（伺服器 → 客戶端）
-    @Override
-    public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
-        if (msg instanceof Packet<?> packet) {
-            Packet<?> modified = outboundFilter.apply(player, packet);
-            if (modified == null) return; // 取消封包
-            msg = modified;
-        }
-        super.write(ctx, msg, promise);
-    }
+    super.write(ctx, result, promise);
 }
 ```
 
 ### InterceptorManager.java
 
 ```java
+new InterceptorManager(getLogger(), PacketFilter.PASS, (player, packet) -> packet);   // 過濾函式丟例外時：封包照常通過、停用過濾、只記錄一次
+
 // 注入（PlayerJoinEvent LOWEST）
 channel.pipeline().addBefore("packet_handler", HANDLER_ID, interceptor);
 
-// 移除（PlayerQuitEvent）
-channel.eventLoop().execute(() -> channel.pipeline().remove(HANDLER_ID));
+// 移除（PlayerQuitEvent、onDisable）
+manager.uninject(player);
+manager.uninjectAll(getServer().getOnlinePlayers());
 ```
+
+---
+
+## 規則
+
+- 過濾函式不會看到單獨的 `ClientboundAddEntityPacket`：實體生成是一個 `ClientboundBundlePacket`，範本會拆開再組回
+- 不要取消 `ServerboundChatPacket`：簽章聊天是一條鏈，少一則之後會驗證失敗而斷線；禁言請取消 `AsyncChatEvent`
+- 終止封包（`isTerminal()`，切換協定用）一律放行
+- `PlayerJoinEvent` 之前的封包（登入、設定階段）看不到，需要時改用 PacketEvents
+- 在 Paper 26.3 與 1.21.11 實機驗證：看得到 bundle 內的封包、過濾函式出錯時玩家不斷線、取消的封包會完成 promise
 
 ---
 
@@ -93,4 +96,4 @@ channel.eventLoop().execute(() -> channel.pipeline().remove(HANDLER_ID));
 
 - `channelRead` / `write` 皆在 Netty IO thread 執行
 - 需存取 Entity/World → 用 `Bukkit.getScheduler().runTask()` 切回主執行緒
-- 移除 handler 必須透過 `channel.eventLoop().execute()`
+- 新增與移除 handler 在 Netty 是執行緒安全的；連線可能同時關閉，移除時要容忍 handler 已不存在

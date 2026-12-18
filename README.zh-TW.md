@@ -133,7 +133,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 玩家 | [`nms-fake-player`](Skills/nms/nms-fake-player/SKILL.md) | 沒有客戶端的 ServerPlayer 假玩家（機器人） |
 | 資料 | [`nms-nbt-manipulation`](Skills/nms/nms-nbt-manipulation/SKILL.md) | 讀寫物品、實體與方塊實體上的 CompoundTag NBT |
 | 資料 | [`nms-data-component`](Skills/nms/nms-data-component/SKILL.md) | DataComponentType 物品組件 |
-| 世界 | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | 具備 NBT、Tick 與客戶端同步的自定義方塊實體 |
+| 世界 | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | 以原版方塊為載體的自定義方塊實體，含持久資料與 Tick |
 | 世界 | [`nms-chunk-access`](Skills/nms/nms-chunk-access/SKILL.md) | 直接存取 LevelChunk 與 ChunkSection 方塊 |
 | 世界 | [`nms-particle-effect`](Skills/nms/nms-particle-effect/SKILL.md) | 透過 ClientboundLevelParticlesPacket 產生粒子效果 |
 | 顯示 | [`nms-scoreboard`](Skills/nms/nms-scoreboard/SKILL.md) | 計分板、Objective 與 Team |

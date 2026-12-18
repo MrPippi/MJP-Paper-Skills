@@ -5,6 +5,29 @@
 
 ## [Unreleased]
 
+### Fixed — 13 個技能的行為錯誤（registry 7.10.0）
+
+以下錯誤多半能編譯或只出現在未編譯的片段，因此 CI 沒有發現。主要錯誤在修正前先以實機檢查重現，標「※」的只依原始碼確認；修正後的行為在 Paper 26.3 與 1.21.11 實機通過（短夜範例與聊天禁言只做編譯驗證）。
+
+- `paper-chest-gui`：插件停用或關服時，選單暫存的物品會消失。停用中的插件收不到 `InventoryCloseEvent`，`closeAll()` 改為直接呼叫 `onClose`
+- `paper-display-entities`：`onDisable` 清除全息字時排程丟 `IllegalPluginAccessException`，實體留在世界；改為直接移除
+- `paper-economy-ledger`：範本預設用記憶體持久層，重啟後所有餘額歸零。新增 `SqliteLedgerStore` 並設為預設，沒有任何交易的帳戶也會保存；範例 2 在賣家無法收款時把商品退回，修掉物品被白拿的漏洞
+- `paper-safe-teleport`：冷卻記錄前連打 `/rtp` 會同時搜尋並多次傳送，改為每人同時一個請求；範例的回家傳送會把地下室的家傳到地表（新增 `evaluateAt`），且家的區塊未載入時一律被判為不安全（改在區塊載入的回呼內判定）
+- `paper-world-clock`：`TimeLock` 會擋下插件自己的 `WorldTime.freeze`，競技場停在錯的時間（新增 `TimeLock.allow`）；`time.affects-all-worlds` 開啟時鎖定無效（※），改聽 `ClockTimeSkipEvent`；短夜範例的流速算錯（※）
+- `nms-custom-entity`：自訂血量與攻擊力從未生效（`createAttributes()` 沒有人呼叫）、跟隨目標搶走近戰導致永遠不攻擊、重啟後變回一般殭屍（新增 `CustomEntityReloader`）。`docs/paper-nms/entities.md` 的同一個寫法一併修正
+- `nms-packet-interceptor`（API 變更）：過濾函式看不到 `ClientboundBundlePacket` 內的實體封包、丟例外時封包遺失、取消的封包沒有完成 promise（※）；新增 `PacketFilter`，出錯時放行並停用。禁言範例改用 `AsyncChatEvent`，不再取消簽章聊天封包
+- `nms-scoreboard`（API 變更）：更新一行會留下舊的一行、第一次 `setLine` 不會顯示、相同文字只剩一行、`SidebarDisplay` 無法移除；每行改用固定 id，文字放在 display 欄位
+- `nms-block-entity`（重寫）：自訂 `BlockEntityType` 在插件中無法使用，原範本裝不到方塊上（※）。改為原版木桶方塊實體的子類別，資料存 PDC，區塊載入與重啟後換回並繼續 tick
+- `nms-nbt-manipulation`：`mergeTag` 會改掉實體的 UUID 與位置，現在忽略這些 key 並拒絕玩家；範例 3 寫入的自訂 key 會立刻消失，改用 PDC
+- `nms-attribute-modifier`：增益以永久 modifier 存進玩家檔案，移除前關服就永遠留著；`addModifier` 改為暫時性，另有 `addPermanentModifier`
+- `nms-fake-player`：`<玩家>_Bot` 超過 16 字元時，看得到假玩家的人全部斷線；新增 `BotNames`
+- `nms-boss-event`：範例 2 的倒數以 `BukkitScheduler#runTaskTimer` 啟動 `BukkitRunnable` 會丟例外、且沒有建立 Boss Bar；改為完整類別（※）
+
+### Added — 需要玩家的實機檢查
+
+- `verify/runtime/support/client/TestClient`：經 `PlayerList#placeNewPlayer` 加入、使用真正 PLAY 管線的線上玩家，會編碼並記錄送出的封包；情境以 `support` 欄位加入
+- 新情境 `plugin-disable`、`economy-ledger`、`safe-teleport`、`nms-templates`，並擴充 `world-clock`；一個探測插件可合併多個技能的範本
+
 ### Added — paper-mockbukkit-testing（registry 7.9.0，共 44 個技能）
 
 - `paper-mockbukkit-testing`（新分類 `paper-testing`）：以每日禮包插件示範怎麼測試，規則用純 JUnit、插件用 MockBukkit（載入、Brigadier 指令、箱子 GUI 點擊、推進 tick、權限、PDC 與重新連線、注入 `Clock` 控制時間）。`FailOnUnimplemented` 把 MockBukkit 未實作的 API 從「跳過、建置成功」改為失敗。範例：非同步查詢回主執行緒（邊 tick 邊等待並設期限）、以 `createMockPlugin()` 測試監聽器並保留 `final` 主類別

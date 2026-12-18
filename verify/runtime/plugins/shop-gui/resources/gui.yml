@@ -1,0 +1,6 @@
+titles:
+  list: "Shop (<page>/<pages>)"
+icons:
+  page:
+    material: PAPER
+    name: "Page <page>/<pages>"

@@ -26,41 +26,44 @@ If you would rather not touch NMS / Netty, use the PacketEvents or ProtocolLib s
 ### PacketInterceptor.java (ChannelDuplexHandler)
 
 ```java
-public final class PacketInterceptor extends ChannelDuplexHandler {
-
-    // Serverbound (client -> server)
-    @Override
-    public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
-        if (msg instanceof Packet<?> packet) {
-            Packet<?> modified = inboundFilter.apply(player, packet);
-            if (modified == null) return; // cancel the packet
-            msg = modified;
-        }
-        super.channelRead(ctx, msg);
+// Clientbound (server -> client)
+@Override
+public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
+    Object result = switch (msg) {
+        case ClientboundBundlePacket bundle -> filterBundle(bundle);   // entity spawns arrive inside a bundle; filter its packets one by one
+        case Packet<?> packet -> apply(outboundFilter, packet);
+        default -> msg;
+    };
+    if (result == null) {
+        promise.trySuccess();   // a cancelled packet still completes its promise
+        return;
     }
-
-    // Clientbound (server -> client)
-    @Override
-    public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
-        if (msg instanceof Packet<?> packet) {
-            Packet<?> modified = outboundFilter.apply(player, packet);
-            if (modified == null) return; // cancel the packet
-            msg = modified;
-        }
-        super.write(ctx, msg, promise);
-    }
+    super.write(ctx, result, promise);
 }
 ```
 
 ### InterceptorManager.java
 
 ```java
+new InterceptorManager(getLogger(), PacketFilter.PASS, (player, packet) -> packet);   // if the filter throws: the packet passes, filtering is switched off, one log entry
+
 // Inject (PlayerJoinEvent LOWEST)
 channel.pipeline().addBefore("packet_handler", HANDLER_ID, interceptor);
 
-// Remove (PlayerQuitEvent)
-channel.eventLoop().execute(() -> channel.pipeline().remove(HANDLER_ID));
+// Remove (PlayerQuitEvent, onDisable)
+manager.uninject(player);
+manager.uninjectAll(getServer().getOnlinePlayers());
 ```
+
+---
+
+## Rules
+
+- A filter never sees a separate `ClientboundAddEntityPacket`: an entity spawn is one `ClientboundBundlePacket`, which the template unpacks and rebuilds
+- Do not cancel `ServerboundChatPacket`: signed chat is a chain, and a missing message later fails validation and disconnects the player; to mute, cancel `AsyncChatEvent`
+- Terminal packets (`isTerminal()`, they switch the protocol) always pass
+- Packets before `PlayerJoinEvent` (login, configuration) are not visible; use PacketEvents if you need them
+- Runtime-verified on Paper 26.3 and 1.21.11: packets inside bundles are visible, a failing filter does not disconnect the player, a cancelled packet completes its promise
 
 ---
 
@@ -68,4 +71,4 @@ channel.eventLoop().execute(() -> channel.pipeline().remove(HANDLER_ID));
 
 - `channelRead` / `write` both run on the Netty IO thread
 - To access Entity/World, switch back to the main thread with `Bukkit.getScheduler().runTask()`
-- Removing the handler must go through `channel.eventLoop().execute()`
+- Adding and removing handlers is thread-safe in Netty; the connection may close at the same time, so tolerate a handler that is already gone

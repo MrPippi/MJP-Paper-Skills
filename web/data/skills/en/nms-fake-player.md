@@ -20,7 +20,7 @@ Create a fake player that is a real `ServerPlayer` but has no client. Damage, cr
 ### FakePlayer.java (only in the `nms/` package)
 
 ```java
-FakePlayer bot = FakePlayer.spawn(location, "Steve_Bot", challenger);
+FakePlayer bot = FakePlayer.spawn(location, BotNames.forPlayer(challenger.getName()), challenger);   // e.g. Steve_Bot
 bot.clearSpawnInvulnerability();
 
 // Every tick (main thread)
@@ -54,6 +54,7 @@ public Optional<Player> spawn(Location at, String name, Player skinFrom) {
 - Does not go through the `PlayerList` login flow: no `PlayerJoinEvent` is fired, and the bot is absent from the tab list and `getOnlinePlayers()`
 - Before spawning, send player info to everyone (`listed=false`), and resend it to players who join later
 - Override `isClientAuthoritative()` so the server computes physics
+- A name has at most 16 characters: a longer one cannot be encoded in the player info packet and disconnects everyone who should see the bot; `BotNames.forPlayer` cuts the player name to 12 characters before adding `_Bot`
 - Remove the advancement listeners on construction and removal to avoid memory leaks
 
 ---

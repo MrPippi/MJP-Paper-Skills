@@ -351,8 +351,15 @@ public final class Ledger {
     private final Map<UUID, Map<String, Long>> accounts = new HashMap<>();
     private final LongSupplier clock;
     private final Consumer<List<Transaction>> sink;
+    private final Consumer<UUID> opened;
 
+    /** Without an account callback: for tests and for currencies that all start above zero. */
     public Ledger(Collection<Currency> currencies, LongSupplier clock, Consumer<List<Transaction>> sink) {
+        this(currencies, clock, sink, account -> { });
+    }
+
+    /** @param opened called after an account is opened; a starting balance of 0 produces no transaction, so persistence needs this to know the account */
+    public Ledger(Collection<Currency> currencies, LongSupplier clock, Consumer<List<Transaction>> sink, Consumer<UUID> opened) {
         Map<String, Currency> byId = new LinkedHashMap<>();
         for (Currency currency : currencies) {
             if (byId.put(currency.id(), currency) != null) {
@@ -362,6 +369,7 @@ public final class Ledger {
         this.currencies = Map.copyOf(byId);
         this.clock = clock;
         this.sink = sink;
+        this.opened = opened;
     }
 
     public Collection<Currency> currencies() {
@@ -379,6 +387,11 @@ public final class Ledger {
         }
         accounts.computeIfAbsent(account, k -> new HashMap<>()).put(currencyId, balance);
         return true;
+    }
+
+    /** Restores an account from persistence at startup, even if it has no balance yet. */
+    public void restoreAccount(UUID account) {
+        accounts.computeIfAbsent(account, k -> new HashMap<>());
     }
 
     public boolean hasAccount(UUID account) {
@@ -404,6 +417,7 @@ public final class Ledger {
         if (!batch.isEmpty()) {
             sink.accept(List.copyOf(batch));
         }
+        opened.accept(account);
         return true;
     }
 
@@ -647,16 +661,241 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Persistence interface. For the SQLite implementation see paper-sqlite-repository: {@code apply} INSERTs the transaction records inside one SQL transaction
- * and UPSERTs balances using {@code balanceAfter} ({@code INSERT ... ON CONFLICT DO UPDATE}).
+ * Persistence interface. {@link SqliteLedgerStore} is the one the plugin uses; {@link InMemoryLedgerStore} keeps nothing across restarts.
+ * To back it with another database, {@code apply} must write the transaction records and the new balances in one database transaction.
  */
 public interface LedgerStore {
 
-    /** Called once at startup (may block): account -> (currency -> minor-unit balance). */
+    /** Called once at startup (may block): account -> (currency -> minor-unit balance). Includes accounts without any balance yet (empty map). */
     Map<UUID, Map<String, Long>> loadBalances();
+
+    /** Records that the account exists, even if it never held money. Idempotent; called on the writer thread. */
+    void openAccount(UUID account);
 
     /** Writes a batch of transactions and updates balances. Called only on the {@link WriteBehindQueue} writer thread; may block. */
     void apply(List<Transaction> batch);
+
+    /** Releases the database; called after the write queue has drained. */
+    default void close() {
+    }
+}
+```
+
+## `SqliteLedgerStore.java`
+
+```java
+package com.example.economy.storage;
+
+import com.example.economy.domain.Transaction;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * SQLite persistence: accounts, current balances and the append-only transaction log. Each batch is one SQL transaction, so a
+ * transfer is never half-written. Needs {@code org.xerial:sqlite-jdbc} at runtime ({@code libraries:} in plugin.yml).
+ *
+ * <p>One connection shared by the startup load (main thread) and the writer thread, so every method is {@code synchronized}.
+ * For schema upgrades beyond version 1 use the ordered migrations of paper-sqlite-repository.
+ */
+public final class SqliteLedgerStore implements LedgerStore {
+
+    private static final int SCHEMA_VERSION = 1;
+    private static final String[] SCHEMA = {
+        "CREATE TABLE accounts (account TEXT PRIMARY KEY)",
+        """
+        CREATE TABLE balances (
+            account  TEXT NOT NULL REFERENCES accounts (account),
+            currency TEXT NOT NULL,
+            balance  INTEGER NOT NULL CHECK (balance >= 0),
+            PRIMARY KEY (account, currency)
+        )
+        """,
+        """
+        CREATE TABLE transactions (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            at            INTEGER NOT NULL,
+            account       TEXT NOT NULL,
+            currency      TEXT NOT NULL,
+            delta         INTEGER NOT NULL,
+            balance_after INTEGER NOT NULL,
+            note          TEXT NOT NULL
+        )
+        """,
+        "CREATE INDEX transactions_by_account ON transactions (account, at)"
+    };
+
+    private static final String INSERT_ACCOUNT = "INSERT INTO accounts (account) VALUES (?) ON CONFLICT DO NOTHING";
+    private static final String INSERT_TRANSACTION =
+        "INSERT INTO transactions (at, account, currency, delta, balance_after, note) VALUES (?, ?, ?, ?, ?, ?)";
+    private static final String UPSERT_BALANCE = """
+        INSERT INTO balances (account, currency, balance) VALUES (?, ?, ?)
+        ON CONFLICT (account, currency) DO UPDATE SET balance = excluded.balance
+        """;
+
+    private final Connection connection;
+
+    private SqliteLedgerStore(Connection connection) {
+        this.connection = connection;
+    }
+
+    /** Opens or creates the database. Blocks; call once in onEnable. Throws IllegalStateException when it cannot be used. */
+    public static SqliteLedgerStore open(Path file) {
+        Connection connection = null;
+        try {
+            Path absolute = file.toAbsolutePath();
+            Files.createDirectories(absolute.getParent());
+            Class.forName("org.sqlite.JDBC");
+            connection = DriverManager.getConnection("jdbc:sqlite:" + absolute);
+            try (Statement stmt = connection.createStatement()) {
+                stmt.execute("PRAGMA journal_mode=WAL");
+                stmt.execute("PRAGMA busy_timeout=3000");
+                stmt.execute("PRAGMA foreign_keys=ON");
+            }
+            createSchema(connection);
+            return new SqliteLedgerStore(connection);
+        } catch (ClassNotFoundException | IOException | SQLException e) {
+            closeAfterFailure(connection, e);
+            throw new IllegalStateException("Cannot open the ledger database " + file, e);
+        }
+    }
+
+    private static void createSchema(Connection connection) throws SQLException {
+        int version;
+        try (Statement stmt = connection.createStatement(); ResultSet rs = stmt.executeQuery("PRAGMA user_version")) {
+            version = rs.next() ? rs.getInt(1) : 0;
+        }
+        if (version > SCHEMA_VERSION) {
+            throw new SQLException("Ledger schema version " + version + " is newer than this plugin supports (" + SCHEMA_VERSION + ")");
+        }
+        if (version == SCHEMA_VERSION) {
+            return;
+        }
+        inTransaction(connection, () -> {
+            try (Statement stmt = connection.createStatement()) {
+                for (String sql : SCHEMA) {
+                    stmt.executeUpdate(sql);
+                }
+                stmt.executeUpdate("PRAGMA user_version = " + SCHEMA_VERSION);
+            }
+        });
+    }
+
+    @Override
+    public synchronized Map<UUID, Map<String, Long>> loadBalances() {
+        String sql = """
+            SELECT a.account, b.currency, b.balance
+            FROM accounts a LEFT JOIN balances b ON b.account = a.account
+            """;
+        Map<UUID, Map<String, Long>> result = new HashMap<>();
+        try (Statement stmt = connection.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                Map<String, Long> wallet = result.computeIfAbsent(UUID.fromString(rs.getString(1)), k -> new HashMap<>());
+                String currency = rs.getString(2);
+                if (currency != null) {                  // null: an account without any balance row yet
+                    wallet.put(currency, rs.getLong(3));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot load balances", e);
+        }
+    }
+
+    @Override
+    public synchronized void openAccount(UUID account) {
+        try (PreparedStatement insert = connection.prepareStatement(INSERT_ACCOUNT)) {
+            insert.setString(1, account.toString());
+            insert.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot save account " + account, e);
+        }
+    }
+
+    @Override
+    public synchronized void apply(List<Transaction> batch) {
+        try {
+            inTransaction(connection, () -> {
+                try (PreparedStatement account = connection.prepareStatement(INSERT_ACCOUNT);
+                     PreparedStatement log = connection.prepareStatement(INSERT_TRANSACTION);
+                     PreparedStatement balance = connection.prepareStatement(UPSERT_BALANCE)) {
+                    for (Transaction tx : batch) {
+                        String id = tx.account().toString();
+                        account.setString(1, id);
+                        account.executeUpdate();
+                        log.setLong(1, tx.at());
+                        log.setString(2, id);
+                        log.setString(3, tx.currency());
+                        log.setLong(4, tx.delta());
+                        log.setLong(5, tx.balanceAfter());
+                        log.setString(6, tx.note());
+                        log.executeUpdate();
+                        balance.setString(1, id);
+                        balance.setString(2, tx.currency());
+                        balance.setLong(3, tx.balanceAfter());
+                        balance.executeUpdate();
+                    }
+                }
+            });
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot save " + batch.size() + " transaction(s)", e);
+        }
+    }
+
+    /** Call after the write queue has drained. */
+    @Override
+    public synchronized void close() {
+        try {
+            connection.close();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot close the ledger database", e);
+        }
+    }
+
+    @FunctionalInterface
+    private interface SqlWork {
+        void run() throws SQLException;
+    }
+
+    /** Commits everything or nothing. */
+    private static void inTransaction(Connection connection, SqlWork work) throws SQLException {
+        connection.setAutoCommit(false);
+        try {
+            work.run();
+            connection.commit();
+        } catch (SQLException | RuntimeException e) {
+            try {
+                connection.rollback();
+            } catch (SQLException rollbackFailure) {
+                e.addSuppressed(rollbackFailure);
+            }
+            throw e;
+        } finally {
+            connection.setAutoCommit(true);
+        }
+    }
+
+    private static void closeAfterFailure(Connection connection, Exception failure) {
+        if (connection == null) {
+            return;
+        }
+        try {
+            connection.close();
+        } catch (SQLException e) {
+            failure.addSuppressed(e);
+        }
+    }
 }
 ```
 
@@ -673,7 +912,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** In-memory persistence: for JUnit and for development without a database. Methods are synchronized (the writer thread and the test thread share it). */
+/** In-memory persistence, for JUnit only: every balance is gone after a restart. Methods are synchronized (the writer thread and the test thread share it). */
 public final class InMemoryLedgerStore implements LedgerStore {
 
     private final Map<UUID, Map<String, Long>> balances = new HashMap<>();
@@ -684,6 +923,11 @@ public final class InMemoryLedgerStore implements LedgerStore {
         Map<UUID, Map<String, Long>> copy = new HashMap<>();
         balances.forEach((account, wallet) -> copy.put(account, new HashMap<>(wallet)));
         return copy;
+    }
+
+    @Override
+    public synchronized void openAccount(UUID account) {
+        balances.computeIfAbsent(account, k -> new HashMap<>());
     }
 
     @Override
@@ -1199,8 +1443,8 @@ import com.example.economy.domain.AmountParser;
 import com.example.economy.domain.Currency;
 import com.example.economy.domain.Ledger;
 import com.example.economy.domain.Transaction;
-import com.example.economy.storage.InMemoryLedgerStore;
 import com.example.economy.storage.LedgerStore;
+import com.example.economy.storage.SqliteLedgerStore;
 import com.example.economy.storage.WriteBehindQueue;
 import com.example.economy.vault.VaultHook;
 import org.bukkit.configuration.ConfigurationSection;
@@ -1219,6 +1463,7 @@ public final class EconomyPlugin extends JavaPlugin implements Listener {
 
     private static final long DRAIN_TIMEOUT_SECONDS = 10L;
 
+    private LedgerStore store;
     private WriteBehindQueue queue;
     private EconomyApi api;
 
@@ -1237,20 +1482,22 @@ public final class EconomyPlugin extends JavaPlugin implements Listener {
         List<Currency> currencies = readCurrencies(getConfig().getConfigurationSection("currencies"));
         String vaultId = getConfig().getString("vault-currency", "");
 
-        LedgerStore store = new InMemoryLedgerStore(); // replace with SqliteLedgerStore (paper-sqlite-repository)
+        store = SqliteLedgerStore.open(getDataFolder().toPath().resolve("ledger.db"));
         queue = new WriteBehindQueue(getLogger(), "Economy-writer");
 
         Ledger ledger = new Ledger(currencies, System::currentTimeMillis, batch -> {
             Transaction first = batch.get(0);
             queue.submit("tx " + first.account() + " " + first.currency() + " " + first.delta(),
                 () -> store.apply(batch));
-        });
-        store.loadBalances().forEach((account, wallet) ->
+        }, account -> queue.submit("open " + account, () -> store.openAccount(account)));
+        store.loadBalances().forEach((account, wallet) -> {
+            ledger.restoreAccount(account);
             wallet.forEach((currency, balance) -> {
                 if (!ledger.restore(account, currency, balance)) {
                     getLogger().warning("Skipped balance of " + account + " in unknown currency " + currency);
                 }
-            }));
+            });
+        });
 
         api = new EconomyApiImpl(ledger, getServer());
         getServer().getPluginManager().registerEvents(this, this);
@@ -1300,6 +1547,9 @@ public final class EconomyPlugin extends JavaPlugin implements Listener {
         getServer().getServicesManager().unregisterAll(this);
         if (queue != null) { // onEnable may fail halfway
             queue.close(DRAIN_TIMEOUT_SECONDS);
+        }
+        if (store != null) {
+            store.close();   // after the queue: its last writes still need the connection
         }
     }
 }

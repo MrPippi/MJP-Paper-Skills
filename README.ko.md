@@ -133,7 +133,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 플레이어 | [`nms-fake-player`](Skills/nms/nms-fake-player/SKILL.md) | 클라이언트 없는 ServerPlayer 가짜 플레이어(봇) |
 | 데이터 | [`nms-nbt-manipulation`](Skills/nms/nms-nbt-manipulation/SKILL.md) | 아이템, 엔티티, 블록 엔티티의 CompoundTag NBT 읽기 및 쓰기 |
 | 데이터 | [`nms-data-component`](Skills/nms/nms-data-component/SKILL.md) | DataComponentType 아이템 컴포넌트 |
-| 월드 | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | NBT, 틱 처리, 클라이언트 동기화를 갖춘 커스텀 블록 엔티티 |
+| 월드 | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | 바닐라 블록 기반의 커스텀 블록 엔티티(영구 데이터와 틱 처리) |
 | 월드 | [`nms-chunk-access`](Skills/nms/nms-chunk-access/SKILL.md) | LevelChunk와 ChunkSection에 대한 직접적인 블록 접근 |
 | 월드 | [`nms-particle-effect`](Skills/nms/nms-particle-effect/SKILL.md) | ClientboundLevelParticlesPacket을 이용한 파티클 효과 |
 | 표시 | [`nms-scoreboard`](Skills/nms/nms-scoreboard/SKILL.md) | 스코어보드, 오브젝티브, 팀 |

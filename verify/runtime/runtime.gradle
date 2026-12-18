@@ -3,9 +3,10 @@
 //   node ../scripts/extract-skill-java.mjs 26.3 && ./gradlew buildRuntimePlugins -Pmc=26.3
 //   node ../scripts/runtime-check.mjs 26.3 --accept-eula
 //
-// Each plugin in runtime/scenarios.json compiles one extracted template set together with
-// runtime/probe (the Probe base class) and runtime/plugins/<name>/src, against the same
-// classpath as compileSkills. The jar keeps only the packages listed in `include`, plus
+// Each plugin in runtime/scenarios.json compiles its extracted template set (or a list of sets
+// whose packages do not overlap) together with runtime/probe (the Probe base class), the
+// runtime/support/<name> folders listed in `support` and runtime/plugins/<name>/src, against the
+// same classpath as compileSkills. The jar keeps only the packages listed in `include`, plus
 // runtime/plugins/<name>/resources (descriptors get ${apiVersion} = the target version).
 // Jars go to build/runtime-plugins/<mc>/<name>.jar.
 
@@ -16,10 +17,11 @@ def jarTasks = []
 
 config.plugins.each { String name, Map plugin ->
     if (!(name in used)) return
-    def templates = new File(skillsTarget.extracted, plugin.templates)
+    def templates = [plugin.templates].flatten().collect { new File(skillsTarget.extracted, it) }
+    def support = (plugin.support ?: []).collect { file("runtime/support/${it}") }
     def sourceSetName = 'runtime' + name.split('-').collect { it.capitalize() }.join()
     def sourceSet = sourceSets.create(sourceSetName) {
-        java.srcDirs = [templates, file('runtime/probe'), file("runtime/plugins/${name}/src")]
+        java.srcDirs = templates + support + [file('runtime/probe'), file("runtime/plugins/${name}/src")]
         resources.srcDirs = [file("runtime/plugins/${name}/resources")]
         compileClasspath += sourceSets.main.compileClasspath
     }
@@ -27,8 +29,8 @@ config.plugins.each { String name, Map plugin ->
         options.encoding = 'UTF-8'
         options.release.set(skillsTarget.java)
         doFirst {
-            if (!templates.isDirectory()) {
-                throw new GradleException("${name}: ${templates} is missing. Run: node ../scripts/extract-skill-java.mjs ${mc}")
+            (templates + support).findAll { !it.isDirectory() }.each {
+                throw new GradleException("${name}: ${it} is missing. Run: node ../scripts/extract-skill-java.mjs ${mc}")
             }
         }
     }
@@ -39,6 +41,8 @@ config.plugins.each { String name, Map plugin ->
     jarTasks << tasks.register("${sourceSetName}Jar", Jar) {
         archiveFileName = "${name}.jar"
         destinationDirectory = layout.buildDirectory.dir("runtime-plugins/${mc}")
+        // Compiled against Mojang names: without this, Paper 1.21.11 remaps a plugin.yml jar as if it were Spigot-mapped
+        manifest.attributes('paperweight-mappings-namespace': 'mojang')
         from(sourceSet.output.classesDirs) { plugin.include.each { include "${it}/**" } }
         from(tasks.named(sourceSet.processResourcesTaskName))
     }
