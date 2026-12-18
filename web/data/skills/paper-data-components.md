@@ -4,7 +4,7 @@ title: Paper Data Components
 titleZh: Paper 資料元件
 description: Paper data component API - build and read item components without NMS (food, consumable effects, weapon stats, glider, equippable, tooltip, cooldown), set vs unset vs reset against the prototype, PDC item ids and matchesWithoutData comparisons.
 descriptionZh: Paper Data Component API：不用 NMS 讀寫物品元件（食物、可食用效果、武器屬性、滑翔、裝備、提示框、冷卻），分清 set／unset／reset 與原型預設值，用 PDC 標記自訂物品並以 matchesWithoutData 比對。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-gameplay
 categoryLabel: Paper 玩法
@@ -19,7 +19,7 @@ triggerKeywords:
   - "自訂食物"
   - "自訂武器"
   - "matchesWithoutData"
-updatedAt: "2026-11-23"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-data-components/SKILL.md
 featured: false
 ---
@@ -47,7 +47,7 @@ featured: false
 ### CustomItems.java（只用資料元件）
 
 ```java
-ItemStack item = ItemStack.of(Material.GLOW_BERRIES);
+ItemStack item = ItemStack.of(Material.APPLE);   // not a block item (GLOW_BERRIES would be placed as cave vines)
 item.setData(DataComponentTypes.ITEM_NAME, Component.text("Healing Berry"));
 item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(2).saturation(1.0f).canAlwaysEat(true));
 item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable()

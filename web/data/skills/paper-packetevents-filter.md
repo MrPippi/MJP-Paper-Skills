@@ -4,7 +4,7 @@ title: Paper PacketEvents Filter
 titleZh: PacketEvents 封包過濾
 description: Filter and rewrite packets without NMS through a soft-dependent PacketEvents (primary) or ProtocolLib listener, with Hook + Bridge isolation, snapshot-only Netty-thread reads and fail-open behaviour.
 descriptionZh: 不碰 NMS 的封包過濾：以 PacketEvents（主）或 ProtocolLib 軟依賴監聽封包，Hook + Bridge 隔離、Netty 執行緒只讀不可變快照、任何例外一律放行（fail-open）。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: paper-network
 categoryLabel: Paper 網路
@@ -18,7 +18,7 @@ triggerKeywords:
   - "packet filter"
   - "SYSTEM_CHAT_MESSAGE"
   - "per-viewer lore"
-updatedAt: "2026-10-09"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-packetevents-filter/SKILL.md
 featured: false
 ---
@@ -37,7 +37,8 @@ featured: false
 
 - Paper 1.21.11 / 26.3（兩版皆經編譯驗證，程式碼兩版相同）
 - 純 Paper API，不需要 Paperweight
-- 伺服器安裝 packetevents（編譯對象 2.13.0）或 ProtocolLib（5.3.0）
+- 伺服器安裝 packetevents（編譯對象 2.15.1）或 ProtocolLib（5.4.0；Maven Central 上的群組為 `net.dmulloy2:ProtocolLib`，Java 套件仍是 `com.comphenix.protocol`）
+- ProtocolLib 路徑只實作 lore 配方；聊天與靜音過濾需要 PacketEvents
 - Java 21（1.21.11）／25（26.3）
 - **Spigot**：核心可移植——PacketEvents 與 ProtocolLib 都支援 Spigot；需替換 Adventure 與 `ItemStack#editMeta`
 
@@ -116,6 +117,8 @@ packetEvents.uninstall();
 - 任何例外一律 fail-open：放行原封包、`guard.trip(e)` 停用該過濾器並只記一次
 - `setCancelled(true)` / `markForReEncode(true)` 放在 try 最後一行
 - 創造模式觀看者不注入 lore，並在 `CREATIVE_INVENTORY_ACTION` 剝除標記行
+- lore 配方處理 `SET_SLOT`、`WINDOW_ITEMS`、`SET_CURSOR_ITEM`、`SET_PLAYER_INVENTORY`；`ENTITY_EQUIPMENT`、`MERCHANT_OFFERS` 不在範圍內
+- 遊戲模式變更用 `MONITOR` 且 `ignoreCancelled` 的處理器發布，被取消的變更就不會寫入快照
 - 不呼叫 PacketEvents 的 `load()` / `init()` / `terminate()`；`onDisable` 一定取消註冊
 
 ---

@@ -170,27 +170,40 @@ base_entity: Zombie
 ```java
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 
 public void summonBoss(Location loc) {
     Entity boss = EntitySpawner.spawnAncientGuardian(loc);
     UUID bossId = boss.getUniqueId();
 
     BossBar bar = BossBar.bossBar(
-        Component.text("§4Ancient Guardian"),
+        Component.text("Ancient Guardian", NamedTextColor.DARK_RED),
         1.0f,
         BossBar.Color.RED,
         BossBar.Overlay.PROGRESS);
+    Set<Player> shown = new HashSet<>();
 
-    // Update the health bar every tick
-    Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-        Entity entity = Bukkit.getEntity(bossId);
-        if (!(entity instanceof LivingEntity living) || living.isDead()) return;
-        double percent = living.getHealth() / living.getMaxHealth();
-        bar.progress((float) percent);
+    // Refresh twice a second; stop the task and hide the bar once the boss is gone
+    Bukkit.getScheduler().runTaskTimer(plugin, task -> {
+        if (!(Bukkit.getEntity(bossId) instanceof LivingEntity living) || living.isDead()) {
+            shown.forEach(p -> p.hideBossBar(bar));
+            task.cancel();
+            return;
+        }
+        AttributeInstance max = living.getAttribute(Attribute.MAX_HEALTH);
+        double maxHealth = max == null ? 1.0 : max.getValue();
+        bar.progress((float) Math.max(0.0, Math.min(1.0, living.getHealth() / maxHealth)));
 
-        // Broadcast to nearby players
-        living.getWorld().getNearbyPlayers(living.getLocation(), 50)
-            .forEach(p -> p.showBossBar(bar));
-    }, 0L, 1L);
+        // Show to players within 50 blocks, hide from the ones who left that range
+        Set<Player> nearby = new HashSet<>(living.getWorld().getNearbyPlayers(living.getLocation(), 50));
+        nearby.stream().filter(shown::add).forEach(p -> p.showBossBar(bar));
+        shown.removeIf(p -> {
+            if (nearby.contains(p)) return false;
+            p.hideBossBar(bar);
+            return true;
+        });
+    }, 0L, 10L);
 }
 ```

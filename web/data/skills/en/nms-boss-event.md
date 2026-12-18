@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Precisely control the progress, color, style (notched segments), and visibility of a boss bar through NMS `ServerBossEvent`, and give each player independent boss bar content (with the Bukkit BossBar API, each bar is the same for all players).
+Precisely control the progress, color, style (notched segments), and visibility of a boss bar through NMS `ServerBossEvent`, and give each player independent boss bar content. Adventure `BossBar` also works per player; choose this skill when you need `ServerBossEvent` itself.
 
 ---
 

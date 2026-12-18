@@ -59,7 +59,8 @@ responses.send(x, 200, Responses.JSON, snapshot.body(), responses.publicCache(),
 - Handlers never call any Bukkit API; data is always converted into an immutable snapshot by a main-thread task
 - Default `bind: 127.0.0.1`; put public access behind a reverse proxy (TLS, outward rate limiting)
 - Only GET / HEAD are allowed (405 otherwise); CORS is off by default
-- The rate-limit key is the socket address; `X-Forwarded-For` is honored only from sources in `trusted-proxies`
+- The rate-limit key is the socket address (IPv6: the /64 prefix, compared in canonical form); `X-Forwarded-For` is honored only from sources in `trusted-proxies`
+- `If-None-Match` accepts several validators, `*` and weak (`W/`) forms; HTML responses carry a Content-Security-Policy, `X-Frame-Options: DENY` and `Referrer-Policy`; players with the `vanished` metadata are left out of the player list
 - If the port is taken, only the web feature is disabled; the rest of the plugin is unaffected
 - Serialize JSON with Gson (never build strings by hand); static pages are UTF-8 without BOM
 

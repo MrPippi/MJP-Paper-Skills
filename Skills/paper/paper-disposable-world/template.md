@@ -111,8 +111,7 @@ package com.example.arena;
 
 import org.bukkit.Difficulty;
 import org.bukkit.GameRule;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
+import org.bukkit.GameRules;
 import org.bukkit.World;
 
 import java.util.logging.Logger;
@@ -120,8 +119,8 @@ import java.util.logging.Logger;
 /**
  * Settings applied **immediately** after world creation (before any player enters, before any tick).
  *
- * <p>Rules are always looked up by registry key ({@code advance_time}, {@code spawn_mobs}...), not through the deprecated
- * constants such as {@code GameRule.DO_DAYLIGHT_CYCLE}: old constants get renamed across versions, and a key that cannot be found only warns instead of failing the creation flow.
+ * <p>Rules use the typed constants of {@link GameRules} ({@code ADVANCE_TIME}, {@code SPAWN_MOBS}...), not the deprecated
+ * constants such as {@code GameRule.DO_DAYLIGHT_CYCLE}: a rename becomes a compile error instead of a runtime warning, and no cast is needed.
  */
 public final class ArenaRules {
 
@@ -138,24 +137,20 @@ public final class ArenaRules {
         world.setStorm(false);
         world.setThundering(false);
 
-        setBoolean(world, "advance_time", false);          // formerly doDaylightCycle
-        setBoolean(world, "advance_weather", false);       // formerly doWeatherCycle
-        setBoolean(world, "spawn_mobs", false);            // formerly doMobSpawning
-        setBoolean(world, "spawn_monsters", false);
-        setBoolean(world, "mob_griefing", false);
-        setBoolean(world, "keep_inventory", true);
-        setBoolean(world, "immediate_respawn", true);
-        setBoolean(world, "show_advancement_messages", false);
+        setBoolean(world, GameRules.ADVANCE_TIME, false);          // formerly doDaylightCycle
+        setBoolean(world, GameRules.ADVANCE_WEATHER, false);       // formerly doWeatherCycle
+        setBoolean(world, GameRules.SPAWN_MOBS, false);            // formerly doMobSpawning
+        setBoolean(world, GameRules.SPAWN_MONSTERS, false);
+        setBoolean(world, GameRules.MOB_GRIEFING, false);
+        setBoolean(world, GameRules.KEEP_INVENTORY, true);
+        setBoolean(world, GameRules.IMMEDIATE_RESPAWN, true);
+        setBoolean(world, GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
     }
 
-    @SuppressWarnings("unchecked")
-    private void setBoolean(World world, String key, boolean value) {
-        GameRule<?> rule = Registry.GAME_RULE.get(NamespacedKey.minecraft(key));
-        if (rule == null || rule.getType() != Boolean.class) {
-            logger.warning("Unknown or non-boolean game rule '" + key + "'; skipped for " + world.getName());
-            return;
+    private void setBoolean(World world, GameRule<Boolean> rule, boolean value) {
+        if (!world.setGameRule(rule, value)) {
+            logger.warning("Game rule '" + rule.key().asString() + "' was not applied to " + world.getName());
         }
-        world.setGameRule((GameRule<Boolean>) rule, value);
     }
 }
 ```
@@ -238,6 +233,20 @@ public final class WorldFolders {
         }
         Path staging = target.resolveSibling(target.getFileName() + COPYING);
         deleteTree(staging);                                      // debris from an earlier crash
+        try {
+            copyInto(template, staging);
+            Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException e) {
+            try {
+                deleteTree(staging);                              // do not leave the half copy until the next startup
+            } catch (IOException cleanup) {
+                e.addSuppressed(cleanup);
+            }
+            throw e;
+        }
+    }
+
+    private static void copyInto(Path template, Path staging) throws IOException {
         Files.walkFileTree(template, new SimpleFileVisitor<Path>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
@@ -254,7 +263,6 @@ public final class WorldFolders {
                 return FileVisitResult.CONTINUE;
             }
         });
-        Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE);
     }
 
     /** Rename the folder to {@code <name>.deleting} first, so an interrupted delete never leaves a loadable world behind. */
@@ -641,16 +649,27 @@ public final class ArenaPool {
         }
         while (idle.size() + pending < target) {
             pending++;
-            worlds.createFromTemplate(template, new VoidChunkGenerator()).whenComplete((world, error) -> {
-                pending--;                       // Main thread
-                if (error == null) {
-                    idle.addLast(world);
-                    return;
-                }
-                failedAtMillis = System.currentTimeMillis();
-                plugin.getLogger().log(Level.WARNING, "Arena pre-generation failed; pausing refill", error);
-            });
+            try {
+                worlds.createFromTemplate(template, new VoidChunkGenerator()).whenComplete((world, error) -> {
+                    pending--;                       // Main thread
+                    if (error == null) {
+                        idle.addLast(world);
+                        return;
+                    }
+                    failRefill(error);
+                });
+            } catch (RuntimeException e) {
+                // createFromTemplate can throw before it returns a future (names exhausted, stale data, wrong thread)
+                pending--;
+                failRefill(e);
+                return;
+            }
         }
+    }
+
+    private void failRefill(Throwable error) {
+        failedAtMillis = System.currentTimeMillis();
+        plugin.getLogger().log(Level.WARNING, "Arena pre-generation failed; pausing refill", error);
     }
 }
 ```
@@ -677,11 +696,19 @@ import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
-import org.bukkit.event.block.BlockSpreadEvent;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockFertilizeEvent;
+import org.bukkit.event.block.BlockFormEvent;
+import org.bukkit.event.block.BlockGrowEvent;
+import org.bukkit.event.block.LeavesDecayEvent;
+import org.bukkit.event.block.TNTPrimeEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.world.StructureGrowEvent;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -693,6 +720,9 @@ import java.util.UUID;
 /**
  * Records the baseline of "which cells a match changed": key = {@link #key(Block)} (x/y/z packed into a long), value = the BlockData **before the first change**.
  * A cell changed ten times records only the first ({@code putIfAbsent}), so what is written back on restore is the state before the match started.
+ *
+ * <p>While a restore runs the world is {@linkplain #pause paused}: fluid flow, fire, falling blocks and explosions still fire events, but the cells they touch
+ * may not be restored yet, so recording them would store the modified state as the next round's baseline.
  *
  * <p>Everything runs on the main thread (event handlers and restore alike). Uses {@link EventPriority#MONITOR}:
  * the event is already certain to take effect, and the block has not actually been changed yet (place events take the old value from the replaced state).
@@ -717,6 +747,7 @@ public final class ChangeRecorder implements Listener {
 
     private final Map<UUID, Map<Long, BlockData>> baselines = new HashMap<>();
     private final Set<UUID> overflowed = new HashSet<>();
+    private final Set<UUID> paused = new HashSet<>();
 
     public void track(World world) {
         baselines.putIfAbsent(world.getUID(), new HashMap<>());
@@ -725,6 +756,16 @@ public final class ChangeRecorder implements Listener {
     public void untrack(World world) {
         baselines.remove(world.getUID());
         overflowed.remove(world.getUID());
+        paused.remove(world.getUID());
+    }
+
+    /** Ignore all block events of this world until {@link #resume}; {@link ArenaResetService} calls this while it restores. */
+    public void pause(World world) {
+        paused.add(world.getUID());
+    }
+
+    public void resume(World world) {
+        paused.remove(world.getUID());
     }
 
     public boolean overflowed(World world) {
@@ -765,17 +806,22 @@ public final class ChangeRecorder implements Listener {
     // ---- Recording ----
 
     private void record(Block block) {
-        Map<Long, BlockData> cells = baselines.get(block.getWorld().getUID());
+        Map<Long, BlockData> cells = recordingCells(block.getWorld());
         if (cells != null) {
             put(block.getWorld(), cells, key(block), block.getBlockData());
         }
     }
 
     private void recordOriginal(Block position, BlockData original) {
-        Map<Long, BlockData> cells = baselines.get(position.getWorld().getUID());
+        Map<Long, BlockData> cells = recordingCells(position.getWorld());
         if (cells != null) {
             put(position.getWorld(), cells, key(position), original);
         }
+    }
+
+    /** The map to record into, or null when the world is not tracked or its restore is running. */
+    private Map<Long, BlockData> recordingCells(World world) {
+        return paused.contains(world.getUID()) ? null : baselines.get(world.getUID());
     }
 
     private void put(World world, Map<Long, BlockData> cells, long key, BlockData original) {
@@ -786,6 +832,7 @@ public final class ChangeRecorder implements Listener {
         cells.putIfAbsent(key, original);
     }
 
+    /** Records one layer of neighbours only: blocks that depend on a broken block from two or more cells away (sugar cane, bamboo, kelp, vine stacks) are not restored. */
     private void recordWithNeighbours(Block block) {
         record(block);
         for (BlockFace face : ADJACENT) {
@@ -860,9 +907,66 @@ public final class ChangeRecorder implements Listener {
         record(event.getBlock());
     }
 
+    /** Cobblestone, obsidian, concrete, snow and ice forming; {@link org.bukkit.event.block.BlockSpreadEvent} is a subclass of this event. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSpread(BlockSpreadEvent event) {
+    public void onForm(BlockFormEvent event) {
         record(event.getBlock());
+    }
+
+    /** Ice and snow melting, coral dying. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFade(BlockFadeEvent event) {
+        record(event.getBlock());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onLeavesDecay(LeavesDecayEvent event) {
+        record(event.getBlock());
+    }
+
+    /** Crops, stems, sugar cane and similar growth (a plain {@link BlockFormEvent} is handled by {@link #onForm}). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onGrow(BlockGrowEvent event) {
+        record(event.getBlock());
+    }
+
+    /** Saplings and mushrooms growing into a structure: the origin plus every replaced block. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onStructureGrow(StructureGrowEvent event) {
+        record(event.getLocation().getBlock());
+        recordStates(event.getBlocks());
+    }
+
+    /** Bone meal. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFertilize(BlockFertilizeEvent event) {
+        record(event.getBlock());
+        recordStates(event.getBlocks());
+    }
+
+    /** TNT turns into a primed entity and its block disappears. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTntPrime(TNTPrimeEvent event) {
+        record(event.getBlock());
+    }
+
+    /**
+     * Block-state interactions: doors, trapdoors, gates, levers, buttons, repeaters, candles, composters, cauldrons,
+     * note blocks, plus hoes and axes (farmland, stripped logs) and trampled farmland ({@link Action#PHYSICAL}).
+     * The clicked block and its neighbours are recorded (a door has two halves). Clicks that change nothing store a state that equals the current one and cost one map entry.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onInteract(PlayerInteractEvent event) {
+        Block clicked = event.getClickedBlock();
+        if (clicked != null && (event.getAction() == Action.RIGHT_CLICK_BLOCK || event.getAction() == Action.PHYSICAL)) {
+            recordWithNeighbours(clicked);
+        }
+    }
+
+    private void recordStates(List<BlockState> states) {
+        for (BlockState state : states) {
+            record(state.getBlock());
+        }
     }
 
     /** Falling sand, endermen carrying blocks, wither destruction, etc. */
@@ -995,7 +1099,8 @@ import java.util.function.Consumer;
  * (the clock is checked once every 64 cells). Writing too much at once slows the whole server's tick, not just this arena.
  *
  * <p>Restore uses {@code setBlockData(data, false)} (no block physics), so it produces no further events
- * and is not recorded again by {@link ChangeRecorder}. Move players out of the arena before restoring. Call on the main thread.
+ * and is not recorded again by {@link ChangeRecorder}. The recorder is paused for the world while the restore runs and resumed when it ends or fails.
+ * Move players out of the arena before restoring (wait for their teleports to finish). Call on the main thread.
  */
 public final class ArenaResetService {
 
@@ -1029,10 +1134,17 @@ public final class ArenaResetService {
             done.completeExceptionally(new IllegalStateException("Reset already running for " + world.getName()));
             return done;
         }
+        recorder.pause(world);                   // Events fired while the restore runs must not become the next baseline
         Map<Long, BlockData> baseline = recorder.drain(world);
         // Sorting by key = grouping by coordinates, writing the same chunk consecutively, which is faster than HashMap's random order
         long[] keys = baseline.keySet().stream().mapToLong(Long::longValue).sorted().toArray();
-        plugin.getServer().getScheduler().runTaskTimer(plugin, new Job(world, keys, baseline, done), 1L, 1L);
+        try {
+            plugin.getServer().getScheduler().runTaskTimer(plugin, new Job(world, keys, baseline, done), 1L, 1L);
+        } catch (RuntimeException e) {
+            running.remove(world.getUID());
+            recorder.resume(world);
+            done.completeExceptionally(e);
+        }
         return done;
     }
 
@@ -1079,6 +1191,7 @@ public final class ArenaResetService {
         private void finish(BukkitTask task, Throwable error) {
             task.cancel();
             running.remove(world.getUID());
+            recorder.resume(world);               // Also when the reset fails, or the world would stay unrecorded
             if (error == null) {
                 done.complete(keys.length);
             } else {

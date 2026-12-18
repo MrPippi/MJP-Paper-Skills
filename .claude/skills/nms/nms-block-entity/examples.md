@@ -14,12 +14,15 @@ has_ticker: true
 @EventHandler
 public void onInteract(PlayerInteractEvent event) {
     if (event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+    if (event.getHand() != EquipmentSlot.HAND) return;   // the event also fires for the off hand
     Block block = event.getClickedBlock();
     if (block == null) return;
 
     BlockEntityHelper.getCustom(block.getLocation()).ifPresent(be -> {
-        event.getPlayer().sendMessage("§6Stored energy: §e" + be.getStoredEnergy());
-        event.getPlayer().sendMessage("§6Owner: §f" + be.getOwnerName());
+        event.getPlayer().sendMessage(Component.text("Stored energy: ", NamedTextColor.GOLD)
+            .append(Component.text(be.getStoredEnergy(), NamedTextColor.YELLOW)));
+        event.getPlayer().sendMessage(Component.text("Owner: ", NamedTextColor.GOLD)
+            .append(Component.text(String.valueOf(be.getOwnerName()), NamedTextColor.WHITE)));
     });
 }
 ```

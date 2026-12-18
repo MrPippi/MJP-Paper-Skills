@@ -230,6 +230,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public final class PairRtpQueue {
 
@@ -305,10 +306,17 @@ public final class PairRtpQueue {
                 Location partnerSpot = SafeLocationRules.findNearby(world, anchor, PARTNER_RADIUS)
                     .filter(loc -> loc.getBlockX() != anchor.getBlockX() || loc.getBlockZ() != anchor.getBlockZ())
                     .orElse(anchor);
-                a.teleportAsync(anchor, TeleportCause.PLUGIN);
-                b.teleportAsync(partnerSpot, TeleportCause.PLUGIN);
-                tell(a, "<green>Teleported with your partner!");
-                tell(b, "<green>Teleported with your partner!");
+                CompletableFuture.allOf(
+                    a.teleportAsync(anchor, TeleportCause.PLUGIN),
+                    b.teleportAsync(partnerSpot, TeleportCause.PLUGIN)
+                ).whenComplete((ignored, tpErr) -> onMain(() -> {
+                    // allOf fails if either teleport fails; one player may already have moved, so report it to both
+                    String message = tpErr == null
+                        ? "<green>Teleported with your partner!"
+                        : "<red>Pair teleport failed. Please queue again.";
+                    tell(plugin.getServer().getPlayer(first), message);
+                    tell(plugin.getServer().getPlayer(second), message);
+                }));
             }));
     }
 
@@ -331,5 +339,5 @@ public final class PairRtpQueue {
 Key points:
 - The queue stores only `UUID`s; call `getPlayer` only when matching, and skip anyone who is offline
 - Search only **once**; the second player uses `findNearby` to get an adjacent safe spot, so distant chunks are not loaded twice
-- Both players must pass the gate before departure, otherwise the whole group is cancelled (nobody is left alone)
+- Both players must pass the gate before departure, otherwise the whole group is cancelled (nobody is left alone); the success message is sent only after both `teleportAsync` futures complete
 - The example skips cooldown and warmup; in production, reuse the same stages as `SafeTeleportService` (warmup -> re-validate -> teleport -> record cooldown)

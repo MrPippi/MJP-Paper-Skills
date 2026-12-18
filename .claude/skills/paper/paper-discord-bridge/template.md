@@ -694,8 +694,9 @@ import java.util.logging.Logger;
  * POSTs JSON bodies to one Discord URL (a webhook, or a bot REST route with an Authorization header) in order,
  * on its own daemon thread. Callers (chat thread, main thread) only {@link #enqueue}; they never wait on HTTP.
  *
- * <p>429 → sleep {@code Retry-After} (capped) on this thread, retry <b>once</b>; other failures log one WARNING
- * per minute with the status code only. The URL (a webhook URL is a posting credential) and headers (the bot
+ * <p>When a response says the rate-limit bucket is empty ({@code X-RateLimit-Remaining: 0}) the next post waits
+ * {@code X-RateLimit-Reset-After} (capped) so the bucket is not overrun. 429 → sleep {@code Retry-After} (capped)
+ * on this thread, retry <b>once</b>; other failures log one WARNING per minute with the status code only. The URL (a webhook URL is a posting credential) and headers (the bot
  * token) are never logged. Not persisted: whatever is queued at shutdown is dropped - it is only a relay.
  */
 public final class PostQueue {
@@ -708,13 +709,16 @@ public final class PostQueue {
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
     private static final long WARN_INTERVAL_NANOS = TimeUnit.MINUTES.toNanos(1);
     private static final long UNREADABLE_RETRY_AFTER_MILLIS = 1_000L;
-    /** Discord requires this User-Agent shape for bot REST calls; harmless for webhooks. */
-    private static final String USER_AGENT = "DiscordBot (https://example.com, 1.0)";
+    /**
+     * Discord expects {@code DiscordBot (url, version)} on bot REST calls. This placeholder is only the fallback:
+     * use {@link #start(String, String, Map, Logger, String)} with {@link #userAgent(String, String)}.
+     */
+    private static final String DEFAULT_USER_AGENT = "DiscordBot (https://example.com, 1.0)";
 
     private record Item(String json) {
     }
 
-    private record Result(int status, long retryAfterMillis, String failure) {
+    private record Result(int status, long retryAfterMillis, long resetAfterMillis, String failure) {
         boolean ok() {
             return status >= 200 && status < 300;
         }
@@ -727,6 +731,7 @@ public final class PostQueue {
     private final String url;
     private final Map<String, String> headers;
     private final Logger logger;
+    private final String userAgent;
     // No redirects: following one could send the Authorization header to a host nobody configured.
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)
@@ -737,22 +742,39 @@ public final class PostQueue {
     private final Thread worker;
     /** Worker thread only. */
     private long lastFailureWarning = System.nanoTime() - WARN_INTERVAL_NANOS;
+    /** Worker thread only: the previous response said the bucket is empty until this {@link System#nanoTime()}. */
+    private long notBeforeNanos = System.nanoTime();
     private volatile boolean running = true;
 
-    private PostQueue(String label, String url, Map<String, String> headers, Logger logger) {
+    private PostQueue(String label, String url, Map<String, String> headers, Logger logger, String userAgent) {
         this.label = label;
         this.url = url;
         this.headers = Map.copyOf(headers);
         this.logger = logger;
+        this.userAgent = userAgent;
         this.worker = new Thread(this::run, "DiscordBridge-" + label);
         this.worker.setDaemon(true);
     }
 
     /** Creates the queue and starts its worker. label goes into the thread name and warnings (never the URL). */
     public static PostQueue start(String label, String url, Map<String, String> headers, Logger logger) {
-        PostQueue queue = new PostQueue(label, url, headers, logger);
+        return start(label, url, headers, logger, DEFAULT_USER_AGENT);
+    }
+
+    /** Same, with an explicit User-Agent (see {@link #userAgent(String, String)}). */
+    public static PostQueue start(String label, String url, Map<String, String> headers, Logger logger,
+                                  String userAgent) {
+        PostQueue queue = new PostQueue(label, url, headers, logger, userAgent);
         queue.worker.start();
         return queue;
+    }
+
+    /** {@code DiscordBot (website, version)}; the placeholder when the plugin declares no website. */
+    public static String userAgent(String website, String version) {
+        if (website == null || website.isBlank()) {
+            return DEFAULT_USER_AGENT;
+        }
+        return "DiscordBot (" + website.strip() + ", " + (version == null ? "0" : version.strip()) + ")";
     }
 
     /** Any thread; never blocks. Dropped (with a throttled warning) when full or closing. */
@@ -806,11 +828,16 @@ public final class PostQueue {
     }
 
     private void send(String json) throws InterruptedException {
+        long waitNanos = notBeforeNanos - System.nanoTime();
+        if (waitNanos > 0 && running) {
+            TimeUnit.NANOSECONDS.sleep(waitNanos); // the bucket was empty: wait for it instead of earning a 429
+        }
         Result result = post(json);
         if (result.status() == 429) {
             Thread.sleep(result.retryAfterMillis());
             result = post(json);
         }
+        notBeforeNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(result.resetAfterMillis());
         if (result.ok() || !running) {
             return;
         }
@@ -830,17 +857,38 @@ public final class PostQueue {
         try {
             HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
                     .timeout(TIMEOUT)
-                    .header("User-Agent", USER_AGENT)
+                    .header("User-Agent", userAgent)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8));
             headers.forEach(request::header);
             HttpResponse<Void> response = http.send(request.build(), HttpResponse.BodyHandlers.discarding());
             int status = response.statusCode();
             String retryAfter = response.headers().firstValue("Retry-After").orElse(null);
-            return new Result(status, retryAfterMillis(status, retryAfter), "");
+            String remaining = response.headers().firstValue("X-RateLimit-Remaining").orElse(null);
+            String resetAfter = response.headers().firstValue("X-RateLimit-Reset-After").orElse(null);
+            return new Result(status, retryAfterMillis(status, retryAfter), resetAfterMillis(remaining, resetAfter), "");
         } catch (IOException | IllegalArgumentException e) {
             // Exception messages may contain the URL: pass on the class name only.
-            return new Result(0, 0, e.getClass().getSimpleName());
+            return new Result(0, 0, 0, e.getClass().getSimpleName());
+        }
+    }
+
+    /** Bucket empty (Remaining = 0) → Reset-After seconds (fractional), capped; otherwise or unreadable → 0. */
+    static long resetAfterMillis(String remaining, String resetAfter) {
+        if (remaining == null || resetAfter == null) {
+            return 0;
+        }
+        try {
+            if (Integer.parseInt(remaining.trim()) > 0) {
+                return 0;
+            }
+            double seconds = Double.parseDouble(resetAfter.trim());
+            if (Double.isNaN(seconds)) {
+                return 0;
+            }
+            return Math.max(0, Math.min((long) (seconds * 1000), MAX_RETRY_AFTER_MILLIS));
+        } catch (NumberFormatException e) {
+            return 0;
         }
     }
 
@@ -1354,7 +1402,8 @@ public record BridgeConfig(String botToken, String channelId, String webhookUrl,
     static final String DEFAULT_FORMAT = "<color:#5865F2>[Discord]</color> <gray><name></gray>: <message>";
     static final String DEFAULT_NOT_LINKED = "Link your Minecraft account first to chat in game.";
     private static final String[] WEBHOOK_PREFIXES = {
-        "https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/"
+        "https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/",
+        "https://ptb.discord.com/api/webhooks/", "https://canary.discord.com/api/webhooks/"
     };
 
     public static BridgeConfig parse(ConfigurationSection root, Logger logger) {
@@ -1590,7 +1639,7 @@ public final class DiscordBridgePlugin extends JavaPlugin implements Listener {
 
         if (cfg.outboundEnabled()) {
             avatarTemplate = cfg.avatarUrl();
-            chatQueue = PostQueue.start("chat", cfg.webhookUrl(), Map.of(), getLogger());
+            chatQueue = PostQueue.start("chat", cfg.webhookUrl(), Map.of(), getLogger(), userAgent());
             getServer().getPluginManager().registerEvents(this, this);
         }
         if (cfg.inboundEnabled()) {
@@ -1643,13 +1692,18 @@ public final class DiscordBridgePlugin extends JavaPlugin implements Listener {
         String channelId = cfg.channelId();
         int maxLength = cfg.maxLength();
         replyQueue = PostQueue.start("reply", API + "/channels/" + channelId + "/messages",
-                Map.of("Authorization", "Bot " + cfg.botToken()), getLogger());
+                Map.of("Authorization", "Bot " + cfg.botToken()), getLogger(), userAgent());
         InboundRelay relay = new InboundRelay(accountLinks(cfg), ChatSink.broadcast(getServer(), cfg.inboundFormat()),
                 replyQueue, cfg.notLinkedReply(), cfg.replyCooldownMillis(), System::currentTimeMillis);
         // The consumer runs on the gateway thread: parse there (pure), then hop to the main thread.
         gateway = new GatewayClient(cfg.botToken(), getLogger(),
                 d -> InboundText.parse(d, channelId, maxLength).ifPresent(m -> runOnMain(() -> relay.handle(m))));
         gateway.start();
+    }
+
+    /** Set {@code website} in paper-plugin.yml; Discord wants a real URL and version in the User-Agent. */
+    private String userAgent() {
+        return PostQueue.userAgent(getPluginMeta().getWebsite(), getPluginMeta().getVersion());
     }
 
     /** Replace with a real lookup (linking plugin, database, ServicesManager) - see examples.md. */

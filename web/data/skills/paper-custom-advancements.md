@@ -4,7 +4,7 @@ title: Paper Custom Advancements
 titleZh: Paper 自訂進度
 description: Custom advancements in a plugin-bundled data pack - own tab, background, parents, hidden challenges and rewards - with condition-free minecraft:impossible / tick triggers so one JSON loads on 1.21.11 and 26.3, criteria awarded from Java, multi-criteria progress bars and custom announcements. Runtime-verified on 26.3 and 1.21.11.
 descriptionZh: 以插件內附資料包新增自訂進度（自己的分頁、背景、父子關係、隱藏挑戰、獎勵），只用不帶條件的 minecraft:impossible／tick 觸發讓同一份 JSON 在 1.21.11 與 26.3 都能載入，由 Java 授予條件、多條件進度條、自訂公告。已在 26.3 與 1.21.11 實機驗證。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-gameplay
 categoryLabel: Paper 玩法
@@ -19,7 +19,7 @@ triggerKeywords:
   - "AdvancementProgress"
   - "進度分頁"
   - "PlayerAdvancementDoneEvent"
-updatedAt: "2026-12-03"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-custom-advancements/SKILL.md
 featured: false
 ---

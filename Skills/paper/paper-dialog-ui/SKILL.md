@@ -1,6 +1,6 @@
 ---
 name: paper-dialog-ui
-description: "Paper Dialog API 介面模式：薄 Dialogs 包裝、通知／確認／多按鈕／輸入表單、customClick 回呼切回主執行緒、確認鍵在右、暫停選單（pause_screen_additions）註冊 / Paper Dialog API UI patterns: thin helper, notice/confirm/multi-action/input dialogs, main-thread hop in callbacks, confirm-on-right, pause-screen registration from a bootstrapper"
+description: "Paper Dialog API 介面模式：薄 Dialogs 包裝、通知／確認／多按鈕／輸入表單、customClick 回呼只帶 UUID 並重新取玩家、確認鍵在右、暫停選單（pause_screen_additions）註冊 / Paper Dialog API UI patterns: thin helper, notice/confirm/multi-action/input dialogs, callbacks that re-fetch the player by UUID, confirm-on-right, pause-screen registration from a bootstrapper"
 ---
 
 # Paper Dialog UI
@@ -14,7 +14,7 @@ description: "Paper Dialog API 介面模式：薄 Dialogs 包裝、通知／確�
 Build player UIs with Paper's Dialog API (Paper 1.21.7+): notices, confirmations, multi-button menus, forms with input fields, and custom pages attached to the ESC pause menu.
 The API has four common pitfalls, and this skill folds them into one thin `Dialogs` helper:
 
-1. **Button callbacks are not guaranteed to run on the main thread**: hop back to the main thread inside the `DialogAction.customClick` callback, and re-check that the player is online and the plugin is still enabled.
+1. **Button callbacks carry only a UUID**: the `DialogAction.customClick` callback runs on the server thread (the packet processor thread in the Paper 26.3 and 1.21.11 sources), so no thread hop is needed on Paper. Re-fetch the player by UUID and check that they are online and the plugin is still enabled.
 2. **The confirm button is always on the right**: do not rely on the ordering of `DialogType.confirmation`; use a two-column `multiAction([cancel, confirm])` instead.
 3. **`afterAction` decides whether the screen flickers**: closing, redrawing in place, and waiting for a server response are three different choices.
 4. **`uses` / `lifetime` in `ClickCallback.Options`**: callbacks have a use count and an expiry, so build a new `Dialog` every time a page opens.
@@ -47,7 +47,7 @@ The second template shows how to register a static Dialog from a `PluginBootstra
 
 ## Outputs
 
-- `Dialogs.java` - thin helper: `Button`, `Page`, main-thread hop in callbacks, input value reading
+- `Dialogs.java` - thin helper: `Button`, `Page`, UUID re-fetch in callbacks, input value reading
 - `ConfirmDialog.java` - confirmation page (cancel on the left, confirm on the right) and notice page
 - `PreferencesDialog.java` - input form with text / toggle / number slider / single-option fields
 - `PauseMenuBootstrap.java` - registers the Dialog during bootstrap and attaches it to `pause_screen_additions`
@@ -88,7 +88,6 @@ import io.papermc.paper.registry.data.dialog.type.MultiActionType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
@@ -105,7 +104,7 @@ import java.util.logging.Level;
  *
  * <p>Rules:
  * <ul>
- *   <li>Button callbacks always hop back to the main thread first, then re-fetch the player and check they are online (callbacks carry only a UUID, never a Player)</li>
+ *   <li>Button callbacks re-fetch the player and check they are online (callbacks carry only a UUID, never a Player); on Paper they already run on the server thread</li>
  *   <li>{@code customClick} callbacks are limited by {@code uses} and {@code lifetime}, so <b>build a new Dialog every time a page opens</b>; never cache it</li>
  *   <li>A button without a callback only closes the screen (when {@code afterAction = CLOSE})</li>
  * </ul>
@@ -118,6 +117,16 @@ public final class Dialogs {
     private static final ClickCallback.Options OPTIONS = ClickCallback.Options.builder()
         .uses(1)
         .lifetime(Duration.ofMinutes(10))
+        .build();
+
+    /**
+     * Pages with {@code afterAction = NONE} redraw on every click, and each redraw registers new callbacks for all buttons.
+     * Unused callbacks stay in a server-wide map until they expire, so these pages use a shorter lifetime.
+     * A page left open longer than this stops reacting to clicks until the player opens it again.
+     */
+    private static final ClickCallback.Options REDRAW_OPTIONS = ClickCallback.Options.builder()
+        .uses(1)
+        .lifetime(Duration.ofMinutes(2))
         .build();
 
     /** A button; a null {@code onClick} means "just close / do nothing". */
@@ -169,7 +178,7 @@ public final class Dialogs {
 
     // ---- Button factories ----
 
-    /** Regular button: the callback runs only on the main thread while the player is still online. */
+    /** Regular button: the callback runs only while the player is still online. */
     public Button button(Component label, Consumer<Player> onClick) {
         return new Button(label, BUTTON_WIDTH, (player, view) -> onClick.accept(player));
     }
@@ -189,14 +198,15 @@ public final class Dialogs {
     /** Multi-button page (including confirm pages and input forms). */
     public void show(Player player, Page page) {
         UUID id = player.getUniqueId();
+        ClickCallback.Options options = optionsFor(page.afterAction());
         List<ActionButton> actions = new ArrayList<>();
         for (Button button : page.buttons()) {
-            actions.add(toAction(id, button));
+            actions.add(toAction(id, button, options));
         }
         MultiActionType.Builder type = DialogType.multiAction(actions).columns(page.columns());
         Button exit = page.exit();
         if (exit != null) {
-            type.exitAction(toAction(id, exit));
+            type.exitAction(toAction(id, exit, options));
         }
         DialogBase base = DialogBase.builder(page.title())
             .canCloseWithEscape(true)
@@ -217,7 +227,7 @@ public final class Dialogs {
             .afterAction(DialogAfterAction.CLOSE)
             .body(body)
             .build();
-        ActionButton action = toAction(player.getUniqueId(), ok);
+        ActionButton action = toAction(player.getUniqueId(), ok, OPTIONS);
         player.showDialog(Dialog.create(factory -> factory.empty().base(base).type(DialogType.notice(action))));
     }
 
@@ -246,33 +256,37 @@ public final class Dialogs {
 
     // ---- Internals ----
 
-    private ActionButton toAction(UUID playerId, Button button) {
+    private static ClickCallback.Options optionsFor(DialogAfterAction afterAction) {
+        return afterAction == DialogAfterAction.NONE ? REDRAW_OPTIONS : OPTIONS;
+    }
+
+    private ActionButton toAction(UUID playerId, Button button, ClickCallback.Options options) {
         ActionButton.Builder builder = ActionButton.builder(button.label()).width(button.width());
         BiConsumer<Player, DialogResponseView> click = button.onClick();
         if (click != null) {
             builder.action(DialogAction.customClick(
-                (response, audience) -> onMain(playerId, player -> click.accept(player, response)), OPTIONS));
+                (response, audience) -> dispatch(playerId, player -> click.accept(player, response)), options));
         }
         return builder.build();
     }
 
     /**
-     * The callback may arrive on a non-main thread. There is still a narrow window between isEnabled() and runTask
-     * (the main thread just finished onDisable); the scheduler then rejects the task. That is not an error: just drop the click.
+     * In the Paper sources (26.3 and 1.21.11) the callback runs on the server thread, so the action is called directly.
+     * A callback can still arrive for a player who has left, or while the plugin is being disabled: drop those clicks.
+     * A throwing action is logged here so that it does not reach the packet handler.
      */
-    private void onMain(UUID playerId, Consumer<Player> action) {
+    private void dispatch(UUID playerId, Consumer<Player> action) {
         if (!plugin.isEnabled()) {
             return;
         }
+        Player player = plugin.getServer().getPlayer(playerId);
+        if (player == null || !player.isOnline()) {
+            return;
+        }
         try {
-            plugin.getServer().getScheduler().runTask(plugin, () -> {
-                Player player = plugin.getServer().getPlayer(playerId);
-                if (player != null && player.isOnline()) {
-                    action.accept(player);
-                }
-            });
-        } catch (IllegalPluginAccessException | IllegalStateException e) {
-            plugin.getLogger().log(Level.FINE, "Plugin is shutting down; dropped a dialog click", e);
+            action.accept(player);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "Dialog button action failed for " + player.getName(), e);
         }
     }
 }
@@ -561,8 +575,9 @@ src/main/resources/
 
 ## Thread Safety
 
-- `DialogAction.customClick` callbacks are **not guaranteed to run on the main thread**: check `plugin.isEnabled()` first, hop back with `runTask`, then call `getPlayer(uuid)` again inside and confirm `isOnline()`
-- A narrow window remains between `isEnabled()` and `runTask`, so catch `IllegalPluginAccessException` / `IllegalStateException` around `runTask`, log at `FINE`, and drop the click
+- `DialogAction.customClick` callbacks run on the server thread: `ServerCommonPacketListenerImpl.handleCustomClickAction` starts with `PacketUtils.ensureRunningOnSameThread(...)` in both the 26.3 and 1.21.11 sources, and the callback map behind `tryRunCallback` is a plain `HashMap`. On Paper no `runTask` hop is needed
+- Check `plugin.isEnabled()`, then call `getPlayer(uuid)` again and confirm `isOnline()`; a click can arrive after the player left
+- Folia was not checked: if the skill is used there, run the action through `player.getScheduler()`, because `BukkitScheduler.runTask` is not supported on Folia
 - Callback lambdas carry only a `UUID`, strings, numbers, and immutable values, never a `Player`
 - When a database or HTTP is needed: click -> hop to the main thread and read the input values -> async work -> hop back to the main thread, re-validate, then `showDialog`; use `afterAction = WAIT_FOR_RESPONSE` while waiting
 - The Bukkit server is not available during bootstrap; only do registry/tag registration
@@ -577,7 +592,7 @@ src/main/resources/
 | `afterAction = CLOSE` | Closes after a button press; use for one-shot actions (confirm, notice) |
 | `afterAction = NONE` | Stays on the same screen after a button press; in-place redraws (toggling a switch, reopening after failed validation) do not flicker. **Every button must decide for itself whether to `closeDialog()`** |
 | `afterAction = WAIT_FOR_RESPONSE` | Shows a waiting screen until the server sends a new screen or closes it; use for async work |
-| `uses` / `lifetime` | Clicks do nothing once the callback runs out of uses or expires; build a new Dialog on every redraw and never cache |
+| `uses` / `lifetime` | Clicks do nothing once the callback runs out of uses or expires; build a new Dialog on every redraw and never cache. Every `show` registers a callback for every button, and unused ones stay in a server-wide map until they expire, so `afterAction = NONE` pages use a 2-minute lifetime |
 | Input values | text / single option via `getText` (single option returns the option id), toggle via `getBoolean`, number via `getFloat`; missing values return null, so handle them all |
 | Player-visible text | Adventure / MiniMessage; no `ChatColor` or `§` |
 
@@ -585,9 +600,9 @@ src/main/resources/
 
 | Error | Cause | Fix |
 |------|------|------|
-| `IllegalStateException` in a callback (Bukkit API called off the main thread) | World/player operated on directly inside the customClick callback | Hop back with `runTask` first |
-| `IllegalPluginAccessException` while the plugin is disabling | Player clicked at the moment of shutdown and the scheduler rejects tasks | Guard with `isEnabled()` first, then catch the exception around `runTask` |
-| Button does nothing (second click) | The `uses(1)` callback is spent, or `lifetime` has passed | Build a new Dialog on every open; regenerate the buttons on redraw |
+| `IllegalStateException` in your own code after a click | Your button action moved to another thread (async task, `CompletableFuture`) and then called the Bukkit API | Hop back to the server thread before touching Bukkit; the callback itself already runs there on Paper |
+| Click arrives while the plugin is disabling, or for a player who left | Callback fired after `onDisable` or after quit | `dispatch` checks `isEnabled()` and re-fetches the player by UUID; drop the click |
+| Button does nothing (second click) | The `uses(1)` callback is spent, or `lifetime` has passed (2 minutes for `NONE` pages) | Build a new Dialog on every open; regenerate the buttons on redraw |
 | Confirm button ends up on the left | `DialogType.confirmation` was used | Switch to a two-column `multiAction([cancel, confirm])` |
 | Page with `afterAction = NONE` does not close | NONE never closes automatically and the button has no `closeDialog()` | Call `player.closeDialog()` explicitly on the cancel and success paths |
 | Screen flickers after a button press | `showDialog` right after `CLOSE` | Use `NONE` (redraw in place) or `WAIT_FOR_RESPONSE` (async) for that page |

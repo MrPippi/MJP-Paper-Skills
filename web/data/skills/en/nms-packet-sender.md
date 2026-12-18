@@ -52,8 +52,10 @@ public final class PacketSender {
 // Action Bar
 ClientboundSetActionBarTextPacket actionBar(Component message)
 
-// Title
+// Title (send titleTimes first, then subtitle, then title)
 ClientboundSetTitleTextPacket title(Component title)
+ClientboundSetSubtitleTextPacket subtitle(Component subtitle)
+ClientboundSetTitlesAnimationPacket titleTimes(int fadeInTicks, int stayTicks, int fadeOutTicks)
 
 // Plugin Message
 ClientboundCustomPayloadPacket customPayload(Identifier channel, byte[] data)

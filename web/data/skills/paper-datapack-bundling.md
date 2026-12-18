@@ -4,7 +4,7 @@ title: Paper Datapack Bundling
 titleZh: Paper 內附資料包
 description: Paper plugin-bundled data packs - discover a data pack inside the jar from a PluginBootstrap with LifecycleEvents.DATAPACK_DISCOVERY, auto-enable it, pick pack.mcmeta format ranges (1.21.11 = 94.1, 26.3 = 121.0) or per-version folders, and verify it with DatapackManager.
 descriptionZh: Paper 插件內附資料包：在 PluginBootstrap 以 LifecycleEvents.DATAPACK_DISCOVERY 從 jar 載入資料包並自動啟用，設定 pack.mcmeta 版本範圍（1.21.11 = 94.1、26.3 = 121.0）或依版本分資料夾，再以 DatapackManager 確認。
-version: "1.0.1"
+version: "1.0.2"
 status: active
 category: paper-data
 categoryLabel: Paper 資料
@@ -17,7 +17,7 @@ triggerKeywords:
   - "DatapackRegistrar"
   - "discoverPack"
   - "pack.mcmeta"
-updatedAt: "2026-11-23"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-datapack-bundling/SKILL.md
 featured: false
 ---

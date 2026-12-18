@@ -18,8 +18,8 @@ player.getInventory().setItemInMainHand(bound);
 String boundTo = CustomDataHelper.getString(
     player.getInventory().getItemInMainHand(), "bound_to").orElse(null);
 
-if (!player.getUniqueId().toString().equals(boundTo)) {
-    player.sendMessage("§cThis item is bound to another player!");
+if (boundTo != null && !player.getUniqueId().toString().equals(boundTo)) {   // null: the item is not bound yet
+    player.sendMessage(Component.text("This item is bound to another player!", NamedTextColor.RED));
     event.setCancelled(true);
 }
 ```

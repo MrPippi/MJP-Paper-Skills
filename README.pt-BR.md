@@ -201,12 +201,12 @@ Para APIs além dos modelos, a [referência rápida de NMS](docs/paper-nms) cobr
 |------|-----------|
 | Minecraft / Paper | 1.21.11 e 26.3 (os modelos usam 26.3 por padrão; as diferenças da 1.21.11 são marcadas com `// @1.21.11:`) (`paper-world-clock` somente 26.3) |
 | Spigot | Não é alvo. Cada `SKILL.md` informa se é somente Paper, núcleo portável ou funciona no Spigot (verificado com Spigot-API 26.3) |
-| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.273-stable` |
+| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.277-stable` |
 | Java | 21 (1.21.11) / 25 (26.3) |
 | Build | Gradle 9.7.1+ (verificado com 9.8.1), Groovy DSL |
 | Paperweight userdev | `2.0.0-beta.24` (somente skills de NMS; `reobfJar` não é necessário) |
 | Shadow (opcional) | `com.gradleup.shadow` `9.6.1`, para builds multimódulo (`nms-version-adapter`) |
-| Dependências opcionais | VaultAPI 1.7.1, PlaceholderAPI 2.11.6, packetevents 2.13.0, ProtocolLib 5.3.0, sqlite-jdbc 3.49.1.0 |
+| Dependências opcionais | VaultAPI 1.7.1, PlaceholderAPI 2.12.3, packetevents 2.15.1, ProtocolLib 5.4.0, sqlite-jdbc 3.55.0.0 |
 
 Os modelos canônicos de `build.gradle` e `paper-plugin.yml` estão nos dois arquivos `PLATFORM.md`. Atualizando a partir dos modelos 1.21.x? Veja [CHANGELOG.md](CHANGELOG.md) e a seção 5 de [`Skills/paper-nms/PLATFORM.md`](Skills/paper-nms/PLATFORM.md).
 

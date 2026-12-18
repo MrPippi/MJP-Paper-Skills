@@ -55,14 +55,14 @@ try {
 }
 ```
 
-### VaultHook.java (register at Highest priority)
+### VaultHook.java (priority comes from config, default Normal)
 
 ```java
 plugin.getServer().getServicesManager().register(
     Economy.class,
-    new VaultEconomyProvider(api, vaultCurrency, plugin.getServer()),
+    new VaultEconomyProvider(api, vaultCurrency, plugin.getServer(), view),
     plugin,
-    ServicePriority.Highest);
+    priority);   // vault-priority, default Normal; an invalid value falls back to Normal with a warning
 ```
 
 ---
@@ -76,10 +76,12 @@ plugin.getServer().getServicesManager().register(
 - `SqliteLedgerStore` stores accounts, balances and the transaction log, one SQL transaction per batch; `InMemoryLedgerStore` is for tests only, every balance is gone after a restart
 - When `Escrow.trade` returns `SETTLEMENT_FAILED` the buyer has been refunded but the goods were already handed over: the caller must move them back
 - Vault types appear only in the `vault/` package; check `isPluginEnabled("Vault")` before constructing
+- The Vault provider defaults to `ServicePriority.Normal`, so the admin decides which economy wins (`vault-priority`)
 
 ---
 
 ## Thread Safety
 
-- `Ledger` / `Escrow` assume a single thread; `EconomyApi` and the Vault provider are restricted to the main thread
-- Persistence runs only on a single writer thread; `onDisable` first drains the queue synchronously, then closes the database
+- `Ledger` / `Escrow` assume a single thread; `EconomyApi` is restricted to the main thread
+- The Vault provider may be called from any thread: reads (`getBalance`, `has`, `hasAccount`) use the thread-safe `BalanceView`; writes run only on the main thread and return a `FAILURE` response with a message anywhere else, never an exception
+- Persistence runs only on a single writer thread; a failed batch stays queued and is retried in order (with a bounded log rate); `onDisable` drains the queue synchronously, tries once more, then closes the database

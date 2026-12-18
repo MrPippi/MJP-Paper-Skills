@@ -8,10 +8,10 @@
 
 | 情境 | 執行緒 | 可以呼叫 Bukkit API？ |
 |------|--------|---------------------|
-| 事件 listener、指令、`runTask` / `runTaskTimer` | **主執行緒** | ✅ |
+| 事件 listener、指令、`runTask` / `runTaskTimer` | **主執行緒**（`AsyncChatEvent` 這類非同步事件除外） | ✅ |
 | `runTaskAsynchronously`、自建 `ExecutorService` | 非同步 | ❌ |
 | JDBC、HTTP、檔案 IO | 必須在非同步 | ❌ |
-| Dialog 的 `DialogAction.customClick` 回呼 | **不保證在主執行緒** | ❌（先切回主執行緒） |
+| Dialog 的 `DialogAction.customClick` 回呼 | 主執行緒（伺服器會先把點擊封包交給主執行緒） | ✅，但要以 UUID 重新取得玩家 |
 | PlaceholderAPI `onRequest` / `onPlaceholderRequest` | 任何執行緒 | ❌（只讀快照） |
 | PacketEvents / ProtocolLib listener | Netty IO 執行緒 | ❌（只讀快照） |
 | `teleportAsync` / `getChunkAtAsync` 的完成回呼 | 主執行緒（Paper 保證） | ✅，但要重新驗證狀態 |
@@ -41,6 +41,7 @@ public final class AsyncFlow {
                                 java.util.function.BiConsumer<Player, T> onMain) {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             T result = work.apply(playerId);
+            if (!plugin.isEnabled()) return;                  // 期間已停用：runTask 會丟例外
             Bukkit.getScheduler().runTask(plugin, () -> {
                 Player player = Bukkit.getPlayer(playerId);   // 重新取得：玩家可能已離線
                 if (player == null || !player.isOnline()) return;
@@ -58,10 +59,11 @@ public final class AsyncFlow {
 
 ---
 
-## 3. 非主執行緒回呼（Dialog、PAPI、封包）
+## 3. 非主執行緒回呼（PAPI、封包、HTTP）
 
 ```java
 import org.bukkit.Bukkit;
+import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
 
 public final class MainThread {
@@ -77,8 +79,8 @@ public final class MainThread {
         }
         try {
             Bukkit.getScheduler().runTask(plugin, task);
-        } catch (IllegalStateException e) {
-            // 停用途中 scheduler 拒收（IllegalPluginAccessException 繼承自 IllegalStateException）
+        } catch (IllegalPluginAccessException e) {
+            // 檢查之後、呼叫之前插件被停用；沒有要執行的工作了
         }
     }
 }
@@ -185,4 +187,4 @@ public final class SafeTicker {
 - 不在非同步執行緒呼叫 `player.sendMessage()` 以外的 Bukkit API（`sendMessage` 雖然執行緒安全，仍建議統一在主執行緒）
 - 不在主執行緒做 JDBC／HTTP
 - 不用 `synchronized` 包 Bukkit 物件；改用快照或 `ConcurrentHashMap<UUID, …>`
-- 本庫範本不支援 Folia（BlockoSMP、Bydsmp 皆未使用）；需要 Folia 時改用 region scheduler
+- 不要假設範本能在 Folia 執行：上面的表格以 Paper 為準，由單一主執行緒處理一切。`paper-folia-scheduler` 與 `paper-display-entities` 另外在 Folia 伺服器上檢查過；其他技能要依 `paper-folia-scheduler` 換掉 Bukkit 排程器，並在 Folia 上測試

@@ -4,7 +4,7 @@ title: Paper SQLite Repository
 titleZh: SQLite 持久化 Repository
 description: SQLite persistence for Paper plugins - single connection with WAL, PRAGMA user_version migrations, a Bukkit-free repository, and a single-writer write-behind flusher that drains synchronously in onDisable.
 descriptionZh: Paper 插件的 SQLite 持久化：單一連線（WAL、busy_timeout、foreign_keys）、user_version 遷移、無 Bukkit 的 Repository，以及 onDisable 同步落盤的單一寫入執行緒 write-behind。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: paper-data
 categoryLabel: Paper 資料
@@ -13,13 +13,13 @@ tags: [paper-api, sqlite, repository, migration, write-behind, persistence]
 triggerKeywords:
   - "SQLite"
   - "資料庫"
-  - "持久化"
   - "schema 遷移"
   - "user_version"
   - "write-behind"
   - "sqlite-jdbc"
   - "SQLITE_BUSY"
-updatedAt: "2026-10-09"
+  - "SQLite 持久化"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-sqlite-repository/SKILL.md
 featured: false
 ---
@@ -101,4 +101,5 @@ public void onDisable() {
 - 主執行緒不碰 JDBC：讀取走 `runTaskAsynchronously`，結果以 `runTask` 排回主執行緒
 - 所有寫入經單一寫入執行緒；共用的單一連線由 Repository 的 `synchronized` 保護
 - dirty map 儲存最新意圖，排空用 `remove(key, value)` 避免蓋掉新值
+- 每次排空把整份快照放進同一個交易（`HomeRepository.applyChanges`）；批次失敗會整批回滾，再逐筆重試
 - `onDisable` 不可再排任務：先停 executor、等待、同步排空，最後關資料庫

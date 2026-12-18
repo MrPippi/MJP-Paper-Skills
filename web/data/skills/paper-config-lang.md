@@ -4,7 +4,7 @@ title: Paper Config & Lang
 titleZh: 設定與訊息（config / lang）
 description: Parse config.yml once into an immutable validated record, layer bundled defaults under the deployed file, and send MiniMessage messages from lang.yml with safe placeholders and async reload.
 descriptionZh: config.yml 只解析一次成不可變、已驗證的 record，jar 內預設疊在部署檔底下；lang.yml 用 MiniMessage 與安全 placeholder；非同步 reload 後原子換快照。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-data
 categoryLabel: Paper 資料
@@ -17,7 +17,7 @@ triggerKeywords:
   - "config-version"
   - "MiniMessage 訊息"
   - "死鍵"
-updatedAt: "2026-10-09"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-config-lang/SKILL.md
 featured: false
 ---

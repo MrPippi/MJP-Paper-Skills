@@ -4,7 +4,7 @@ title: Paper Brigadier Command
 titleZh: Paper Brigadier 指令
 description: Register Paper Brigadier commands through LifecycleEvents.COMMANDS with built-in and custom argument types (k/m/b amounts), permission gates, snapshot-only suggestions and a reload subcommand.
 descriptionZh: 以 Paper Brigadier API 註冊指令：LifecycleEvents.COMMANDS、內建與自訂參數（k/m/b 金額）、權限 requires、補全只讀快照與 reload 子指令。
-version: "1.0.1"
+version: "1.0.2"
 status: active
 category: paper-command
 categoryLabel: Paper 指令
@@ -17,7 +17,11 @@ triggerKeywords:
   - "Commands.literal"
   - "自訂參數型別"
   - "金額 k m b"
-updatedAt: "2026-10-09"
+  - "CommandSourceStack"
+  - "子指令"
+  - "reload 指令"
+  - "/pay 指令"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-brigadier-command/SKILL.md
 featured: false
 ---
@@ -103,7 +107,7 @@ public final class AmountArgumentType implements CustomArgumentType.Converted<Lo
 - 成功回 `Command.SINGLE_SUCCESS`；失敗 `throw` 指令例外，不要回 `0` 再自己印訊息
 - 玩家輸入進 MiniMessage 一律用 `Placeholder.unparsed`
 - 權限在 `plugin.yml` 的 `permissions:` 宣告並給明確 default；使用 Brigadier 時不寫 `commands:`
-- `paper-plugin.yml` 沒有 `commands:`；bootstrap 註冊用 `PluginBootstrap#bootstrap` + `LifecycleEvents.COMMANDS`
+- `paper-plugin.yml` 沒有 `commands:`，但同樣接受 `permissions:`；bootstrap 註冊用 `PluginBootstrap#bootstrap` + `LifecycleEvents.COMMANDS`
 
 ---
 

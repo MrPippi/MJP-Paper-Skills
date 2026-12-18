@@ -285,17 +285,19 @@ softdepend: [CombatTag]
 requirements: only /msg and /r in combat; logging out drops items instead of executing the player
 ```
 
-**Output - `config.yml` (the aliases `/w`, `/tell` and `/minecraft:msg` are all resolved by CommandMap to the canonical name before comparing):**
+**Output - `config.yml` (the vanilla aliases `tell` and `w` are separate commands, so all three names are listed; the namespace of `/minecraft:msg` is removed before comparing):**
 ```yaml
 duration-seconds: 30
 logout-mode: DROP_ITEMS
 command-whitelist:
   - msg
+  - tell
+  - w
   - r
 blocked-teleport-causes:
   - COMMAND
   - PLUGIN
 ```
 
-Note: the whitelist takes the **canonical command name**. If `/w` is an alias of `msg`, a player typing `/w Bob hi` is resolved by `CommandMap` to `msg` and allowed;
-the namespaced form `/minecraft:msg` works the same way.
+Note: the whitelist takes the **canonical command name** that `CommandMap` returns. Vanilla registers `tell` and `w` as their own commands that redirect to `msg`; Paper wraps each one with its own name and no aliases (checked on running Paper servers). So `msg`, `tell` and `w` must each be listed, or `/w Bob hi` is blocked.
+The namespaced form `/minecraft:msg` is a command named `minecraft:msg`; the listener strips the namespace, so it is allowed like `msg`. Only aliases declared by a plugin (`plugin.yml` or Brigadier) are normalized to the command's own name.

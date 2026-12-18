@@ -11,13 +11,14 @@ description: "繼承 AbstractContainerMenu 建立自定義容器 GUI，支援 sl
 
 ## Purpose
 
-Implement custom container GUIs by extending NMS `AbstractContainerMenu`. Supports slot interaction interception, data synchronization (`ContainerData`), and integration with Bukkit `InventoryView`, and is more flexible than the plain Bukkit API.
+Implement custom container GUIs by extending NMS `AbstractContainerMenu`. Supports slot interaction interception and integration with Bukkit `InventoryView`.
 
 ### Alternatives
 
 - Forms, confirmation windows, settings pages -> Paper Dialog API, see [`paper-dialog-ui`](../../paper/paper-dialog-ui/SKILL.md)
 - Regular chest GUIs (shops, lists, pagination) -> Bukkit `InventoryHolder`, see [`paper-chest-gui`](../../paper/paper-chest-gui/SKILL.md)
-- Use this skill only when you need a custom `MenuType`, custom slot behavior, or server-side container logic
+- Vanilla workbench, anvil, or merchant screens without NMS -> Paper API `MenuType`, see [`paper-menu-type-gui`](../../paper/paper-menu-type-gui/SKILL.md)
+- Use this skill only when you need custom slot behavior or server-side container logic that those cannot give you
 
 ## NMS Version Requirements
 
@@ -38,8 +39,8 @@ Implement custom container GUIs by extending NMS `AbstractContainerMenu`. Suppor
 |------|------|------|
 | `package_name` | `com.example.gui` | Package of the generated classes |
 | `menu_class_name` | `ShopMenu` | Menu class name |
-| `menu_type` | `GENERIC_9x3` | MenuType (e.g. GENERIC_9x3, ANVIL) |
-| `rows` | `3` | Row count (used with GENERIC_9xN) |
+| `menu_type` | `GENERIC_9x3` | MenuType; the template fixes it to `GENERIC_9x3`, so change the `MenuType` argument and the slot loops for another one |
+| `rows` | `3` | Row count; the template fixes `ROWS = 3`, so change that constant (and the `MenuType`) for another size |
 
 ## Outputs
 
@@ -53,7 +54,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 
@@ -106,17 +107,8 @@ public class CustomMenu extends AbstractContainerMenu {
             }
         }
 
-        // Register player inventory slots (bottom area)
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInventory, col + row * 9 + 9,
-                    8 + col * 18, 103 + row * 18));
-            }
-        }
-        // Hotbar
-        for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInventory, col, 8 + col * 18, 161));
-        }
+        // Register the player inventory (3 rows) and the hotbar below it with the vanilla helper (for 3 rows the top is y = 85)
+        addStandardInventorySlots(playerInventory, 8, 85);
     }
 
     /** Controls whether the menu stays valid for the player (returning false closes it). */
@@ -217,6 +209,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.InventoryView;
 
 public class CustomMenuListener implements Listener {
@@ -230,6 +223,16 @@ public class CustomMenuListener implements Listener {
         int slot = event.getRawSlot();
         if (slot >= 0 && slot < 27) {
             holder.handleSlotClick(slot, event.getWhoClicked());
+        }
+    }
+
+    @EventHandler
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof CustomMenuHolder)) return;
+
+        // A drag across the GUI slots would put items into the container, where they are lost on close
+        if (event.getRawSlots().stream().anyMatch(slot -> slot < 27)) {
+            event.setCancelled(true);
         }
     }
 
@@ -281,5 +284,5 @@ src/main/java/com/example/
 |------|------|------|
 | GUI closes immediately after opening | `stillValid()` returns false | Verify the player distance or conditions are correct |
 | Slot index out of range | Container size mismatch | Make sure the number of registered slots matches the MenuType |
-| `getBukkitView()` NPE | playerInventory.player is not initialized | Make sure the menu is opened after PlayerJoinEvent |
+| Items dragged over the GUI are lost | Only `InventoryClickEvent` was cancelled | Cancel `InventoryDragEvent` for raw slots below 27 (`CustomMenuListener`) |
 | Shift-click passes through the GUI | `quickMoveStack` is not implemented correctly | Return `ItemStack.EMPTY` to block the action |

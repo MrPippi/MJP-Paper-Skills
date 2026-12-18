@@ -305,6 +305,7 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -375,10 +376,14 @@ public final class SafeSpotPool {
         requireMainThread();
         closed = true;
         generation++;
+        List<PooledSpot> held = List.copyOf(spots);
         spots.clear();
         World world = plugin.getServer().getWorld(worldId);
         if (world != null) {
-            world.removePluginChunkTickets(plugin);
+            // Release only this pool's tickets; removePluginChunkTickets would also drop tickets the plugin holds for other features
+            for (PooledSpot spot : held) {
+                world.removePluginChunkTicket(spot.chunkX(), spot.chunkZ(), plugin);
+            }
         }
     }
 
@@ -416,9 +421,8 @@ public final class SafeSpotPool {
 
     /** Release the ticket on the next tick, since the player has not arrived at the moment of taking. Skip the release if the pool still holds a spot in the same chunk. */
     private void releaseNextTick(PooledSpot spot) {
-        long g = generation;
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (closed || g != generation || holdsChunk(spot.chunkX(), spot.chunkZ())) return;
+            if (holdsChunk(spot.chunkX(), spot.chunkZ())) return; // also runs after close(), so a spot taken just before close does not leak its ticket
             World world = plugin.getServer().getWorld(worldId);
             if (world != null) {
                 world.removePluginChunkTicket(spot.chunkX(), spot.chunkZ(), plugin);

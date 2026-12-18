@@ -345,6 +345,10 @@ public final class PayCommand implements CommandExecutor {
             payer.sendMessage(Component.text("Unknown player."));
             return true;
         }
+        if (target.getUniqueId().equals(payer.getUniqueId())) {
+            payer.sendMessage(Component.text("You cannot pay yourself."));
+            return true;
+        }
         if (amount.isEmpty()) {
             payer.sendMessage(Component.text("Invalid amount. Examples: 100, 12.5, 1.5k, 3m."));
             return true;
@@ -374,9 +378,14 @@ public final class VaultText {
     private VaultText() {
     }
 
-    /** Economy.format() may return "§a$100.00" or "&a$100.00": normalize to § first, then convert to a Component. */
+    /** Economy.format() normally returns plain text or "§a$100.00": the section sign is the legacy color character. A literal '&' stays text. */
     public static Component fromFormat(String formatted) {
-        return LegacyComponentSerializer.legacySection().deserialize(formatted.replace('&', '§'));
+        return LegacyComponentSerializer.legacySection().deserialize(formatted);
+    }
+
+    /** Only for a provider known to emit "&a$100.00" (admin-written patterns, for example); never use it for text that may contain a literal '&'. */
+    public static Component fromAmpersandFormat(String formatted) {
+        return LegacyComponentSerializer.legacyAmpersand().deserialize(formatted);
     }
 }
 ```

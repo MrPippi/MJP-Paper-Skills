@@ -131,4 +131,4 @@ src/main/java/com/example/teleport/
 | A home in a cave or basement ends up on the surface | `evaluate` / `findNearby` look for the highest floor and ignore Y | Check the saved height first with `evaluateAt` (examples.md, Example 2) |
 | NPE after the player logs out | Holding a `Player` reference | Pass only the UUID, re-fetch afterwards, and check `isOnline()` |
 | Cooldown disappears after a restart | Cooldowns live only in memory | Persist `snapshot()` and pass `restored` at startup |
-| Pool chunks get unloaded | No chunk ticket held | `addPluginChunkTicket`; call `removePluginChunkTickets` in `close()` |
+| Pool chunks get unloaded | No chunk ticket held | `addPluginChunkTicket`; in `close()` remove the pool's own tickets one by one (`removePluginChunkTickets` would drop every ticket the plugin holds in that world) |

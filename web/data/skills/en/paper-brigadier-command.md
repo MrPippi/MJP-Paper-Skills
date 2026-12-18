@@ -80,7 +80,7 @@ public final class AmountArgumentType implements CustomArgumentType.Converted<Lo
 - Return `Command.SINGLE_SUCCESS` on success; on failure `throw` a command exception instead of returning `0` and printing a message yourself
 - Always use `Placeholder.unparsed` when player input goes into MiniMessage
 - Declare permissions under `permissions:` in `plugin.yml` with an explicit default; do not write `commands:` when using Brigadier
-- `paper-plugin.yml` has no `commands:`; for bootstrap registration use `PluginBootstrap#bootstrap` + `LifecycleEvents.COMMANDS`
+- `paper-plugin.yml` has no `commands:` but accepts the same `permissions:` block; for bootstrap registration use `PluginBootstrap#bootstrap` + `LifecycleEvents.COMMANDS`
 
 ---
 

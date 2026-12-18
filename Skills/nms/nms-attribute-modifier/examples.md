@@ -133,7 +133,7 @@ package_name: com.example.rpg
 **Output — set Boss max health based on difficulty:**
 ```java
 public void spawnBoss(Location loc, int difficulty) {
-    // Spawn a custom NMS Zombie (use with the nms-custom-entity skill)
+    // Spawn a vanilla zombie (for a custom NMS class see the nms-custom-entity skill)
     org.bukkit.entity.Zombie zombie = (org.bukkit.entity.Zombie)
         loc.getWorld().spawnEntity(loc, org.bukkit.entity.EntityType.ZOMBIE);
 
@@ -160,13 +160,16 @@ package_name: com.example.rpg
 
 **Output — command that shows all of the player's current attribute values:**
 ```java
-player.sendMessage("§6=== Attribute Panel ===");
-player.sendMessage("§fMax health: §c" + String.format("%.1f", AttributeUtil.getMaxHealth(player)));
-player.sendMessage("§fAttack damage: §e" + String.format("%.2f", AttributeUtil.getAttackDamage(player)));
-player.sendMessage("§fMovement speed: §a" + String.format("%.4f", AttributeUtil.getMovementSpeed(player)));
+player.sendMessage(Component.text("=== Attribute Panel ===", NamedTextColor.GOLD));
+player.sendMessage(Component.text("Max health: ", NamedTextColor.WHITE)
+    .append(Component.text(String.format("%.1f", AttributeUtil.getMaxHealth(player)), NamedTextColor.RED)));
+player.sendMessage(Component.text("Attack damage: ", NamedTextColor.WHITE)
+    .append(Component.text(String.format("%.2f", AttributeUtil.getAttackDamage(player)), NamedTextColor.YELLOW)));
+player.sendMessage(Component.text("Movement speed: ", NamedTextColor.WHITE)
+    .append(Component.text(String.format("%.4f", AttributeUtil.getMovementSpeed(player)), NamedTextColor.GREEN)));
 
 // Show base value vs final value
 double baseHp = AttributeUtil.getBaseValue(player, Attributes.MAX_HEALTH);
 double finalHp = AttributeUtil.getValue(player, Attributes.MAX_HEALTH);
-player.sendMessage("§7(base §c" + baseHp + " §7-> final §c" + String.format("%.1f", finalHp) + "§7)");
+player.sendMessage(Component.text("(base " + baseHp + " -> final " + String.format("%.1f", finalHp) + ")", NamedTextColor.GRAY));
 ```

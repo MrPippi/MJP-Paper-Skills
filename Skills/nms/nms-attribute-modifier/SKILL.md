@@ -1,6 +1,6 @@
 ---
 name: nms-attribute-modifier
-description: "透過 NMS AttributeMap/AttributeModifier 動態修改實體屬性（MAX_HEALTH、ATTACK_DAMAGE 等），比 Bukkit API 更精確（Paper NMS + Mojang-mapped）/ Dynamically modify entity attributes via NMS AttributeMap/AttributeModifier"
+description: "透過 NMS AttributeMap/AttributeModifier 動態修改實體屬性（MAX_HEALTH、ATTACK_DAMAGE 等）（Paper NMS + Mojang-mapped）/ Dynamically modify entity attributes via NMS AttributeMap/AttributeModifier"
 ---
 
 # NMS Attribute Modifier
@@ -12,6 +12,10 @@ description: "透過 NMS AttributeMap/AttributeModifier 動態修改實體屬性
 ## Purpose
 
 Precisely control entity attributes through NMS `AttributeMap`, `AttributeInstance`, and `AttributeModifier`. Supports additive and multiplicative modifiers and base value changes, enabling RPG equipment bonuses and Buff/Debuff systems.
+
+### Alternatives
+
+The Paper API `org.bukkit.attribute.AttributeInstance` (`addModifier`, `addTransientModifier`, `removeModifier(Key)`, `setBaseValue`) covers the same operations on both targets. Use it unless you already hold an NMS entity and a `Holder<Attribute>`; this skill adds no capability beyond that.
 
 ## NMS Version Requirements
 
@@ -44,7 +48,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 
@@ -216,6 +220,6 @@ src/main/java/com/example/
 |------|------|------|
 | `getInstance` returns empty | The entity does not support the attribute | Verify the EntityType supports it (e.g. Cow has no ATTACK_DAMAGE) |
 | Modifier has no effect | Wrong Operation chosen | Check the Operation descriptions and pick the correct calculation |
-| Player's bonus is gone after death or rejoining | A respawn creates a new player entity without plugin modifiers, and temporary ones are not saved | Apply it again in `PlayerPostRespawnEvent` and `PlayerJoinEvent` |
+| Player's bonus is gone after death or rejoining | Temporary modifiers are not saved with the player, and respawn handling can reset a player's attributes. `EntitySpawnEvent` does not fire for respawns | Apply it again in `PlayerPostRespawnEvent` and `PlayerJoinEvent` (for mobs, `EntityAddToWorldEvent`) |
 | A buff never ends | It was added permanently and the server stopped before the removal task ran, so it was saved with the player | Use `addModifier` (temporary); `removeModifier` with the same id clears the saved one |
 | `IllegalArgumentException: Modifier is already applied on this attribute!` | `AttributeInstance#addTransientModifier` / `addPermanentModifier` called directly with an id that exists | Use the `AttributeUtil` methods, which remove it first |

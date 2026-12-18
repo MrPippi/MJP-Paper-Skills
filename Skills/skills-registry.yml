@@ -1,10 +1,10 @@
-version: "7.10.0"
+version: "7.11.0"
 updated: "2026-12-18"
 description: "MJP-Paper-Skills — Minecraft Paper Agent Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
 
 skills:
   - id: nms-packet-sender
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-packet
@@ -40,7 +40,7 @@ skills:
       - "send packet"
 
   - id: nms-packet-interceptor
-    version: "1.2.0"
+    version: "1.2.1"
     status: active
     platform: paper-nms
     category: nms-packet
@@ -80,7 +80,7 @@ skills:
       - "packet listener"
 
   - id: nms-custom-entity
-    version: "1.1.0"
+    version: "1.1.1"
     status: active
     platform: paper-nms
     category: nms-entity
@@ -120,7 +120,7 @@ skills:
       - "entity goal"
 
   - id: nms-reflection-bridge
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-bridge
@@ -150,13 +150,11 @@ skills:
       - "反射橋接"
       - "NMS reflection"
       - "跨版本 NMS"
-      - "Spigot 相容"
-      - "spigot compatibility"
       - "避開 Paperweight"
       - "no paperweight"
 
   - id: nms-version-adapter
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-bridge
@@ -191,7 +189,7 @@ skills:
       - "adapter pattern NMS"
 
   - id: nms-nbt-manipulation
-    version: "1.1.0"
+    version: "1.1.1"
     status: active
     platform: paper-nms
     category: nms-data
@@ -224,10 +222,10 @@ skills:
       - "實體 NBT"
       - "nbt manipulation"
       - "nbt persistence"
-      - "持久化"
+      - "NBT 持久化"
 
   - id: nms-custom-menu
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-ui
@@ -264,7 +262,7 @@ skills:
       - "slot intercept"
 
   - id: nms-scoreboard
-    version: "2.0.0"
+    version: "2.0.1"
     status: active
     platform: paper-nms
     category: nms-display
@@ -302,7 +300,7 @@ skills:
       - "prefix suffix"
 
   - id: nms-player-profile
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-player
@@ -333,11 +331,11 @@ skills:
       - "NPC 皮膚"
       - "player profile"
       - "skin NPC"
-      - "fake player"
-      - "假玩家"
+      - "假玩家外觀"
+      - "ResolvableProfile"
 
   - id: nms-particle-effect
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-world
@@ -372,7 +370,7 @@ skills:
       - "per-player particle"
 
   - id: nms-attribute-modifier
-    version: "1.1.0"
+    version: "1.1.1"
     status: active
     platform: paper-nms
     category: nms-entity
@@ -403,7 +401,7 @@ skills:
       - "Buff Debuff"
 
   - id: nms-block-entity
-    version: "2.0.0"
+    version: "2.0.1"
     status: active
     platform: paper-nms
     category: nms-world
@@ -438,10 +436,9 @@ skills:
       - "block entity"
       - "tile entity"
       - "方塊 tick"
-      - "BlockEntityTicker"
 
   - id: nms-data-component
-    version: "1.1.0"
+    version: "1.1.1"
     status: active
     platform: paper-nms
     category: nms-data
@@ -472,7 +469,7 @@ skills:
       - "brewing_fuel"
 
   - id: nms-chunk-access
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-nms
     category: nms-world
@@ -502,7 +499,7 @@ skills:
       - "bulk block"
 
   - id: nms-boss-event
-    version: "1.0.1"
+    version: "1.0.2"
     status: active
     platform: paper-nms
     category: nms-display
@@ -535,7 +532,7 @@ skills:
       - "每人 boss bar"
 
   - id: nms-fake-player
-    version: "1.1.1"
+    version: "1.1.2"
     status: active
     platform: paper-nms
     category: nms-player
@@ -573,7 +570,7 @@ skills:
       - "ServerPlayer NPC"
 
   - id: paper-brigadier-command
-    version: "1.0.1"
+    version: "1.0.2"
     status: active
     platform: paper-api
     category: paper-command
@@ -614,6 +611,10 @@ skills:
       - "Commands.literal"
       - "自訂參數型別"
       - "金額 k m b"
+      - "CommandSourceStack"
+      - "子指令"
+      - "reload 指令"
+      - "/pay 指令"
 
   - id: paper-chest-gui
     version: "1.1.1"
@@ -662,7 +663,7 @@ skills:
       - "gui.yml"
 
   - id: paper-client-side-effects
-    version: "1.1.0"
+    version: "1.1.1"
     status: active
     platform: paper-api
     category: paper-network
@@ -701,9 +702,15 @@ skills:
       - "EntityPotionEffectEvent"
       - "posteffect"
       - "postEffects"
+      - "個人時間"
+      - "個人天氣"
+      - "setPlayerWeather"
+      - "隱藏玩家"
+      - "畫面特效"
+      - "post effect"
 
   - id: paper-combat-tag
-    version: "1.1.0"
+    version: "1.1.1"
     status: active
     platform: paper-api
     category: paper-gameplay
@@ -740,9 +747,12 @@ skills:
       - "戰鬥中登出"
       - "damage attribution"
       - "CombatTagApi"
+      - "戰鬥中禁止指令"
+      - "戰鬥中禁止傳送"
+      - "傷害歸屬"
 
   - id: paper-config-lang
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-data
@@ -783,11 +793,11 @@ skills:
       - "死鍵"
 
   - id: paper-dialog-ui
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-ui
-    description: "Paper Dialog API 介面模式（確認／輸入表單／暫停選單、回呼切主執行緒） / Paper Dialog API UI patterns with main-thread callbacks, confirm-on-right and pause-screen registration"
+    description: "Paper Dialog API 介面模式（確認／輸入表單／暫停選單、回呼重新取得玩家） / Paper Dialog API UI patterns with callbacks that re-fetch the player, confirm-on-right and pause-screen registration"
     skill_file: paper/paper-dialog-ui/SKILL.md
     examples_file: paper/paper-dialog-ui/examples.md
     inputs:
@@ -805,7 +815,7 @@ skills:
         required: false
     outputs:
       - name: "Dialogs.java"
-        description: "薄包裝（回呼切主執行緒、輸入值讀取）"
+        description: "薄包裝（回呼重新取得玩家、輸入值讀取）"
       - name: "ConfirmDialog.java"
         description: "確認頁（確認鍵在右）與通知頁"
       - name: "PreferencesDialog.java"
@@ -824,7 +834,7 @@ skills:
       - "pause_screen_additions"
 
   - id: paper-disposable-world
-    version: "1.1.0"
+    version: "1.2.0"
     status: active
     platform: paper-api
     category: paper-world
@@ -865,9 +875,15 @@ skills:
       - "unloadWorld"
       - "void generator"
       - "殘留實體"
+      - "ChunkGenerator"
+      - "遊戲規則"
+      - "GameRules"
+      - "暫時世界"
+      - "temporary world"
+      - "複製世界資料夾"
 
   - id: paper-economy-ledger
-    version: "1.1.0"
+    version: "1.2.0"
     status: active
     platform: paper-api
     category: paper-gameplay
@@ -897,7 +913,7 @@ skills:
       - name: "EconomyApi.java"
         description: "只含 JDK 型別的對外 API"
       - name: "VaultEconomyProvider.java"
-        description: "選用的 Vault Economy 提供端（Highest 優先權）"
+        description: "選用的 Vault Economy 提供端（優先權可設定，預設 Normal）"
     tags: [paper-api, economy, ledger, vault, escrow]
     trigger_keywords:
       - "經濟"
@@ -906,10 +922,10 @@ skills:
       - "multi-currency"
       - "escrow"
       - "Vault Economy 提供端"
-      - "k m b"
+      - "金額格式"
 
   - id: paper-embedded-http
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-integration
@@ -949,7 +965,7 @@ skills:
       - "反向代理"
 
   - id: paper-discord-bridge
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-integration
@@ -991,7 +1007,7 @@ skills:
       - "不用 DiscordSRV"
 
   - id: paper-packetevents-filter
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-network
@@ -1033,7 +1049,7 @@ skills:
       - "per-viewer lore"
 
   - id: paper-safe-teleport
-    version: "1.1.0"
+    version: "1.1.1"
     status: active
     platform: paper-api
     category: paper-gameplay
@@ -1084,9 +1100,16 @@ skills:
       - "teleportAsync"
       - "getChunkAtAsync"
       - "傳送暖機"
+      - "/rtp"
+      - "安全傳送"
+      - "safe location"
+      - "傳送冷卻"
+      - "teleport cooldown"
+      - "落點池"
+      - "spot pool"
 
   - id: paper-service-api
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-integration
@@ -1125,7 +1148,7 @@ skills:
       - "api package"
 
   - id: paper-softdepend-hook
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-integration
@@ -1162,11 +1185,10 @@ skills:
       - "softdepend"
       - "Vault"
       - "PlaceholderAPI"
-      - "packetevents"
       - "NoClassDefFoundError"
 
   - id: paper-sqlite-repository
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-data
@@ -1204,12 +1226,12 @@ skills:
     trigger_keywords:
       - "SQLite"
       - "資料庫"
-      - "持久化"
       - "schema 遷移"
       - "user_version"
       - "write-behind"
       - "sqlite-jdbc"
       - "SQLITE_BUSY"
+      - "SQLite 持久化"
 
   - id: paper-registry-events
     version: "1.0.0"
@@ -1253,7 +1275,7 @@ skills:
       - "LifecycleEvents.TAGS"
 
   - id: paper-data-components
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-gameplay
@@ -1367,7 +1389,7 @@ skills:
       - "updateRecipes"
 
   - id: paper-datapack-bundling
-    version: "1.0.1"
+    version: "1.0.2"
     status: active
     platform: paper-api
     category: paper-data
@@ -1435,9 +1457,16 @@ skills:
       - "day length"
       - "freeze time"
       - "ClockTimeSkipEvent"
+      - "setClockRate"
+      - "setClockPaused"
+      - "暫停時間"
+      - "固定白天"
+      - "跳夜"
+      - "night skip"
+      - "時間鎖定"
 
   - id: paper-folia-scheduler
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
     platform: paper-api
     category: paper-threading
@@ -1474,10 +1503,13 @@ skills:
       - "GlobalRegionScheduler"
       - "AsyncScheduler"
       - "區域執行緒"
-      - "teleportAsync"
+      - "ScheduledTask"
+      - "isOwnedByCurrentRegion"
+      - "Folia 相容"
+      - "UnsupportedOperationException runTask"
 
   - id: paper-display-entities
-    version: "1.0.1"
+    version: "1.0.2"
     status: active
     platform: paper-api
     category: paper-display
@@ -1515,7 +1547,7 @@ skills:
       - "浮空文字"
 
   - id: paper-chat-renderer
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-chat
@@ -1559,7 +1591,7 @@ skills:
       - "提及高亮"
 
   - id: paper-resource-pack
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-network
@@ -1597,7 +1629,7 @@ skills:
       - "AsyncPlayerConnectionConfigureEvent"
 
   - id: paper-proxy-messaging
-    version: "1.0.0"
+    version: "2.0.0"
     status: active
     platform: paper-api
     category: paper-integration
@@ -1633,7 +1665,7 @@ skills:
       - "全網廣播"
 
   - id: paper-custom-advancements
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-gameplay
@@ -1671,7 +1703,7 @@ skills:
       - "PlayerAdvancementDoneEvent"
 
   - id: paper-mockbukkit-testing
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-testing
@@ -1708,6 +1740,10 @@ skills:
       - "測試 GUI 點擊"
       - "performTicks"
       - "UnimplementedOperationException"
+      - "JUnit 測試 Paper"
+      - "測試指令"
+      - "測試排程器"
+      - "測試被跳過"
 
 platforms:
   # Each platform is one folder of skills plus the tooling that checks them. The scripts

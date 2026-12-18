@@ -83,13 +83,16 @@ final class ArenaCountdown {
         tasks.globalTimer(1L, 20L, (ScheduledTask timer) -> {
             int left = seconds.getAndDecrement();
             for (Player player : players.values()) {
-                tasks.entity(player, () -> {
+                ScheduledTask step = tasks.entity(player, () -> {
                     if (left > 0) {
                         player.sendActionBar(Component.text("Starting in " + left));
                     } else {
                         player.teleportAsync(spawn);                       // never the blocking teleport on Folia
                     }
                 }, () -> players.remove(player.getUniqueId()));          // player quit: drop them
+                if (step == null) {
+                    players.remove(player.getUniqueId());                // already removed: `retired` is not called then
+                }
             }
             if (left <= 0) {
                 timer.cancel();
@@ -102,4 +105,4 @@ final class ArenaCountdown {
 Points:
 - The countdown itself touches no world state, so it lives on the global scheduler; everything per player goes through the player's scheduler
 - `players` is a `ConcurrentHashMap`: on Folia `leave` is called from the leaving player's region thread while the timer runs on the global thread
-- The `retired` callback removes players who quit between ticks, so the next step skips them
+- The `retired` callback removes players who quit between ticks, so the next step skips them; if the player is already gone when the step is scheduled, `entity` returns `null` and calls neither the task nor `retired`, so that case removes the player itself

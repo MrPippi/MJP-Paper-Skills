@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Extend NMS `AbstractContainerMenu` to implement custom container GUIs, with slot operation interception and data sync, more flexible than the pure Bukkit API.
+Extend NMS `AbstractContainerMenu` to implement custom container GUIs, with slot operation interception and integration with the Bukkit `InventoryView`.
 
 ---
 
@@ -40,7 +40,7 @@ public class CustomMenu extends AbstractContainerMenu {
 ```java
 // Open the GUI
 ServerPlayer nms = ((CraftPlayer) player).getHandle();
-nms.openMenu(new CustomMenuProvider("§6Shop"));
+nms.openMenu(new CustomMenuProvider("Shop"));
 ```
 
 ---

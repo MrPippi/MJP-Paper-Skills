@@ -10,35 +10,31 @@
 
 ## Channel Pipeline 結構
 
-Paper 26.x 玩家連線的 Netty pipeline（從網路 wire 到 ServerPlayer）：
+伺服器端玩家連線的 pipeline 由頭（網路端）到尾（`packet_handler`）的順序如下。讀取由上往下走，寫出由下往上走；各 handler 只處理自己的方向：
 
 ```
 Network Wire (TCP)
        │
-       ▼
-┌──────────────────┐
-│  frame_decoder   │  Varint 長度前綴拆幀（LengthFieldBasedFrameDecoder）
-├──────────────────┤
-│  prepender       │  (Outbound) 寫入 Varint 長度前綴
-├──────────────────┤
-│  decompress      │  Zlib 解壓縮（threshold 以上才啟用）
-├──────────────────┤
-│  compress        │  (Outbound) Zlib 壓縮
-├──────────────────┤
-│  decrypt         │  AES-CFB8 解密（登入後啟用）
-├──────────────────┤
-│  encrypt         │  (Outbound) AES-CFB8 加密
-├──────────────────┤
-│    decoder       │  封包 ID + FriendlyByteBuf → Packet<?> 物件
-├──────────────────┤
-│    encoder       │  (Outbound) Packet<?> 物件 → 位元組
-├──────────────────┤
-│  packet_handler  │  ServerGamePacketListenerImpl（vanilla 處理點）
-└──────────────────┘
+  timeout          讀取逾時 30 秒（ReadTimeoutHandler）
+  decrypt          [讀] 解密（正版驗證登入後才加入）
+  splitter         [讀] 以 VarInt 長度拆幀
+  (FlowControlHandler，無固定名稱)
+  decompress       [讀] 解壓縮（啟用壓縮後才加入）
+  decoder          [讀] 位元組 → Packet<?>
+  bundler          [讀] 合併 bundle（該協定有 bundle 時才加入）
+  encrypt          [寫] 加密（正版驗證登入後才加入）
+  prepender        [寫] 寫入 VarInt 長度
+  compress         [寫] 壓縮（啟用壓縮後才加入）
+  encoder          [寫] Packet<?> → 位元組
+  unbundler        [寫] 把 ClientboundBundlePacket 拆成個別封包
+  hackfix          [寫] 原樣轉送
+  packet_handler   Connection 本身：交給目前的 PacketListener
        │
        ▼
   ServerPlayer（Bukkit 事件從這裡觸發）
 ```
+
+名稱定義在 `net.minecraft.network.HandlerNames`。切換協定階段的空檔，`decoder`／`encoder` 會暫時換成 `inbound_config`／`outbound_config`。
 
 ### 注入位置建議
 
@@ -48,7 +44,8 @@ channel.pipeline().addBefore("packet_handler", "my_handler", myHandler);
 ```
 
 > ⚠️ 注意：`decoder` 之前注入的 handler 看到的是原始 byte，不是 Packet 物件。
-> 若要讀取/修改 Packet 物件，務必加在 `decoder` 之後、`packet_handler` 之前。
+> 若要讀取/修改 Packet 物件，務必加在 `packet_handler` 之前。
+> 送出的封包在這個位置還沒經過 `unbundler`：實體生成等封包會以一個 `ClientboundBundlePacket` 出現，要自己檢查 `subPackets()`（見 `nms-packet-interceptor`）。
 
 ---
 
@@ -94,9 +91,9 @@ Netty Boss Group    Netty Worker Group      Bukkit Main Thread
 | 成員 | 類型 | 說明 |
 |------|------|------|
 | `channel` | `Channel` | 底層 Netty channel |
-| `packetListener` | `PacketListener` | 當前協議階段的監聽器 |
+| `getPacketListener()` | `PacketListener` | 當前協議階段的監聽器（欄位為 private） |
 | `address` | `SocketAddress` | 遠端 IP 位址 |
-| `disconnected` | `boolean` | 連線是否已斷開 |
+| `isConnected()` | `boolean` | 連線是否仍開啟 |
 
 ### 取得 Connection
 
@@ -176,7 +173,7 @@ public class MyHandler extends ChannelDuplexHandler {
 
 ## EventLoop 執行緒操作
 
-移除 handler 必須在 EventLoop 上執行，避免 pipeline 競爭：
+Netty 的 pipeline 可從任何執行緒增減 handler。需要和封包處理保持先後順序時（例如先處理完目前的封包再移除），才排到 EventLoop；連線可能同時關閉，所以先檢查 handler 是否還在：
 
 ```java
 import io.netty.channel.Channel;
@@ -261,10 +258,7 @@ conn.send(packet, PacketSendListener.thenRun(() -> {
     // 封包送達後的回調（在 IO thread）
 }));
 
-// 踢出玩家
-conn.disconnect(Component.literal("你被踢出了"));
-
-// 延遲踢出（在主執行緒）
+// 踢出玩家：用 Paper API（在主執行緒）；conn.disconnect(Component) 在 Paper 已標記棄用
 Bukkit.getScheduler().runTask(plugin, () ->
     player.kick(net.kyori.adventure.text.Component.text("踢出原因")));
 ```
@@ -282,7 +276,7 @@ Bukkit.getScheduler().runTask(plugin, () ->
 | `PLAY` | `ServerGamePacketListenerImpl` | Game 封包 |
 | `CONFIGURATION` | `ServerConfigurationPacketListenerImpl` | Config（1.20.2+）|
 
-> Plugin 通常只接觸 PLAY 階段（`PlayerJoinEvent` 之後）。
+> Plugin 通常只接觸 PLAY 階段。在 `PlayerJoinEvent` 注入的 handler 看不到更早的封包（登入、設定階段，以及加入時最先送出的封包），與事件優先順序無關。
 
 ---
 

@@ -4,7 +4,7 @@ title: NMS Reflection Bridge
 titleZh: NMS 反射橋接器
 description: Access NMS internals via cached MethodHandle without Paperweight compile dependency, enabling cross-version compatibility in a single JAR.
 descriptionZh: 透過 MethodHandle 快取存取 NMS，不需 Paperweight 編譯依賴，同一 JAR 可在多個 MC 版本執行。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: nms-bridge
 categoryLabel: NMS 橋接
@@ -15,11 +15,9 @@ triggerKeywords:
   - "反射橋接"
   - "NMS reflection"
   - "跨版本 NMS"
-  - "Spigot 相容"
-  - "spigot compatibility"
   - "避開 Paperweight"
   - "no paperweight"
-updatedAt: "2026-04-19"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-reflection-bridge/SKILL.md
 featured: false
 ---
@@ -39,7 +37,7 @@ featured: false
 - Paper 1.20.5+（原生使用 Mojang mappings，無需 remap）
 - 不需 Paperweight 編譯依賴
 - 僅需 `paper-api` 或 `spigot-api`
-- **Spigot**：尚未在 Spigot 驗證——Spigot 相容要走反射這條路，但本專案未在 Spigot 26.3 實際執行測試；Spigot 26.x 同樣不混淆，類別一律以 Mojang 名稱查找
+- **Spigot**：尚未驗證——本專案未在 Spigot 26.x 測試（上游表示它同樣使用 Mojang 名稱，範本正是以此查找）。Spigot 1.21.11 及更舊版本執行期使用混淆名稱，本範本無法使用
 
 ---
 

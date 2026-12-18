@@ -204,6 +204,11 @@ final class EmptyConnection extends Connection {
     public boolean isConnected() {
         return true;
     }
+
+    /** Releases the EmbeddedChannel; call it when the bot is removed. */
+    void close() {
+        this.channel.close();
+    }
 }
 ```
 
@@ -347,6 +352,7 @@ public final class FakePlayer {
 
     public void remove() {
         handle.discard();
+        connection.close();
         handle.getAdvancements().clearTriggers(); // @1.21.11:         handle.getAdvancements().stopListening();
         hideFromAll();
     }

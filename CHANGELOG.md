@@ -5,6 +5,44 @@
 
 ## [Unreleased]
 
+### Changed — 升級依賴與全部技能的中低程度修正（registry 7.11.0）
+
+依賴（兩版皆重新編譯）：
+
+- Paper 26.3 dev bundle／paper-api `build.273` → `build.277`、PacketEvents 2.13.0 → 2.15.1、PlaceholderAPI 2.11.6 → 2.12.3、sqlite-jdbc 3.49.1.0 → 3.55.0.0、JUnit → 6.1.3
+- ProtocolLib 5.3.0 → 5.4.0：座標改為 Maven Central 的 `net.dmulloy2:ProtocolLib`，不再需要 `repo.dmulloy2.net`；Java 套件名稱不變
+
+API 或預設行為有變的技能：
+
+- `paper-proxy-messaging` 2.0.0：任何客戶端都能偽造插件訊息，因此 `Forward` 的資料一律以 HMAC 簽章（`forward-secret`，未設定時停用轉發）。傳輸格式改變，所有後端要一起更新；代理的回應無法驗證，只能用於顯示
+- `paper-economy-ledger`：Vault 提供端預設優先權由 `Highest` 改為 `Normal`（`vault-priority` 可調）；餘額可從任何執行緒讀取，非主執行緒的寫入回傳 `FAILURE` 而不是丟例外；寫入資料庫失敗時留在佇列依序重試，不再丟棄
+- `paper-sqlite-repository`：每次寫回合併為一個交易（`HomeRepository.applyChanges`），整批失敗才逐筆寫入；完整範本移到 `template.md`
+- `paper-dialog-ui`：按鈕回呼本來就在主執行緒執行（兩版原始碼），移除多餘的 `runTask`；`afterAction = NONE` 的頁面回呼 2 分鐘後失效，避免累積
+- `paper-disposable-world`：還原期間暫停記錄，避免把改到一半的方塊當成下一場的基準；新增記錄生長、融化、落葉、骨粉、TNT 與右鍵互動；遊戲規則改用 `GameRules` 常數；複製失敗會清掉暫存資料夾
+- `paper-folia-scheduler`：`BlockRegen` 在 Paper 停用時把等待中的礦物放回去
+- `paper-packetevents-filter`：lore 也套用到游標上與放回背包的物品
+- `paper-embedded-http`：IPv6 以 /64 計算限流、HTML 回應加上 CSP、隱身玩家不列入清單；完整範本移到 `template.md`
+- `paper-discord-bridge`：依速率限制標頭主動等待，User-Agent 使用插件的網址與版本
+- `paper-softdepend-hook`：不在快照內的玩家不再顯示 `0.00`
+- `nms-packet-sender` 移除沒有作用的 `sendAsync`；`nms-particle-effect` 的 `override` 現在真的生效；`nms-player-profile` 新增 `SkullBuilder.withName`；`nms-chunk-access` 新增分批的 `commit(flags, maxBlocks)`；`nms-custom-menu` 擋下拖曳放入；`nms-version-adapter` 支援 1.21.11
+- `nms-reflection-bridge`：更正適用範圍，只支援執行時使用 Mojang 名稱的伺服器，不支援混淆的 Spigot（1.21.11 以前）
+
+其他修正：
+
+- `paper-combat-tag`：`/minecraft:msg` 被白名單誤擋（實機確認指令名稱保留命名空間）；`/tell`、`/w` 是獨立指令，需各自列入白名單
+- `paper-safe-teleport`：`SafeSpotPool.close()` 只釋放自己的區塊 ticket；`paper-resource-pack`：設定錯誤時記錄並停用，不再讓 `onEnable` 失敗；`paper-service-api`：存款溢位回傳 `INVALID_AMOUNT`；`paper-data-components`：範例的莓果會被當成方塊放下，改用蘋果
+- 各 NMS 技能補上「Paper API 已能做到」的替代方案說明
+
+文件：
+
+- `docs/paper-nms/`：更正 Netty pipeline 的 handler 與順序、`ClientboundTeleportEntityPacket` 的建立方式、實體事件 ID、玩家背包的格子編號、`SpawnReason` 對照、屬性範圍
+- `_shared/` 與 `PLATFORM.md`：Dialog 回呼的執行緒、`IllegalPluginAccessException` 的繼承關係、Folia 適用範圍、`paper-plugin.yml` 不會提早載入順序；移除 2 個失效連結
+- registry 觸發關鍵字：移除技能之間的重複，補上漏列的關鍵字
+
+驗證：
+
+- 實機情境新增 14 項檢查：遊戲規則、方塊變更記錄與還原、複製失敗的清理、礦物放回、區塊 ticket、原版指令名稱、`paper-plugin.yml` 權限、帳本重試
+
 ### Fixed — 13 個技能的行為錯誤（registry 7.10.0）
 
 以下錯誤多半能編譯或只出現在未編譯的片段，因此 CI 沒有發現。主要錯誤在修正前先以實機檢查重現，標「※」的只依原始碼確認；修正後的行為在 Paper 26.3 與 1.21.11 實機通過（短夜範例與聊天禁言只做編譯驗證）。

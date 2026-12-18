@@ -206,8 +206,8 @@ import java.util.Set;
  * Command whitelist during combat.
  *
  * <p>Flow: the Listener first extracts the command word the player typed with {@link #rawToken} and hands it to {@code CommandMap} to resolve to the canonical command name
- * (the alias {@code /t} and the namespace form {@code /minecraft:tell} both end up as {@code tell}), then compares with {@link #allowed}.
- * When it cannot be resolved (unknown command), fall back to {@link #stripNamespace}. The whitelist is normalized with {@link #normalize} when the config is loaded.
+ * (a plugin alias such as {@code /t} ends up as the command's own name; vanilla aliases such as {@code /w} are separate commands), removes the namespace with {@link #stripNamespace}
+ * ({@code /minecraft:tell} is a command named {@code minecraft:tell}), then compares with {@link #allowed}. An unknown command is compared as typed, also without its namespace. The whitelist is normalized with {@link #normalize} when the config is loaded.
  */
 public final class CommandPolicy {
 
@@ -777,9 +777,8 @@ public final class CommandListener implements Listener {
         }
         String raw = CommandPolicy.rawToken(event.getMessage());
         Command command = plugin.getServer().getCommandMap().getCommand(raw);
-        String name = command != null
-            ? command.getName().toLowerCase(Locale.ROOT)
-            : CommandPolicy.stripNamespace(raw);
+        // The name of a namespaced vanilla command keeps its namespace ("minecraft:msg"), so strip it in both cases
+        String name = CommandPolicy.stripNamespace(command != null ? command.getName().toLowerCase(Locale.ROOT) : raw);
         if (!CommandPolicy.allowed(name, config.commandWhitelist())) {
             event.setCancelled(true);
             player.sendMessage(CombatMessages.commandBlocked());
@@ -1148,9 +1147,10 @@ public final class CombatTagPlugin extends JavaPlugin {
 duration-seconds: 20
 logout-mode: KILL            # KILL | DROP_ITEMS
 attribution-window-ticks: 2  # lookup window for crystal / respawn anchor / bed
-command-whitelist:           # use canonical command names; aliases and the minecraft: namespace are normalized automatically
+command-whitelist:           # canonical names; the minecraft: namespace and plugin aliases are normalized, vanilla aliases (tell, w) are separate commands
   - msg
   - tell
+  - w
   - r
 blocked-teleport-causes:     # empty = COMMAND, PLUGIN
   - COMMAND

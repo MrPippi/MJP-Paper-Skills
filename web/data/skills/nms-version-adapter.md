@@ -4,7 +4,7 @@ title: NMS Version Adapter
 titleZh: NMS 多版本適配器
 description: Abstract adapter interface with version-specific implementations and runtime dispatch for multi-version NMS compatibility across Paper 26.x versions.
 descriptionZh: 抽象 Adapter 介面搭配版本特定實作與 runtime dispatch，讓同一 plugin 支援多個 Paper 26.x 版本。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: nms-bridge
 categoryLabel: NMS 橋接
@@ -16,7 +16,7 @@ triggerKeywords:
   - "multi-version"
   - "多版本相容"
   - "adapter pattern NMS"
-updatedAt: "2026-04-19"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-version-adapter/SKILL.md
 featured: false
 ---
@@ -66,11 +66,15 @@ AdapterRegistry.get().sendActionBar(player, Component.text("歡迎！"));
 
 ```java
 public enum NmsVersion {
-    V26_1, V26_2, V26_3, UNSUPPORTED;
+    V1_21_11, V26_1, V26_2, V26_3, UNSUPPORTED;
 
     public static NmsVersion detect() {
-        String[] parts = Bukkit.getMinecraftVersion().split("\\."); // "26.2"、"26.1.2"
-        return switch (parts[0] + "." + parts[1]) {
+        String[] parts = Bukkit.getMinecraftVersion().split("\\.");
+        // 26.x 取前兩段（"26.2"、"26.1.2" -> "26.1"）；1.x 取三段（"1.21.11"）
+        int segments = parts[0].equals("1") ? 3 : 2;
+        String key = String.join(".", Arrays.copyOf(parts, Math.min(segments, parts.length)));
+        return switch (key) {
+            case "1.21.11" -> V1_21_11;
             case "26.1" -> V26_1;
             case "26.2" -> V26_2;
             case "26.3" -> V26_3;

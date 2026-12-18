@@ -20,13 +20,13 @@ net.minecraft.world.entity.Entity
         │   ├── net.minecraft.world.entity.animal.*       ← Animals
         │   │   ├── Chicken, Cow, Pig, Sheep, Wolf...
         │   │   ├── Horse (AbstractHorse subclass)
-        │   │   └── TamableAnimal (Wolf, Cat, Parrot)
+        │   │   └── Wolf, Cat, Parrot extend net.minecraft.world.entity.TamableAnimal
         │   ├── net.minecraft.world.entity.monster.*      ← Monsters
         │   │   ├── Zombie (extends Monster)
         │   │   ├── Skeleton (extends AbstractSkeleton)
         │   │   ├── Creeper
         │   │   ├── Spider
-        │   │   ├── Enderman
+        │   │   ├── Enderman (the class is named EnderMan on 1.21.11)
         │   │   └── cubemob.Slime / MagmaCube / SulfurCube (since 26.2 they extend AbstractCubeMob → AgeableMob; on 1.21.11 monster.Slime extends Mob directly and MagmaCube extends Slime)
         │   └── net.minecraft.world.entity.npc.*          ← NPCs
         │       └── Villager, Wandering Trader
@@ -109,7 +109,7 @@ org.bukkit.entity.Entity bukkit = nmsEntity.getBukkitEntity();
 | Class | Behavior |
 |------|------|
 | `NearestAttackableTargetGoal<T>(mob, targetClass, mustSee)` | Attack the nearest target of the given type |
-| `NearestAttackableTargetGoal<T>(mob, targetClass, intervalTicks, mustSee, mustReach, predicate)` | With condition filtering |
+| `NearestAttackableTargetGoal<T>(mob, targetClass, randomInterval, mustSee, mustReach, selector)` | With a filter (`TargetingConditions.Selector`, may be `null`) |
 | `HurtByTargetGoal(mob, ignoredClasses...)` | Retaliate when attacked |
 | `DefendVillageTargetGoal(mob)` | Protect villagers |
 | `OwnerHurtByTargetGoal(tameable)` | Assist when the owner is attacked |
@@ -118,7 +118,7 @@ org.bukkit.entity.Entity bukkit = nmsEntity.getBukkitEntity();
 ### Removing Goals
 
 ```java
-// Remove all MOVE-type goals
+// Remove the melee goal
 mob.goalSelector.removeAllGoals(g -> g instanceof MeleeAttackGoal);
 
 // Clear everything and rebuild
@@ -195,7 +195,7 @@ import net.minecraft.world.entity.ai.control.LookControl;
 
 LookControl look = mob.getLookControl();
 
-look.setLookAt(targetEntity, yRotSpeed, xRotSpeed); // Speed unit: degrees/tick
+look.setLookAt(targetEntity, yMaxRotSpeed, xMaxRotAngle); // max. horizontal degrees per tick, max. vertical angle
 look.setLookAt(x, y, z);
 ```
 
@@ -205,9 +205,9 @@ look.setLookAt(x, y, z);
 
 All constants are in `net.minecraft.world.entity.ai.attributes.Attributes`:
 
-| Constant | Description | Default value range |
+| Constant | Description | Allowed range |
 |--------|------|-----------|
-| `MAX_HEALTH` | Max health | 0 – 1024 |
+| `MAX_HEALTH` | Max health | 1 – 1024 |
 | `ATTACK_DAMAGE` | Attack damage | 0 – 2048 |
 | `ATTACK_SPEED` | Attack speed | 0 – 1024 |
 | `ATTACK_KNOCKBACK` | Attack knockback | 0 – 5 |
@@ -225,6 +225,8 @@ All constants are in `net.minecraft.world.entity.ai.attributes.Attributes`:
 | `BOUNCINESS` | How much the entity bounces on landing (added in 26.2) | 0 – 1, default 0 |
 | `NAME_TAG_DISTANCE` | Name tag visibility distance (added in 26.2) | 0 – 512, default 64 |
 | `BELOW_NAME_DISTANCE` | Below-name score visibility distance (added in 26.2) | 0 – 512, default 10 |
+
+> The upper limits of `MAX_HEALTH`, `ATTACK_DAMAGE`, `MOVEMENT_SPEED` and `MAX_ABSORPTION` can be changed under `settings.attribute` in `spigot.yml`; the table shows the defaults.
 
 ### Setting Attributes
 
@@ -277,7 +279,7 @@ public CustomZombie(Level level) {
 | `CHUNK_GENERATION` | `CHUNK_GEN` | Chunk generation |
 | `SPAWNER` | `SPAWNER` | Mob spawner |
 | `COMMAND` | `COMMAND` | `/summon` command |
-| `SPAWN_EGG` | `SPAWN_EGG` | Spawn egg |
+| `SPAWN_ITEM_USE` | `SPAWN_EGG` | Spawn egg |
 | `REINFORCEMENT` | `REINFORCEMENTS` | Reinforcements (Zombie) |
 | `TRIGGERED` | `BUILD_SNOWMAN` / `BUILD_IRONGOLEM` | Special construction |
 
@@ -297,11 +299,11 @@ mob.snapTo(x, y, z, yaw, pitch); // 26.x: Entity.moveTo() was renamed to snapTo(
 level.addFreshEntity(mob, CreatureSpawnEvent.SpawnReason.CUSTOM);
 
 // Mark as persistent (does not disappear when the chunk unloads)
-mob.setPersistenceRequired(true);
+mob.setPersistenceRequired();
 
 // Remove
 mob.discard(); // Remove immediately (does not fire the Death event)
-mob.kill();    // Fires the Death event
+mob.kill(level); // Fires the Death event
 ```
 
 ---

@@ -98,14 +98,14 @@ PacketSender.sendLater(plugin, player, packet, 20L);
 
 ---
 
-## Example 4: Async Batch Send to a Whole World
+## Example 4: Batch Send to a Whole World
 
 **Input:**
 ```
 package_name: com.example.network
 class_name: PacketSender
 include_batch: true
-include_async: true
+include_async: false
 ```
 
 **Output — combined methods:**
@@ -113,20 +113,14 @@ include_async: true
 public static void broadcastWorld(World world, Packet<?> packet) {
     sendAll(world.getPlayers(), packet);
 }
-
-public static void sendAsync(Plugin plugin, Player player, Packet<?> packet) {
-    Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> send(player, packet));
-}
 ```
 
-**Usage: build the packet on the main thread, then batch-send async (suited to many players):**
+**Usage: build the packet on the main thread, then send it to everyone (`connection.send` queues the write on each player's Netty channel, so no async task is needed):**
 ```java
 // Main thread: build the packet (depends on entity state)
 ClientboundSetEntityMotionPacket motion =
     new ClientboundSetEntityMotionPacket(entity.getId(), entity.getDeltaMovement());
 
-// Switch to async: batch-send to every player in the world
-for (Player p : world.getPlayers()) {
-    PacketSender.sendAsync(plugin, p, motion);
-}
+// Send the same packet object to every player in the world
+PacketSender.broadcastWorld(world, motion);
 ```

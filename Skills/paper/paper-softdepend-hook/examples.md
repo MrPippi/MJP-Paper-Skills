@@ -266,14 +266,14 @@ class SoftDependBoundaryTest {
 
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable'
     compileOnly('com.github.MilkBowl:VaultAPI:1.7.1') { exclude group: 'org.bukkit' }
-    compileOnly 'me.clip:placeholderapi:2.11.6'
-    compileOnly 'com.github.retrooper:packetevents-spigot:2.13.0'
+    compileOnly 'me.clip:placeholderapi:2.12.3'
+    compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
 
     // paper-api is also needed in tests, otherwise JavaPlugin and Listener cannot be loaded; do not add the soft dependencies
-    testImplementation 'io.papermc.paper:paper-api:26.3.build.273-stable'
-    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'io.papermc.paper:paper-api:26.3.build.277-stable'
+    testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -339,6 +339,6 @@ public final class LedgerPlugin extends JavaPlugin {
 
 Reminders:
 
-- Provider methods are called by Vault consumers on the **main thread**; the `LedgerPort` implementation needs a main-thread check, or must be thread-safe.
+- Most Vault consumers call the provider on the **main thread**, but some (PlaceholderAPI's Vault expansion on async chat, web or async shop plugins) do not. The `LedgerPort` implementation must be thread-safe, or you must follow `paper-economy-ledger`: serve reads from a snapshot and answer off-thread writes with a `FAILURE` response.
 - It is normal for `Economy.format()` to return a string containing § color codes (EssentialsX and CMI both do); consumers always convert it to a Component with `LegacyComponentSerializer.legacySection()`.
-- PlaceholderAPI's `onRequest` reads `SnapshotPublisher.current()`; the main thread's `runTaskTimer` rebuilds the whole snapshot every 5 seconds (100 ticks), so values lag by at most 5 seconds. This is the trade-off of paying latency for thread safety.
+- PlaceholderAPI's `onRequest` reads `SnapshotPublisher.current()`; the main thread's `runTaskTimer` rebuilds the whole snapshot every 5 seconds (100 ticks), so values lag by at most 5 seconds. This is the trade-off of paying latency for thread safety. The snapshot holds online players only: `%market_balance%` for an offline player (or one who joined since the last publish) returns `null`, which PlaceholderAPI shows as the raw placeholder.

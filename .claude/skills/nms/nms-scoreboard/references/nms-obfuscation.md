@@ -12,7 +12,7 @@ this project always uses official Mojang names (via Paperweight userdev) and doe
 | Mappings | Example class name | Example method name | Purpose |
 |------|----------|-----------|------|
 | **Mojang (official)** | `net.minecraft.server.level.ServerPlayer` | `connection.send(packet)` | Readable during development |
-| **Spigot (historical)** | `net.minecraft.server.v1_21_R1.EntityPlayer` | `b.a(packet)` | Obsolete; plugins using Spigot names cannot run on 26.x |
+| **Spigot (historical)** | `net.minecraft.server.level.EntityPlayer` | `b.a(packet)` | Obsolete; plugins using Spigot names cannot run on 26.x |
 | **Intermediary (Fabric)** | `class_3222` | `method_14369` | Fabric only |
 
 Paper 1.20.5+ server runtime already uses Mojang names; since 26.1 vanilla itself is no longer obfuscated. Plugins produced by Paperweight **need no remap** and work directly once deployed.
@@ -34,7 +34,7 @@ plugins {
 }
 
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 
 java {
@@ -79,7 +79,7 @@ net.minecraft.world.item.ItemStack nmsItem =
 ```
 
 > Paper 1.20.5+ removed CraftBukkit's version-number relocation, so the package is always `org.bukkit.craftbukkit` (no `v1_21_R1` suffix); `v1_xx_Rx` only exists on Spigot and Paper 1.20.4 and earlier.
-> If the plugin must also support Spigot or Paper 1.20.4 and earlier, use the `nms-reflection-bridge` skill to obtain the package name dynamically.
+> `nms-reflection-bridge` obtains this package name dynamically, but it looks up Mojang class and member names, so it needs a server that uses them at runtime (Paper 1.20.5+). On obfuscated servers (Spigot up to 1.21.11, Paper 1.20.4 and earlier) those names do not exist.
 
 ---
 
@@ -108,14 +108,14 @@ Historically (1.20.4 and earlier), Paper plugins needed the `ReflectionRemapper`
 
 When upgrading the NMS version, check in this order:
 
-1. **Paperweight changelog** — https://github.com/PaperMC/Paper/blob/master/build-data/paper.yml
-2. **NMS diff** — compare the sources of different versions under `~/.gradle/caches/paperweight/` in your IDE
+1. **Paperweight releases** — https://github.com/PaperMC/paperweight/releases
+2. **NMS diff** — compare the sources inside `~/.gradle/caches/paperweight-userdev/v2/work/applyDevBundlePatches_<hash>/output.jar` (one folder per dev bundle; `version.json` in the jar names the Minecraft version)
 3. **Mojang obfuscation maps** — only needed for 1.21.11 and earlier; since 26.1 vanilla is unobfuscated and mappings are no longer provided
-4. **Paper MiscChangeLog** — https://papermc.io/downloads/paper
+4. **Paper build changes** — https://papermc.io/downloads/paper
 
 ---
 
 ## Related Skills
 
-- `nms-reflection-bridge` — reflection strategy when Spigot / older versions (`v1_xx_Rx` packages) must be supported
+- `nms-reflection-bridge` — reflection without a Paperweight dependency, for servers with Mojang names at runtime
 - `nms-version-adapter` — multi-version adapter implementation

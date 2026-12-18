@@ -4,7 +4,7 @@ title: Paper Service API
 titleZh: 跨插件 Service API
 description: Publish and consume cross-plugin APIs through Bukkit ServicesManager with add-only interfaces and consumer hooks that survive jar version skew.
 descriptionZh: 透過 Bukkit ServicesManager 發布與取用跨插件 API：只加不改的 api 介面、提供端註冊、使用端 Hook 每次 load 並容忍版本落差。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-integration
 categoryLabel: Paper 整合
@@ -17,7 +17,7 @@ triggerKeywords:
   - "service provider"
   - "NoSuchMethodError"
   - "api package"
-updatedAt: "2026-10-09"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-service-api/SKILL.md
 featured: false
 ---

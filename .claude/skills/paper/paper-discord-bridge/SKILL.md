@@ -22,7 +22,7 @@ Two usage tiers; pick the smallest one that does the job:
 
 Core design:
 
-- **Outbound** (`PostQueue`): callers only `enqueue` and never wait on HTTP. A daemon thread posts in order; on **429** it sleeps `Retry-After` (capped) and retries **once**, any other failure logs one throttled WARNING with the **status code only**. Every payload carries `allowed_mentions.parse = []` (nothing in it can ping anyone) and `flags = 4` (SUPPRESS_EMBEDS); player text is markdown-escaped, including `<`, so `<@id>`, `<#id>`, `<t:…>` cannot render as mentions or timestamps.
+- **Outbound** (`PostQueue`): callers only `enqueue` and never wait on HTTP. A daemon thread posts in order; when a response reports an empty bucket (`X-RateLimit-Remaining: 0`) it waits `X-RateLimit-Reset-After` (capped) before the next post, on **429** it sleeps `Retry-After` (capped) and retries **once**, any other failure logs one throttled WARNING with the **status code only**. Every payload carries `allowed_mentions.parse = []` (nothing in it can ping anyone) and `flags = 4` (SUPPRESS_EMBEDS); player text is markdown-escaped, including `<`, so `<@id>`, `<#id>`, `<t:…>` cannot render as mentions or timestamps.
 - **Inbound** (`GatewaySession` + `GatewayClient`): the Discord Gateway protocol (HELLO → heartbeat with jitter → IDENTIFY/RESUME → READY/RESUMED, opcodes 1/7/9/11, `resume_gateway_url`, zombie detection, close codes that must not reconnect, exponential backoff with jitter) is a **pure state machine** that turns events into actions and is unit-tested without a socket. `GatewayClient` only performs those actions, all on **one** scheduled executor thread. Messages are cleaned (`InboundText`) and hop to the main thread with `runTask`.
 - **Pluggable edges**: `AccountLinks` decides who may speak in game (default by config: everyone, or nobody), `ChatSink` delivers the line (default: broadcast via Adventure with MiniMessage `unparsed` placeholders, so Discord text can never inject tags).
 - **Secrets never logged**: the bot token and webhook URLs are not written to the console, exceptions or status; `BridgeConfig#toString` masks them as `***`; HTTP failures log the status code or exception class name only (exception messages may contain the URL).
@@ -65,8 +65,8 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). **No
 
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
-    testImplementation 'io.papermc.paper:paper-api:26.3.build.273-stable' // Gson for the core tests
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
+    testImplementation 'io.papermc.paper:paper-api:26.3.build.277-stable' // Gson for the core tests
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -90,7 +90,7 @@ The full source lives in [`template.md`](template.md) (about 1,950 lines, compil
 | `Payloads.java` | `.core` | Outbound JSON (webhook and bot reply) with `allowed_mentions.parse = []`, `flags = 4`, markdown escaping |
 | `InboundText.java` | `.core` | Filters a MESSAGE_CREATE (channel, bots, webhooks) and cleans text (control / bidi chars, length) |
 | `GatewaySession.java` | `.core` | Gateway protocol as a pure state machine: events in, actions out |
-| `PostQueue.java` | `.discord` | Ordered poster on one daemon thread; one 429 retry after `Retry-After`; status-only logging |
+| `PostQueue.java` | `.discord` | Ordered poster on one daemon thread; waits out an empty rate-limit bucket; one 429 retry after `Retry-After`; status-only logging |
 | `GatewayClient.java` | `.discord` | Runs `GatewaySession` over a JDK `WebSocket` on one scheduled thread |
 | `BridgeConfig.java` | root | Immutable config, validation, secrets masked in `toString` |
 | `AccountLinks.java` | root | Extension point: who may speak from Discord |
@@ -139,7 +139,7 @@ src/main/resources/{config.yml,plugin.yml}
 | Code | Thread | Rule |
 |------|--------|------|
 | `onChat(AsyncChatEvent)` | Async chat thread | Reads the event only, then `PostQueue#enqueue` (thread-safe, non-blocking) |
-| `PostQueue` worker | Its own daemon thread | The only place that blocks on HTTP or sleeps for `Retry-After`; never the main thread or Bukkit's async pool |
+| `PostQueue` worker | Its own daemon thread | The only place that blocks on HTTP or sleeps for `Retry-After` / `X-RateLimit-Reset-After`; never the main thread or Bukkit's async pool |
 | `GatewaySession`, all `GatewayClient` state | One `DiscordBridge-Gateway` thread | WebSocket callbacks only `post` to it; never touch Bukkit here |
 | `InboundText.parse` | Gateway thread | Pure; produces an immutable `Message` that is safe to hand over |
 | `InboundRelay`, `AccountLinks`, `ChatSink` | **Main thread** (via `runTask`) | Bukkit API and other plugins' main-thread APIs are allowed here |
@@ -169,6 +169,7 @@ src/main/resources/{config.yml,plugin.yml}
 | WARNING `not in any Discord server` | Bot never invited | OAuth2 URL Generator with the `bot` scope |
 | `post failed (HTTP 403)` on replies | Bot lacks Send Messages / View Channel in the channel | Fix channel permission overrides |
 | `post failed (HTTP 404)` on chat | Webhook deleted | Create a new webhook, update `webhook-url` |
+| User-Agent shows `https://example.com` | The plugin descriptor has no `website` | Set `website:` in `plugin.yml` / `paper-plugin.yml`; `PostQueue.userAgent` builds `DiscordBot (website, version)` from it |
 | `queue is full` | Discord unreachable for a long time | Nothing is lost in game; the relay drops new lines and recovers by itself |
 | Players can ping `@everyone` / roles | Custom payload built without `allowed_mentions` | Always build bodies through `Payloads` |
 | Messages appear twice in game | Two bridges on one channel (e.g. DiscordSRV too) | Run one bridge; see Alternatives |

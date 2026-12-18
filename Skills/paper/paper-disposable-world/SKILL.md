@@ -27,7 +27,7 @@ The three most dangerous silent failures are all guarded against in the template
 ## Paper Version Requirements
 
 - Paper 1.21.11 / 26.3; pure Paper API, no Paperweight needed
-- **GameRule**: the old constants in `org.bukkit.GameRule` (`DO_DAYLIGHT_CYCLE`, `DO_MOB_SPAWNING`, etc.) are `@Deprecated` in both versions, and vanilla rules were changed to snake_case registry keys (`advance_time`, `spawn_mobs`...). This template always uses `Registry.GAME_RULE.get(NamespacedKey.minecraft(key))`, which is identical in both versions and does not depend on the old constants; a key that cannot be found only logs a warning and does not make world creation fail
+- **GameRule**: the old constants in `org.bukkit.GameRule` (`DO_DAYLIGHT_CYCLE`, `DO_MOB_SPAWNING`, etc.) are `@Deprecated` in both versions, and vanilla rules were changed to snake_case registry keys (`advance_time`, `spawn_mobs`...). This template uses the typed constants of `org.bukkit.GameRules` (`ADVANCE_TIME`, `SPAWN_MOBS`, `KEEP_INVENTORY`...), which exist with the same names in both versions, so no cast or string key is needed and a rename becomes a compile error; `World#setGameRule` returns false if a rule was not applied, and the template logs that
 - No deprecated API: `ChunkGenerator#shouldGenerateBedrock()` (no effect since 1.19.2), `WorldCreator#keepSpawnLoaded(TriState)` (no effect since 1.21.9, marked for removal) and the `Block#getBlockKey` family (only encodes y -512..511) are not used; `ChangeRecorder` packs its own block keys
 - **World storage (verified on a running Paper 26.3 server)**: 26.x stores every world created with `WorldCreator` as a dimension of the main world, `<main world>/dimensions/minecraft/<name>/`, with no `level.dat` of its own and the world UUID in `data/paper/metadata.dat`; 1.21.11 uses `<world container>/<name>/` with `level.dat` and `uid.dat`. `WorldFolders.dataRoot` picks the right parent, so the template runs unchanged on both. Templates are not portable between the two layouts
 - **Spigot**: Paper only — uses `Entity#teleportAsync` and Paper's world storage layout
@@ -69,7 +69,7 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). Only
 
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
 }
 ```
 
@@ -81,11 +81,11 @@ The full source lives in [`template.md`](template.md) (about 1,150 lines, compil
 |------|---------|------|
 | `VoidChunkGenerator.java` | root | Void chunk generator (nothing generated) |
 | `ArenaNames.java` | root | Serial arena world names (`arena_1` …) |
-| `ArenaRules.java` | root | Difficulty and game rules (by registry key) applied right after creation |
+| `ArenaRules.java` | root | Difficulty and game rules (typed `GameRules` constants) applied right after creation |
 | `WorldFolders.java` | root | Template copy, world folder deletion, world detection |
 | `DisposableWorlds.java` | root | Create and destroy disposable worlds |
 | `ArenaPool.java` | root | Pool of pre-generated idle worlds |
-| `ChangeRecorder.java` | root | Records each changed block's original `BlockData` |
+| `ChangeRecorder.java` | root | Records each changed block's original `BlockData` (paused for a world while its reset runs) |
 | `DebrisSweeper.java` | root | Removes leftover entities (items, arrows, TNT minecarts) |
 | `ArenaResetService.java` | root | In-place reset within a per-tick budget, then sweep |
 | `ArenaPlugin.java` | root | Wiring and limits (pool size, per-tick budget) |
@@ -155,8 +155,9 @@ The bottleneck of in-place reset is the Bukkit wrapper and lighting update that 
 | `unloadWorld` returns false | The world still has players, or it is the default world | `teleportAsync` them away first and confirm `getPlayers().isEmpty()`; never unload `getWorlds().get(0)` |
 | Deleting a folder throws `AccessDeniedException` on Windows | Region files were just unloaded and the file lock is not yet released | Retry the delete after a few seconds' delay; `purgeStaleAsync` at startup cleans up the rest |
 | `All N arena names are in use` | Worlds were not destroyed (leak) | Check that every end path calls `destroy`; raise `max` |
-| Game rules not taking effect / log warns unknown rule | Key renamed between versions | Verify keys by listing them with `javap` or `Registry.GAME_RULE`; the old constants are deprecated, do not use them |
-| Some blocks still missed after restore | A change source not covered by events (command blocks, other plugins changing blocks directly) | Other plugins' changes do not fire events -> switch that arena to world swapping; or additionally scan the region and compare against the baseline |
+| Game rules not taking effect / log warns a rule was not applied | A rule was renamed or removed in a newer version | Use the constants of `org.bukkit.GameRules` (a rename fails at compile time); the old `GameRule.DO_*` constants are deprecated, do not use them |
+| Some blocks still missed after restore | A change source the recorder does not cover. It handles place/break, explosions, fluid flow, fire, pistons, falling blocks, block forming and fading, leaf decay, crop/tree/bone-meal growth, TNT priming and right-click or trample interactions; it does not handle command blocks, other plugins changing blocks directly, redstone-driven states (lamps, repeaters, observers) or blocks that depend on a broken block two or more cells away (sugar cane, bamboo, kelp, vine stacks) | Switch that arena to world swapping; or additionally scan the region and compare against the baseline |
+| Fluid or fire keeps moving while the restore runs | The recorder ignores a world while its reset runs, so cells that change in that window are not recorded and are not restored | Remove the fire and fluid sources first, or run a second `reset` after the first finishes; for arenas with moving fluids use world swapping |
 | Chest / shulker box contents are empty after restore | The baseline records only `BlockData` | When container contents matter, use world swapping, or additionally record `TileState` snapshots |
 | Restore makes the server lag | Budget too large | Lower `maxBlocksPerTick` / `maxNanosPerTick`; for huge arenas use `nms-chunk-access` |
 | Leftover arrows, TNT minecarts, dropped items | Entities are not blocks | `DebrisSweeper.sweepAll` on reset; `sweepStale` periodically during a match |

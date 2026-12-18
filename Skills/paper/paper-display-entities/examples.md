@@ -117,3 +117,4 @@ Points:
 - The showcase sends one transformation per second; the client fills in the frames, so 20 spinning items cost almost nothing
 - Each player with the quest gets their own hidden display; the others never receive it
 - Remove markers when the quest ends and on quit, or they stay until the chunk unloads (they are not persistent)
+- `ItemSpinner.spawn` entities are not persistent and nothing here tracks or respawns them, so every showcase disappears when its chunk unloads or the server restarts. To keep showcases, store the chest positions and call `showcase` again from a `ChunkLoadEvent` handler, or route them through a definition map like `Holograms`

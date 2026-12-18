@@ -38,7 +38,7 @@ tasks.async(() -> {
 });
 ```
 
-`Tasks` clamps delays and periods to at least one tick (the schedulers reject 0) and cancels its repeating tasks in `onDisable`.
+`Tasks` clamps delays and periods to at least one tick (the schedulers reject 0) and cancels its repeating tasks in `onDisable`. `BlockRegen` also remembers the blocks that have not regenerated yet and restores them in `onDisable` on Paper; on Folia it restores nothing, and after a crash they are lost (the blocks stay air).
 
 ### plugin.yml
 

@@ -4,7 +4,7 @@ title: NMS Chunk Access
 titleZh: NMS 區塊直接存取
 description: Direct LevelChunk block state, heightmap, and ChunkSection access for high-performance bulk operations on Paper 26.x with official Mojang names.
 descriptionZh: 透過 NMS LevelChunk 直接讀寫方塊狀態、高度圖與 ChunkSection，實現高效能大範圍方塊操作。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: nms-world
 categoryLabel: NMS 世界
@@ -23,7 +23,7 @@ triggerKeywords:
   - "大量方塊"
   - "高效能方塊操作"
   - "structure paste"
-updatedAt: "2026-04-30"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-chunk-access/SKILL.md
 featured: false
 ---

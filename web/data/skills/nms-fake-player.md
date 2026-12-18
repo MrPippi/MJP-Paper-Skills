@@ -4,7 +4,7 @@ title: NMS Fake Player
 titleZh: NMS 假玩家
 description: Client-less fake players (PvP bots, training dummies) backed by a real NMS ServerPlayer with vanilla combat and movement physics, confined NMS code and a version guard that disables only the bot feature.
 descriptionZh: 以真正的 NMS ServerPlayer 建立沒有客戶端的假玩家（PvP 機器人、訓練假人）：原版戰鬥與移動物理、NMS 限定在單一套件、版本不符時只停用機器人功能。
-version: "1.1.1"
+version: "1.1.2"
 status: active
 category: nms-player
 categoryLabel: NMS 玩家

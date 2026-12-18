@@ -42,7 +42,7 @@ repositories {
 
 dependencies {
     // Paperweight provides Mojang-mapped Paper + NMS API
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 
 java {
@@ -77,7 +77,7 @@ tasks {
 
 | Item | 26.3 (default) | 1.21.11 |
 |------|-------------|---------|
-| `paperweight.paperDevBundle(...)` | `'26.3.build.273-stable'` | `'1.21.11-R0.1-SNAPSHOT'` |
+| `paperweight.paperDevBundle(...)` | `'26.3.build.277-stable'` | `'1.21.11-R0.1-SNAPSHOT'` |
 | `JavaLanguageVersion.of(...)` / `options.release.set(...)` | `25` | `21` |
 | `api-version` in `paper-plugin.yml` | `'26.3'` | `'1.21.11'` |
 
@@ -100,12 +100,9 @@ main: com.example.MyNmsPlugin
 api-version: '26.3'
 description: '${description}'
 author: YourName
-
-# NMS plugins should use paper-plugin.yml (not plugin.yml)
-# to enable the Paper plugin lifecycle (better load order)
 ```
 
-> ⚠️ `paper-plugin.yml` suits NMS plugins better than `plugin.yml`, because the Paper plugin lifecycle is guaranteed to load before Bukkit plugins, which lets NMS registration be handled correctly.
+> `paper-plugin.yml` is the default here because it offers a bootstrapper and a plugin loader. NMS access itself does not need it: `plugin.yml` works too. Neither file makes your plugin load before others; declare that order under `dependencies`.
 
 ---
 
@@ -142,7 +139,7 @@ public final class MyNmsPlugin extends JavaPlugin {
 | `1.21.11-R0.1-SNAPSHOT` (**verified**) | 1.21.11 | `org.bukkit.craftbukkit` | `net.minecraft.server.level.ServerPlayer` |
 | `26.1.2.build.<n>-stable` | 26.1.2 | `org.bukkit.craftbukkit` | same as above |
 | `26.2.build.135-stable` (no longer verified; last 26.2 build) | 26.2 | `org.bukkit.craftbukkit` | same as above |
-| `26.3.build.273-stable` (**default, verified**) | 26.3 | `org.bukkit.craftbukkit` | same as above |
+| `26.3.build.277-stable` (**default, verified**) | 26.3 | `org.bukkit.craftbukkit` | same as above |
 
 > From 26.x on, the Paper dev bundle version format changed to `<MC version>.build.<build number>-<channel>` (no longer `-R0.1-SNAPSHOT`). The latest build can be looked up at
 > https://repo.papermc.io/repository/maven-public/io/papermc/paper/dev-bundle/maven-metadata.xml
@@ -212,7 +209,7 @@ Every NMS skill except `nms-reflection-bridge` is **Paper only**:
 - From 26.1 on, neither Mojang nor Spigot ships obfuscated server jars, and Paper dropped its remapper. Plugins built against Spigot-mapped (obfuscated) names do not run on 26.x at all.
 - Spigot 26.3 runs on Java 25 or 26 (`javaVersions` in `hub.spigotmc.org/versions/26.3.json`).
 
-Each `SKILL.md` states its Spigot status in its version section. To target Spigot from the same jar, isolate the calls behind `nms-reflection-bridge` and test on a Spigot server built with BuildTools `--rev 26.3`.
+Each `SKILL.md` states its Spigot status in its version section. `nms-reflection-bridge` looks up Mojang names, so it cannot work on obfuscated Spigot (1.21.11 and earlier). Spigot 26.x is not verified by this repository: test on a server built with BuildTools `--rev 26.3` before you promise support.
 
 ---
 
@@ -223,9 +220,19 @@ Each `SKILL.md` states its Spigot status in its version section. To target Spigo
 | `nms-packet-sender` | Send custom packets |
 | `nms-packet-interceptor` | Netty pipeline packet interception |
 | `nms-custom-entity` | Custom NMS entities + AI |
-| `nms-reflection-bridge` | Cross-version reflection bridge |
-| `nms-version-adapter` | Multi-version adapter pattern |
+| `nms-block-entity` | Custom block entities on vanilla blocks |
 | `nms-fake-player` | Fake players without a client (bots) |
+| `nms-player-profile` | GameProfile skins for NPCs |
+| `nms-nbt-manipulation` | NBT of items, entities and block entities |
+| `nms-data-component` | Item data components |
+| `nms-attribute-modifier` | Attributes and modifiers |
+| `nms-custom-menu` | Custom container menus |
+| `nms-scoreboard` | Packet sidebars and teams |
+| `nms-boss-event` | Boss bars per player |
+| `nms-particle-effect` | Particle packets |
+| `nms-chunk-access` | Direct chunk and section access |
+| `nms-reflection-bridge` | Reflection without Paperweight |
+| `nms-version-adapter` | Multi-version adapter pattern |
 
 For common needs that do not require NMS (Dialog, SQLite, cross-plugin API, packet filtering, etc.), see [`Skills/paper-api/PLATFORM.md`](https://github.com/MrPippi/MJP-Paper-Skills/blob/main/Skills/paper-api/PLATFORM.md).
 
@@ -235,4 +242,4 @@ For common needs that do not require NMS (Dialog, SQLite, cross-plugin API, pack
 
 - **Paperweight docs**: https://github.com/PaperMC/paperweight
 - **Paper development guide**: https://docs.papermc.io/paper/dev/getting-started/paper-plugins
-- **NMS Javadoc** (unofficial integration): https://nms.screamingsandals.org/
+- **NMS sources**: inside the dev bundle output, see [`_shared/nms-obfuscation.md`](nms-obfuscation.md)

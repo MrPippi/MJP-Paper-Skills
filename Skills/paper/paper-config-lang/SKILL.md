@@ -73,8 +73,6 @@ commands:
 permissions:
   home.admin:
     default: op
-  home.admin.reload:
-    default: op
 ```
 
 ## Example Files
@@ -717,7 +715,7 @@ Files on an already-deployed server are **not** updated with a new jar, so run t
 2. **Type changes to existing keys are silently ignored**: the old value in the deployed file still wins, and when the type is wrong `HomeConfig.from` only warns and falls back to the default. Changing a type or meaning = use a new key name; do not reuse the old key.
 3. **List the "deployed keys that must be deleted or edited by hand"**: each PR's test plan should state which keys need manual handling on deployed servers, and verify them one by one after deployment (for example, check that a message is not `[missing ...]`).
 4. **When `config.yml` changes, bump `config-version` and add a history line at the top of the file**: it is compared on startup and reload, and a stale file produces warnings in the log and the command reply.
-5. **Do not backfill keys with `copyDefaults(true)` + `save()`**: Bukkit's file write drops comments and reorders keys, wiping out the admin's edits.
+5. **Do not backfill keys with `copyDefaults(true)` + `save()`**: `save()` rewrites the whole file from the in-memory tree. `YamlConfiguration` keeps comments by default (`options().parseComments(true)`, `setComments` / `setInlineComments`), but the layout is regenerated: formatting, blank lines and the position of some inline comments can change, and keys the admin reordered are written in the loaded order. Leave deployed files alone; if you must rewrite one, keep `parseComments(true)` and set comments for the new keys.
 6. **A parse failure must not turn into an empty config**: a failed reload keeps the old snapshot and reports the reason; a startup failure disables the plugin.
 
 ## YAML Traps
@@ -728,7 +726,7 @@ Files on an already-deployed server are **not** updated with a new jar, so run t
 | `toggle: on` | The value is a boolean, not text | `toggle: "on"` |
 | `name: 1.10` | Float `1.1` | Always quote values meant to be strings |
 | `max: 010` | Octal | No leading 0, or add quotes |
-| Message contains `: ` or starts with `#` or `<` | Treated as a mapping or a comment | Wrap the whole string in double quotes |
+| Message contains `: ` or ` #`, or starts with `{`, `[`, `*`, `&`, `!`, `%`, `@` or `#` | Treated as a mapping, a comment, a flow collection, an anchor, a tag or a directive (a leading `<` is fine in plain YAML) | Wrap the whole string in double quotes |
 | Text contains `"` | Ends the string early | Use single quotes outside, or `\"` |
 
 `Lang.load` warns about "non-text values" and "keys that look like booleans", turning these mistakes into visible messages.

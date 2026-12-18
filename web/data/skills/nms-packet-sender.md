@@ -4,7 +4,7 @@ title: NMS Packet Sender
 titleZh: NMS 封包發送器
 description: Generate a packet sender utility to push Clientbound NMS packets via ServerPlayer.connection on Paper 26.x with official Mojang names.
 descriptionZh: 產生封包發送工具類，透過 ServerPlayer.connection 將 Clientbound 封包推送至客戶端。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: nms-packet
 categoryLabel: NMS 封包
@@ -18,7 +18,7 @@ triggerKeywords:
   - "Clientbound"
   - "推送封包"
   - "send packet"
-updatedAt: "2026-04-19"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-packet-sender/SKILL.md
 featured: true
 ---
@@ -77,8 +77,10 @@ public final class PacketSender {
 // Action Bar
 ClientboundSetActionBarTextPacket actionBar(Component message)
 
-// Title
+// Title（先送 titleTimes，再 subtitle，最後 title）
 ClientboundSetTitleTextPacket title(Component title)
+ClientboundSetSubtitleTextPacket subtitle(Component subtitle)
+ClientboundSetTitlesAnimationPacket titleTimes(int fadeInTicks, int stayTicks, int fadeOutTicks)
 
 // Plugin Message
 ClientboundCustomPayloadPacket customPayload(Identifier channel, byte[] data)

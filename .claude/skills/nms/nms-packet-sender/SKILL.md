@@ -11,7 +11,7 @@ description: "產生封包發送工具類，透過 ServerPlayer.connection 將 C
 
 ## Purpose
 
-Generates a standard NMS packet sender utility class covering single-player, multi-player, broadcast, and delayed sending. Every send goes through `ServerPlayer.connection.send(Packet<?>)` into the Netty write queue.
+Generates a standard NMS packet sender utility class covering single-player, multi-player, broadcast, and delayed sending (no async variant: `connection.send` is already thread-safe). Every send goes through `ServerPlayer.connection.send(Packet<?>)` into the Netty write queue.
 
 ### Alternatives
 
@@ -40,7 +40,7 @@ First check whether the Paper API can do it; if so, do not send raw packets (the
 | `package_name` | `com.example.network` | Package of the generated classes |
 | `class_name` | `PacketSender` | Utility class name |
 | `include_batch` | `true` | Whether to generate batch/broadcast methods |
-| `include_async` | `true` | Whether to generate delayed/async send methods |
+| `include_async` | `true` | Whether to generate the delayed send method (`sendLater`) |
 
 ## Outputs
 
@@ -53,7 +53,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 
@@ -80,7 +80,10 @@ public final class PacketSender {
 
     private PacketSender() {}
 
-    /** Sends a packet to a single player (safe from any thread). */
+    /**
+     * Sends a packet to a single player (safe from any thread). connection.send already hands the write to the Netty event loop,
+     * so there is no need to move it to an async task.
+     */
     public static void send(Player player, Packet<?> packet) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(packet, "packet");
@@ -109,14 +112,6 @@ public final class PacketSender {
     public static void sendLater(Plugin plugin, Player player, Packet<?> packet, long delayTicks) {
         Bukkit.getScheduler().runTaskLater(plugin, () -> send(player, packet), delayTicks);
     }
-
-    /**
-     * Sends asynchronously (the packet must already be built; do not access world state here).
-     * Suited to large packet batches without blocking the main thread.
-     */
-    public static void sendAsync(Plugin plugin, Player player, Packet<?> packet) {
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> send(player, packet));
-    }
 }
 ```
 
@@ -130,7 +125,9 @@ import net.kyori.adventure.text.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.DiscardedPayload;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.Identifier;
 
 @SuppressWarnings("UnstableApiUsage")
@@ -143,9 +140,20 @@ public final class PacketBuilder {
         return new ClientboundSetActionBarTextPacket(PaperAdventure.asVanilla(message));
     }
 
-    /** Builds a Title packet. */
+    /**
+     * Title packets: send the animation (times in ticks) first, then the subtitle, then the title (the title packet shows it).
+     * Without an animation packet the client uses its default timings. Adventure's Audience#showTitle does all of this.
+     */
     public static ClientboundSetTitleTextPacket title(Component title) {
         return new ClientboundSetTitleTextPacket(PaperAdventure.asVanilla(title));
+    }
+
+    public static ClientboundSetSubtitleTextPacket subtitle(Component subtitle) {
+        return new ClientboundSetSubtitleTextPacket(PaperAdventure.asVanilla(subtitle));
+    }
+
+    public static ClientboundSetTitlesAnimationPacket titleTimes(int fadeInTicks, int stayTicks, int fadeOutTicks) {
+        return new ClientboundSetTitlesAnimationPacket(fadeInTicks, stayTicks, fadeOutTicks);
     }
 
     /**
@@ -183,4 +191,3 @@ src/main/java/com/example/
 | `NullPointerException: connection` | Player is offline | Add `if (nms.connection == null) return;` |
 | `NoSuchMethodError: send` | NMS version mismatch | Make sure the `paperweight.paperDevBundle` version matches the server |
 | Packet has no effect | Player is not in the game phase yet | Make sure the player finished logging in (wait for `PlayerJoinEvent`) |
-| `ClassCastException: CraftPlayer` | Another plugin replaces the Player implementation | Obtain the handle via reflection with `player.getClass().getMethod("getHandle")` |

@@ -201,12 +201,12 @@ For APIs beyond the templates, the [NMS quick reference](docs/paper-nms) covers 
 |------|-----------|
 | Minecraft / Paper | 1.21.11 and 26.3 (templates default to 26.3; 1.21.11 differences are marked `// @1.21.11:`) (`paper-world-clock` is 26.3 only) |
 | Spigot | Not a target. Each `SKILL.md` states whether it is Paper only, core portable or works on Spigot (checked against Spigot-API 26.3) |
-| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.273-stable` |
+| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.277-stable` |
 | Java | 21 (1.21.11) / 25 (26.3) |
 | Build | Gradle 9.7.1+ (verified with 9.8.1), Groovy DSL |
 | Paperweight userdev | `2.0.0-beta.24` (NMS skills only; no `reobfJar` needed) |
 | Shadow (optional) | `com.gradleup.shadow` `9.6.1`, for multi-module builds (`nms-version-adapter`) |
-| Soft dependencies | VaultAPI 1.7.1, PlaceholderAPI 2.11.6, packetevents 2.13.0, ProtocolLib 5.3.0, sqlite-jdbc 3.49.1.0 |
+| Soft dependencies | VaultAPI 1.7.1, PlaceholderAPI 2.12.3, packetevents 2.15.1, ProtocolLib 5.4.0, sqlite-jdbc 3.55.0.0 |
 
 The canonical `build.gradle` and `paper-plugin.yml` templates live in the two `PLATFORM.md` files. Upgrading from the 1.21.x templates? See [CHANGELOG.md](CHANGELOG.md) and section 5 of [`Skills/paper-nms/PLATFORM.md`](Skills/paper-nms/PLATFORM.md).
 

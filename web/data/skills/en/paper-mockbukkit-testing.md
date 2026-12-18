@@ -27,7 +27,7 @@ The four behaviors that cause most of the confusion (reproduced on both versions
 
 | Paper | Artifact | Java |
 |------|------|------|
-| 26.3 (build 273) | `org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1` | 25 |
+| 26.3 (build 277) | `org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1` | 25 |
 | 1.21.11 | `org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3` (there is no `v1.21.11` artifact) | 21 |
 
 - The tests of the template and the examples are **executed** on both versions, not only compiled, from the same source
@@ -42,7 +42,7 @@ The four behaviors that cause most of the confusion (reproduced on both versions
 
 ```groovy
 dependencies {
-    testImplementation 'io.papermc.paper:paper-api:26.3.build.273-stable'      // same version as compileOnly
+    testImplementation 'io.papermc.paper:paper-api:26.3.build.277-stable'      // same version as compileOnly
     testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1'    // 1.21.11: mockbukkit-v1.21:4.116.3
     testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'

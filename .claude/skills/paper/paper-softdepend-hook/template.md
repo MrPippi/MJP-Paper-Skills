@@ -403,7 +403,7 @@ final class LedgerEconomy implements Economy {
 
     private EconomyResponse withdraw(OfflinePlayer player, double amount) {
         double before = player == null ? 0.0 : ledger.balance(player.getUniqueId());
-        if (player == null || amount < 0 || !ledger.withdraw(player.getUniqueId(), amount)) {
+        if (player == null || !isValidAmount(amount) || !ledger.withdraw(player.getUniqueId(), amount)) {
             return new EconomyResponse(amount, before, ResponseType.FAILURE, "Withdraw refused");
         }
         return new EconomyResponse(amount, ledger.balance(player.getUniqueId()), ResponseType.SUCCESS, null);
@@ -411,10 +411,15 @@ final class LedgerEconomy implements Economy {
 
     private EconomyResponse deposit(OfflinePlayer player, double amount) {
         double before = player == null ? 0.0 : ledger.balance(player.getUniqueId());
-        if (player == null || amount < 0 || !ledger.deposit(player.getUniqueId(), amount)) {
+        if (player == null || !isValidAmount(amount) || !ledger.deposit(player.getUniqueId(), amount)) {
             return new EconomyResponse(amount, before, ResponseType.FAILURE, "Deposit refused");
         }
         return new EconomyResponse(amount, ledger.balance(player.getUniqueId()), ResponseType.SUCCESS, null);
+    }
+
+    /** NaN and infinity pass an {@code amount < 0} test, so they are rejected explicitly. */
+    private static boolean isValidAmount(double amount) {
+        return Double.isFinite(amount) && amount >= 0;
     }
 
     private static EconomyResponse noBank() {
@@ -528,6 +533,11 @@ public record PlaceholderSnapshot(Map<UUID, Double> balances) {
         balances = Map.copyOf(balances); // Defensive copy: later changes to the caller's original Map do not affect the snapshot
     }
 
+    /** Only players who were online at the last publish are in the snapshot. */
+    public boolean contains(UUID player) {
+        return balances.containsKey(player);
+    }
+
     public double balance(UUID player) {
         return balances.getOrDefault(player, 0.0);
     }
@@ -567,11 +577,13 @@ package com.example.market.integration;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * {@code %market_balance%} (formatted) and {@code %market_balance_raw%} (plain number).
+ * {@code %market_balance%} (formatted) and {@code %market_balance_raw%} (plain number, never in scientific notation).
+ * The snapshot only holds players who were online at the last publish, so other players get {@code null} (placeholder left as-is).
  *
  * <p><b>PlaceholderAPI may call {@code onRequest} from any thread</b> (chat, scoreboards, async placeholder parsing):
  * calling the Bukkit API or Vault here is forbidden; only read the immutable snapshot from {@link SnapshotPublisher#current()}.
@@ -619,10 +631,14 @@ final class MarketExpansion extends PlaceholderExpansion {
         if (player == null) {
             return null;
         }
-        double balance = publisher.current().balance(player.getUniqueId());
+        PlaceholderSnapshot snapshot = publisher.current();
+        if (!snapshot.contains(player.getUniqueId())) {
+            return null;   // offline player, or joined since the last publish: unknown, not "0.00"
+        }
+        double balance = snapshot.balance(player.getUniqueId());
         return switch (params) {
             case "balance" -> String.format(Locale.ROOT, "%,.2f", balance);
-            case "balance_raw" -> Double.toString(balance);
+            case "balance_raw" -> BigDecimal.valueOf(balance).toPlainString();   // Double.toString would print 1.0E7
             default -> null;
         };
     }
@@ -801,7 +817,7 @@ public final class MarketPlugin extends JavaPlugin {
     private void publishSnapshot() {
         Map<UUID, Double> balances = new HashMap<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            balances.put(player.getUniqueId(), vault.money().balance(player.getUniqueId()));
+            balances.put(player.getUniqueId(), vault.money().balance(player.getUniqueId()));   // online players only
         }
         publisher.publish(new PlaceholderSnapshot(balances));
     }

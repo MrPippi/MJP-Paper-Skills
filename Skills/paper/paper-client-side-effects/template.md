@@ -400,6 +400,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Every event does exactly one thing: schedule a reconcile call for the "next tick".
@@ -421,8 +422,7 @@ public final class EffectListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        Player player = event.getPlayer();
-        later(() -> {
+        laterFor(event.getPlayer(), player -> {
             state.refresh(player);
             visibility.joined(player); // new player <-> existing players: recalculate in both directions
         });
@@ -436,8 +436,7 @@ public final class EffectListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onWorldChange(PlayerChangedWorldEvent event) {
-        Player player = event.getPlayer();
-        later(() -> {
+        laterFor(event.getPlayer(), player -> {
             state.worldChanged(player);
             visibility.refreshAll(); // the rule may depend on the world
         });
@@ -445,8 +444,7 @@ public final class EffectListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerRespawnEvent event) {
-        Player player = event.getPlayer();
-        later(() -> state.worldChanged(player)); // respawn may cross worlds; death also cleared all potion effects
+        laterFor(event.getPlayer(), state::worldChanged); // respawn may cross worlds; death also cleared all potion effects
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -486,6 +484,15 @@ public final class EffectListener implements Listener {
 
     private void later(Runnable task) {
         plugin.getServer().getScheduler().runTask(plugin, task);
+    }
+
+    /** Next tick, looking the player up again: one who quit in between must not get state back (the quit handler already forgot them). */
+    private void laterFor(Player player, Consumer<Player> action) {
+        UUID id = player.getUniqueId();
+        later(() -> {
+            Player current = plugin.getServer().getPlayer(id);
+            if (current != null && current.isOnline()) action.accept(current);
+        });
     }
 }
 ```

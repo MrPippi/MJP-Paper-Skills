@@ -40,7 +40,7 @@ repositories {
 
 dependencies {
     // Paperweight 提供 Mojang-mapped Paper + NMS API
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 
 java {
@@ -75,7 +75,7 @@ tasks {
 
 | 項目 | 26.3（預設） | 1.21.11 |
 |------|-------------|---------|
-| `paperweight.paperDevBundle(...)` | `'26.3.build.273-stable'` | `'1.21.11-R0.1-SNAPSHOT'` |
+| `paperweight.paperDevBundle(...)` | `'26.3.build.277-stable'` | `'1.21.11-R0.1-SNAPSHOT'` |
 | `JavaLanguageVersion.of(...)` / `options.release.set(...)` | `25` | `21` |
 | `paper-plugin.yml` 的 `api-version` | `'26.3'` | `'1.21.11'` |
 
@@ -98,12 +98,9 @@ main: com.example.MyNmsPlugin
 api-version: '26.3'
 description: '${description}'
 author: YourName
-
-# NMS 插件建議使用 paper-plugin.yml（非 plugin.yml）
-# 以啟用 Paper plugin lifecycle（更好的 load order）
 ```
 
-> ⚠️ `paper-plugin.yml` 比 `plugin.yml` 更適合 NMS 插件，因為 Paper plugin lifecycle 保證早於 Bukkit plugin 載入，能正確處理 NMS 註冊。
+> 這裡預設用 `paper-plugin.yml`，因為它提供 bootstrapper 與 plugin loader。存取 NMS 本身不需要它，`plugin.yml` 也可以。兩者都不會讓插件比別人先載入；需要先後順序時請寫在 `dependencies`。
 
 ---
 
@@ -140,7 +137,7 @@ public final class MyNmsPlugin extends JavaPlugin {
 | `1.21.11-R0.1-SNAPSHOT`（**已驗證**） | 1.21.11 | `org.bukkit.craftbukkit` | `net.minecraft.server.level.ServerPlayer` |
 | `26.1.2.build.<n>-stable` | 26.1.2 | `org.bukkit.craftbukkit` | 同上 |
 | `26.2.build.135-stable`（不再驗證；26.2 最後一個 build） | 26.2 | `org.bukkit.craftbukkit` | 同上 |
-| `26.3.build.273-stable`（**預設、已驗證**） | 26.3 | `org.bukkit.craftbukkit` | 同上 |
+| `26.3.build.277-stable`（**預設、已驗證**） | 26.3 | `org.bukkit.craftbukkit` | 同上 |
 
 > 26.x 起 Paper dev bundle 版本格式改為 `<MC版本>.build.<build號>-<channel>`（不再是 `-R0.1-SNAPSHOT`），可在
 > https://repo.papermc.io/repository/maven-public/io/papermc/paper/dev-bundle/maven-metadata.xml 查詢最新 build。
@@ -210,7 +207,7 @@ NMS 是插件中最容易隨版本（甚至同版本不同 Paper build）壞掉�
 - 26.1 起 Mojang 與 Spigot 都不再提供混淆的伺服器 jar，Paper 也移除了 remapper；用 Spigot 映射（混淆）名稱編譯的插件在 26.x 完全無法執行。
 - Spigot 26.3 需要 Java 25 或 26（`hub.spigotmc.org/versions/26.3.json` 的 `javaVersions`）。
 
-每個 `SKILL.md` 的版本段落都會標明 Spigot 狀態。要讓同一個 jar 支援 Spigot，請把呼叫隔離在 `nms-reflection-bridge` 後面，並在以 BuildTools `--rev 26.3` 建置的 Spigot 伺服器上測試。
+每個 `SKILL.md` 的版本段落都會標明 Spigot 狀態。`nms-reflection-bridge` 以 Mojang 名稱查找，因此在混淆的 Spigot（1.21.11 以前）無法運作。本庫沒有驗證 Spigot 26.x：承諾支援之前，請先在以 BuildTools `--rev 26.3` 建置的伺服器上測試。
 
 ---
 
@@ -221,9 +218,19 @@ NMS 是插件中最容易隨版本（甚至同版本不同 Paper build）壞掉�
 | `nms-packet-sender` | 發送自定義封包 |
 | `nms-packet-interceptor` | Netty pipeline 封包攔截 |
 | `nms-custom-entity` | 自定義 NMS 實體 + AI |
-| `nms-reflection-bridge` | 跨版本反射橋接 |
-| `nms-version-adapter` | 多版本 adapter 模式 |
+| `nms-block-entity` | 以原版方塊為載體的自定義方塊實體 |
 | `nms-fake-player` | 沒有客戶端的假玩家（機器人） |
+| `nms-player-profile` | NPC 用的 GameProfile skin |
+| `nms-nbt-manipulation` | 物品、實體、方塊實體的 NBT |
+| `nms-data-component` | 物品資料元件 |
+| `nms-attribute-modifier` | 屬性與 modifier |
+| `nms-custom-menu` | 自定義容器介面 |
+| `nms-scoreboard` | 封包側邊欄與隊伍 |
+| `nms-boss-event` | 每位玩家獨立的 Boss Bar |
+| `nms-particle-effect` | 粒子封包 |
+| `nms-chunk-access` | 直接存取區塊與 section |
+| `nms-reflection-bridge` | 不依賴 Paperweight 的反射 |
+| `nms-version-adapter` | 多版本 adapter 模式 |
 
 不需要 NMS 的常見需求（Dialog、SQLite、跨插件 API、封包過濾等）見 [`Skills/paper-api/PLATFORM.md`](../paper-api/PLATFORM.md)。
 
@@ -233,4 +240,4 @@ NMS 是插件中最容易隨版本（甚至同版本不同 Paper build）壞掉�
 
 - **Paperweight 文件**：https://github.com/PaperMC/paperweight
 - **Paper 開發指南**：https://docs.papermc.io/paper/dev/getting-started/paper-plugins
-- **NMS Javadoc**（非官方整合）：https://nms.screamingsandals.org/
+- **NMS 原始碼**：在 dev bundle 的輸出裡，見 [`_shared/nms-obfuscation.md`](../_shared/nms-obfuscation.md)

@@ -44,7 +44,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 
@@ -73,12 +73,16 @@ public final class ChunkAccessUtil {
 
     private ChunkAccessUtil() {}
 
-    /** Gets the NMS LevelChunk (CraftChunk.getHandle(ChunkStatus) returns a ChunkAccess, not a LevelChunk). */
+    /**
+     * Gets the NMS LevelChunk (CraftChunk.getHandle(ChunkStatus) returns a ChunkAccess, not a LevelChunk).
+     * Like every getChunk/getChunkAt/setBlock call below, it loads or generates the chunk on the calling thread if it is not loaded yet:
+     * check {@code world.isChunkLoaded(x >> 4, z >> 4)} first when scanning large areas, or load with {@code World#getChunkAtAsync}.
+     */
     public static LevelChunk getChunk(Chunk chunk) {
         return ((CraftWorld) chunk.getWorld()).getHandle().getChunk(chunk.getX(), chunk.getZ());
     }
 
-    /** Gets the NMS BlockState at the given world position (does not trigger a light update). */
+    /** Gets the NMS BlockState at the given world position (loads the chunk when it is not loaded). */
     public static BlockState getBlockState(Location loc) {
         net.minecraft.world.level.Level level = ((CraftWorld) loc.getWorld()).getHandle();
         BlockPos pos = new BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
@@ -146,12 +150,13 @@ import org.bukkit.World;
 import org.bukkit.craftbukkit.CraftWorld;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 
 /**
  * Bulk block operation utility.
- * Collects all changes and commits them at once to reduce the number of client update packets.
- * Must be used on the main thread.
+ * Collects changes and applies them with level.setBlock; the editor itself does not batch client packets.
+ * For large edits use {@link #commit(int, int)} once per tick. Must be used on the main thread.
  */
 @SuppressWarnings("UnstableApiUsage")
 public class BulkBlockEditor {
@@ -179,7 +184,7 @@ public class BulkBlockEditor {
     }
 
     /**
-     * Commits all changes.
+     * Commits all changes in one go (everything in the current tick: only for small edits).
      * flags=2 only sends packets to clients without triggering neighbor updates (fastest).
      * flags=3 triggers neighbor updates and sends packets (correct physics but slower).
      */
@@ -188,6 +193,22 @@ public class BulkBlockEditor {
             level.setBlock(entry.getKey(), entry.getValue(), flags);
         }
         pending.clear();
+    }
+
+    /**
+     * Applies at most {@code maxBlocks} queued changes and returns how many are still queued.
+     * Call it once per tick (for example from a repeating task) until it returns 0, so a big edit does not stall one tick.
+     */
+    public int commit(int flags, int maxBlocks) {
+        Iterator<Map.Entry<BlockPos, BlockState>> iterator = pending.entrySet().iterator();
+        int applied = 0;
+        while (iterator.hasNext() && applied < maxBlocks) {
+            Map.Entry<BlockPos, BlockState> entry = iterator.next();
+            level.setBlock(entry.getKey(), entry.getValue(), flags);
+            iterator.remove();
+            applied++;
+        }
+        return pending.size();
     }
 
     /** Clears all queued changes. */
@@ -215,15 +236,15 @@ src/main/java/com/example/
 
 - ⚠️ All Chunk/Block read/write operations **must be called on the main thread**
 - ⚠️ `BulkBlockEditor.commit()` must also be called on the main thread
-- ✅ Read-only operations (`getBlockState`, `getHeight`) can be read async as long as the world is not modified, but Paper does not guarantee consistency
-- ⚠️ Bulk block changes can lower TPS; process them in batches per tick (at most 500 blocks per tick)
+- ⚠️ Do not read chunks from async threads: `getChunk` can load a chunk and reads race with main-thread writes. For async reads take a `ChunkSnapshot` (`Chunk#getChunkSnapshot`) on the main thread, and load chunks with `World#getChunkAtAsync`
+- ⚠️ Bulk block changes can lower TPS; apply them in batches with `commit(flags, maxBlocks)` once per tick (choose `maxBlocks` by measuring your server)
 - See [`references/nms-threading.md`](references/nms-threading.md)
 
 ## Fallback
 
 | Error | Cause | Solution |
 |------|------|------|
-| `getChunk()` returns an unloaded state | Chunk is not fully generated | Call `world.loadChunk(cx, cz)` first to ensure it is loaded |
+| The server stalls while scanning or editing | `getChunk`/`setBlock` load or generate unloaded chunks synchronously | Check `world.isChunkLoaded(cx, cz)` and skip, or load first with `World#getChunkAtAsync` and continue in its callback |
 | `ArrayIndexOutOfBoundsException` | sectionY out of range | Convert with `chunk.getSectionIndexFromSectionY(sectionY)` and confirm the result is between `0` and `getSectionsCount() - 1` |
 | Client does not react after a block update | flags=0 or `commit()` was not called | Use flags=2 (`SEND_TO_CLIENTS`) |
-| Large updates lag the server | Too many blocks changed in a single tick | Run in batches (Bukkit scheduler runTaskTimer) |
+| Large updates lag the server | Too many blocks changed in a single tick | Run in batches: `commit(flags, maxBlocks)` once per tick (Bukkit scheduler runTaskTimer) |

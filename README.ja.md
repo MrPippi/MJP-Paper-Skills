@@ -201,12 +201,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 |------|-----------|
 | Minecraft / Paper | 1.21.11 と 26.3（テンプレートは 26.3 が既定。1.21.11 との差異は `// @1.21.11:` で明示）（`paper-world-clock` は 26.3 のみ） |
 | Spigot | 対象外。各 `SKILL.md` に Paper 専用・コア移植可・Spigot で動作のいずれかを明記（Spigot-API 26.3 で確認） |
-| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.273-stable` |
+| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.277-stable` |
 | Java | 21 (1.21.11) / 25 (26.3) |
 | ビルド | Gradle 9.7.1+（9.8.1 で検証済み）、Groovy DSL |
 | Paperweight userdev | `2.0.0-beta.24`（NMS スキルのみ。`reobfJar` は不要） |
 | Shadow（任意） | `com.gradleup.shadow` `9.6.1`（マルチモジュールビルド用、`nms-version-adapter`） |
-| ソフト依存関係 | VaultAPI 1.7.1、PlaceholderAPI 2.11.6、packetevents 2.13.0、ProtocolLib 5.3.0、sqlite-jdbc 3.49.1.0 |
+| ソフト依存関係 | VaultAPI 1.7.1、PlaceholderAPI 2.12.3、packetevents 2.15.1、ProtocolLib 5.4.0、sqlite-jdbc 3.55.0.0 |
 
 標準の `build.gradle` と `paper-plugin.yml` のテンプレートは、2 つの `PLATFORM.md` にあります。1.21.x テンプレートからアップグレードしますか？ [CHANGELOG.md](CHANGELOG.md) と、[`Skills/paper-nms/PLATFORM.md`](Skills/paper-nms/PLATFORM.md) のセクション 5 を参照してください。
 

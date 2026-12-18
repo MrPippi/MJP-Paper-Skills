@@ -62,84 +62,63 @@ Notes:
 - The menu opens through a player, so a carrier always exists here
 - Cache the counts for a few seconds when many players open the menu at once; each open otherwise sends three requests
 
-## Example 2: Signed cross-server message
+## Example 2: Rank purchase message with replay protection
 
 **Input:**
 ```
-when someone buys a rank on the shop server, every other server should show a firework message; players must not be able to fake it
+when someone buys a rank on the shop server, every other server should show a firework message; players must not be able to fake it, and a captured message must not work twice
 ```
 
-**Output — HMAC with a secret shared only by the backends:**
+**Output — the template already signs every forward (HMAC + timestamp, 30 s window); add a random id to close the window:**
 
 ```java
 import com.example.proxy.ProxyMessenger;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
-import java.security.MessageDigest;
-import java.util.Arrays;
-import java.util.Optional;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
-/** payload = 32-byte HMAC-SHA256 || 8-byte timestamp || UTF-8 text. Old or tampered messages are dropped. */
-final class SignedBroadcast {
+/** payload = 16-byte random id || UTF-8 text. The signature comes from ProxyMessenger; the id stops replays. */
+final class RankBroadcast {
 
     private static final String SUBCHANNEL = "example:rank";
-    private static final int MAC_LENGTH = 32;
-    private static final long MAX_AGE_MILLIS = 30_000;
+    private static final long REMEMBER_MILLIS = 60_000; // longer than the 30 s signature window
 
     private final ProxyMessenger messenger;
-    private final SecretKeySpec key;
+    private final Map<UUID, Long> seen = new ConcurrentHashMap<>();
 
-    /** The secret comes from the config of every backend, never from code or the proxy. */
-    SignedBroadcast(ProxyMessenger messenger, byte[] secret, Consumer<String> onMessage) {
-        if (secret.length < 32) {
-            throw new IllegalArgumentException("Use a secret of at least 32 bytes");
-        }
+    /** Requires a messenger with a valid forward secret (messenger.forwardEnabled()). */
+    RankBroadcast(ProxyMessenger messenger, Consumer<String> onMessage) {
         this.messenger = messenger;
-        this.key = new SecretKeySpec(secret.clone(), "HmacSHA256");
-        messenger.onForward(SUBCHANNEL, payload -> verify(payload).ifPresent(onMessage));
+        messenger.onForward(SUBCHANNEL, payload -> {
+            if (payload.length <= 16) {
+                return;
+            }
+            ByteBuffer buffer = ByteBuffer.wrap(payload);
+            UUID id = new UUID(buffer.getLong(), buffer.getLong());
+            long now = System.currentTimeMillis();
+            seen.values().removeIf(time -> now - time > REMEMBER_MILLIS);
+            if (seen.putIfAbsent(id, now) == null) {
+                onMessage.accept(new String(payload, 16, payload.length - 16, StandardCharsets.UTF_8));
+            }
+        });
     }
 
     boolean send(String text) {
-        byte[] body = ByteBuffer.allocate(8 + text.getBytes(StandardCharsets.UTF_8).length)
-                .putLong(System.currentTimeMillis()).put(text.getBytes(StandardCharsets.UTF_8)).array();
-        byte[] signed = ByteBuffer.allocate(MAC_LENGTH + body.length).put(mac(body)).put(body).array();
-        return messenger.forward("ALL", SUBCHANNEL, signed);
-    }
-
-    private Optional<String> verify(byte[] payload) {
-        if (payload.length < MAC_LENGTH + 8) {
-            return Optional.empty();
-        }
-        byte[] body = Arrays.copyOfRange(payload, MAC_LENGTH, payload.length);
-        if (!MessageDigest.isEqual(mac(body), Arrays.copyOf(payload, MAC_LENGTH))) {
-            return Optional.empty();
-        }
-        ByteBuffer buffer = ByteBuffer.wrap(body);
-        long age = System.currentTimeMillis() - buffer.getLong();
-        if (age < 0 || age > MAX_AGE_MILLIS) {
-            return Optional.empty(); // replayed or clock far off
-        }
-        return Optional.of(new String(body, 8, body.length - 8, StandardCharsets.UTF_8));
-    }
-
-    private byte[] mac(byte[] data) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(key);
-            return mac.doFinal(data);
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException(e);
-        }
+        UUID id = UUID.randomUUID();
+        byte[] body = text.getBytes(StandardCharsets.UTF_8);
+        byte[] payload = ByteBuffer.allocate(16 + body.length)
+                .putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits()).put(body).array();
+        return messenger.forward("ALL", SUBCHANNEL, payload);
     }
 }
 ```
 
 Notes:
 
-- Within `MAX_AGE_MILLIS` a captured message could be replayed; add a random id and remember recent ids if that matters
+- The secret lives in `config.yml` on every backend; a client that does not know it cannot produce a message that passes `ForwardSigner.verify`
+- The handler runs on the packet thread: hand the text to `messenger.sync()` before touching the world
 - Purchases must still be stored durably (database): servers without players at that moment never receive the forward

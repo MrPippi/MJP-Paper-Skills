@@ -301,6 +301,7 @@ import org.joml.Vector3f;
 /**
  * A floating item that turns a quarter per step. The server sends one transformation per step and the client
  * interpolates in between, so `stepTicks` can be large without the animation stuttering.
+ * The display is not persistent and not tracked: the caller must respawn it after a chunk unload or restart.
  */
 public final class ItemSpinner {
 

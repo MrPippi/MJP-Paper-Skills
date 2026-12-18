@@ -125,7 +125,7 @@ upstream: 127.0.0.1:8080
 limit_req_zone $binary_remote_addr zone=mcweb:10m rate=10r/s;
 
 server {
-    listen 443 ssl http2;
+    listen 443 ssl;   # nginx 1.25.1+: add `http2 on;` below for HTTP/2 (the `http2` listen parameter is deprecated)
     server_name stats.example.com;
 
     ssl_certificate     /etc/letsencrypt/live/stats.example.com/fullchain.pem;

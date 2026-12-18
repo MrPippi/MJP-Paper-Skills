@@ -4,7 +4,7 @@ title: NMS Attribute Modifier
 titleZh: NMS 屬性修改器
 description: Dynamically modify entity attributes via NMS AttributeMap/AttributeModifier for RPG buff/debuff systems on Paper 26.x with official Mojang names.
 descriptionZh: 透過 NMS AttributeMap/AttributeModifier 動態修改實體屬性，實現 RPG 裝備加成與 Buff/Debuff 系統。
-version: "1.1.0"
+version: "1.1.1"
 status: active
 category: nms-entity
 categoryLabel: NMS 實體
@@ -30,7 +30,7 @@ featured: false
 
 ## 目的
 
-透過 NMS `AttributeMap`、`AttributeInstance`、`AttributeModifier` 精確控制實體屬性，支援加法、倍乘、基底值修改，實現 RPG 裝備加成、Buff/Debuff 系統。
+透過 NMS `AttributeMap`、`AttributeInstance`、`AttributeModifier` 精確控制實體屬性，支援加法、倍乘、基底值修改，實現 RPG 裝備加成、Buff/Debuff 系統。Paper API 的 `AttributeInstance` 已涵蓋相同操作，只有已在處理 NMS 實體時才需要本技能。
 
 ---
 

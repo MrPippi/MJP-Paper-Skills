@@ -97,8 +97,28 @@ public final class TeleportProbe extends Probe {
             later(40L, () -> {
                 check("an unsafe home moves to a safe spot nearby", client.player().getLocation().getBlockY() == y + 5);
                 client.quit();
-                finish();
+                poolTickets();
             });
         });
+    }
+
+    /** close() releases the pool's own chunk tickets and keeps a ticket the plugin holds for something else. */
+    private void poolTickets() {
+        TeleportSettings settings = new TeleportSettings(0, Duration.ZERO, 64, 256, 10, 0.5);
+        SafeSpotPool pool = new SafeSpotPool(this, new SafeSpotFinder(new Random(11)), world.getUID(), settings, 1);
+        world.addPluginChunkTicket(0, 0, this);
+        pool.start();
+        later(200L, () -> {
+            int held = tickets();
+            pool.close();
+            log("tickets with a filled pool " + held + ", after close " + tickets());
+            check("the pool holds a ticket for its spot", held == 2);
+            check("close() keeps the plugin's other ticket", tickets() == 1 && world.getPluginChunkTickets(0, 0).contains(this));
+            finish();
+        });
+    }
+
+    private int tickets() {
+        return world.getPluginChunkTickets().getOrDefault(this, java.util.List.of()).size();
     }
 }

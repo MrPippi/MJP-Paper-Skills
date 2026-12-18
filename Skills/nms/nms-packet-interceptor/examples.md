@@ -130,7 +130,11 @@ handler_id: rate_limit
 **Usage: detect an excessive arm-swing (left-click) packet rate per time window. 26.3 replaced `ServerboundSwingPacket` with `ServerboundPunchPacket`, which carries no hand (the server handles it as a main-hand punch):**
 ```java
 import net.minecraft.network.protocol.game.ServerboundPunchPacket; // @1.21.11: import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import java.util.Deque;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
 
 Map<UUID, Deque<Long>> swingTimes = new ConcurrentHashMap<>();
 long WINDOW_MS = 1000L;
@@ -143,7 +147,9 @@ InterceptorManager manager = new InterceptorManager(plugin.getLogger(),
                 player.getUniqueId(), k -> new ConcurrentLinkedDeque<>());
             long now = System.currentTimeMillis();
             times.add(now);
-            while (!times.isEmpty() && now - times.peek() > WINDOW_MS) times.poll();
+            for (Long oldest = times.peekFirst(); oldest != null && now - oldest > WINDOW_MS; oldest = times.peekFirst()) {
+                times.pollFirst();
+            }
 
             if (times.size() > MAX_SWINGS) {
                 // Trigger the anti-cheat action (safe call from async)

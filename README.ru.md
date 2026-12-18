@@ -201,12 +201,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 |------|-----------|
 | Minecraft / Paper | 1.21.11 и 26.3 (шаблоны по умолчанию написаны под 26.3; отличия 1.21.11 помечены `// @1.21.11:`) (`paper-world-clock` только 26.3) |
 | Spigot | Не поддерживается как цель. В каждом `SKILL.md` указано: только Paper, ядро переносимо или работает на Spigot (проверено по Spigot-API 26.3) |
-| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.273-stable` |
+| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.277-stable` |
 | Java | 21 (1.21.11) / 25 (26.3) |
 | Сборка | Gradle 9.7.1+ (проверено на 9.8.1), Groovy DSL |
 | Paperweight userdev | `2.0.0-beta.24` (только навыки NMS; `reobfJar` не нужен) |
 | Shadow (необязательно) | `com.gradleup.shadow` `9.6.1`, для многомодульных сборок (`nms-version-adapter`) |
-| Мягкие зависимости | VaultAPI 1.7.1, PlaceholderAPI 2.11.6, packetevents 2.13.0, ProtocolLib 5.3.0, sqlite-jdbc 3.49.1.0 |
+| Мягкие зависимости | VaultAPI 1.7.1, PlaceholderAPI 2.12.3, packetevents 2.15.1, ProtocolLib 5.4.0, sqlite-jdbc 3.55.0.0 |
 
 Канонические шаблоны `build.gradle` и `paper-plugin.yml` находятся в двух файлах `PLATFORM.md`. Обновляетесь с шаблонов 1.21.x? См. [CHANGELOG.md](CHANGELOG.md) и раздел 5 в [`Skills/paper-nms/PLATFORM.md`](Skills/paper-nms/PLATFORM.md).
 
