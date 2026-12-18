@@ -44,7 +44,7 @@ bar.setTitle("§c§lBoss §f— 75%");
 // Create a per-player boss bar (each player sees different progress)
 BossBarManager manager = new BossBarManager(plugin);
 manager.getOrCreate(player, "§aQuest Progress", BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
-manager.update(player, "§aQuest Progress 50%", 0.5f);
+manager.update(player, "§aQuest Progress 50%", 0.5f);   // ignores players without a bar: call getOrCreate first
 manager.remove(player);
 manager.removeAll();  // Call when the plugin is disabled
 ```
@@ -54,4 +54,5 @@ manager.removeAll();  // Call when the plugin is disabled
 ## Thread Safety
 
 - `ServerBossEvent.addPlayer()` / `removePlayer()` **must be called on the main thread**
-- `setProgress()` / `setName()` can be called from any thread (packets are automatically queued to the Netty write queue)
+- `setProgress()` / `setName()` are main-thread only as well
+- Start a countdown `BukkitRunnable` with its own `runTaskTimer(plugin, delay, period)`; passing it to `BukkitScheduler#runTaskTimer` throws `UnsupportedOperationException`

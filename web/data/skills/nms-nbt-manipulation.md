@@ -4,7 +4,7 @@ title: NMS NBT Manipulation
 titleZh: NMS NBT 操作
 description: Read and write NBT data on items, entities, and block entities via CompoundTag on Paper 26.x with official Mojang names.
 descriptionZh: 直接操作 CompoundTag 讀寫物品、實體、方塊實體的 NBT 資料。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: nms-data
 categoryLabel: NMS 資料
@@ -19,7 +19,7 @@ triggerKeywords:
   - "nbt manipulation"
   - "nbt persistence"
   - "持久化"
-updatedAt: "2026-04-30"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-nbt-manipulation/SKILL.md
 featured: true
 ---
@@ -66,9 +66,16 @@ ItemStack setInt(ItemStack item, String key, int value)
 // 讀取實體完整 CompoundTag
 CompoundTag getTag(Entity entity)
 
-// 合併 patch 到實體 NBT
+// 修改原版欄位，例如 {Health:12f}、{NoAI:1b}；不接受玩家，忽略 patch 中的 UUID、Pos、Passengers
 void mergeTag(Entity entity, CompoundTag patch)
 ```
+
+---
+
+## 規則
+
+- 實體只保留自己類別認得的 NBT key，`mergeTag` 寫入的自訂 key 會立刻消失：實體的自訂資料放 `PersistentDataContainer`
+- 物品不同：`minecraft:custom_data` 元件會保留任何 key
 
 ---
 

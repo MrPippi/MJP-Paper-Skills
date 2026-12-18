@@ -40,9 +40,16 @@ ItemStack setInt(ItemStack item, String key, int value)
 // Read the entity's full CompoundTag
 CompoundTag getTag(Entity entity)
 
-// Merge a patch into the entity's NBT
+// Change vanilla values, e.g. {Health:12f}, {NoAI:1b}; rejects players, ignores UUID, Pos and Passengers in the patch
 void mergeTag(Entity entity, CompoundTag patch)
 ```
+
+---
+
+## Rules
+
+- An entity keeps only the NBT keys its class knows, so a custom key written with `mergeTag` disappears at once: store custom entity data in the `PersistentDataContainer`
+- Items are different: the `minecraft:custom_data` component keeps any key
 
 ---
 

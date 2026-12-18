@@ -44,30 +44,57 @@ public void onLeaveZone(PlayerMoveEvent event) {
 package_name: com.example.display
 ```
 
-**Output — race countdown Boss Bar:**
+**Output — RaceCountdown.java:**
 ```java
-int duration = 60; // 60 seconds
+package com.example.display;
 
-Bukkit.getScheduler().runTaskTimer(plugin, new BukkitRunnable() {
-    int remaining = duration;
+import net.minecraft.world.BossEvent;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitRunnable;
+
+/** A countdown bar for everyone online, also for players who join while it runs. Give it its own BossBarManager: it removes all bars at the end. */
+public final class RaceCountdown extends BukkitRunnable {
+
+    private static final long TICKS_PER_SECOND = 20L;
+
+    private final Plugin plugin;
+    private final BossBarManager bars;
+    private final int durationSeconds;
+    private int remaining;
+
+    public RaceCountdown(Plugin plugin, BossBarManager bars, int durationSeconds) {
+        this.plugin = plugin;
+        this.bars = bars;
+        this.durationSeconds = durationSeconds;
+        this.remaining = durationSeconds;
+    }
+
+    /** A BukkitRunnable is started through its own method; BukkitScheduler#runTaskTimer throws UnsupportedOperationException for it. */
+    public void start() {
+        runTaskTimer(plugin, 0L, TICKS_PER_SECOND);
+    }
 
     @Override
     public void run() {
         if (remaining <= 0) {
-            bossBarManager.removeAll();
+            bars.removeAll();
             cancel();
             return;
         }
-
-        float progress = (float) remaining / duration;
         String title = "§c⏱ Time left: §f" + remaining + "§c s";
-
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            bossBarManager.update(p, title, progress);
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            bars.getOrCreate(player, title, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS); // update() ignores players without a bar
+            bars.update(player, title, (float) remaining / durationSeconds);
         }
         remaining--;
     }
-}, 0L, 20L);
+}
+```
+
+**Usage:**
+```java
+new RaceCountdown(plugin, new BossBarManager(plugin), 60).start();
 ```
 
 ---
@@ -144,7 +171,8 @@ public void refreshAllBars() {
             quest.getCompleted() + "/" + quest.getTotal() + ")";
         float progress = (float) quest.getCompleted() / quest.getTotal();
 
-        bossBarManager.update(player, title, progress);
+        bossBarManager.getOrCreate(player, title, BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
+        bossBarManager.update(player, title, progress); // does nothing for a player without a bar
     }
 }
 ```

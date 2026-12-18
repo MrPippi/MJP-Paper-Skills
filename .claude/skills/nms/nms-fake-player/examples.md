@@ -54,6 +54,11 @@ public final class ChaseBrain {
 }
 ```
 
+**Spawning it for the challenger:**
+```java
+Optional<Player> bot = botService.spawn(arena, BotNames.forPlayer(challenger.getName()), challenger);
+```
+
 **Applied in BotService's tick (`FakePlayer` appears only inside `try`, catching `LinkageError`):**
 ```java
 ChaseBrain.Steering steering = new ChaseBrain.Steering();

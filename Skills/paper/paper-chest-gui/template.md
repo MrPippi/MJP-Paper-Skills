@@ -28,7 +28,8 @@ public interface ShopMenu extends InventoryHolder {
 
     /**
      * Menu closed. Does nothing by default; menus that must return held items override it.
-     * {@code closeAll()} also calls it synchronously when the plugin is disabled: do only synchronous cleanup; to schedule a task, check {@code plugin.isEnabled()} first.
+     * Called by {@link GuiListener} while the plugin is enabled and directly by {@link Menus#closeAll()} while it is being disabled.
+     * Must be idempotent (return items only once) and do only synchronous cleanup; to schedule a task, check {@code plugin.isEnabled()} first.
      */
     default void onClose(Player player) {
     }
@@ -464,8 +465,9 @@ public final class Menus {
      * Closes every plugin menu that players have open. {@code onDisable} must call this, otherwise on server stop/reload
      * the items and temporary state in menus are never cleaned up, and players may keep "ghost items".
      *
-     * <p>{@code closeInventory()} fires {@code InventoryCloseEvent} <b>synchronously</b>, and the listener is not yet unregistered at that point;
-     * so each player has its own try/catch, and one broken handler must not leave other players' menus open.
+     * <p>{@code menu.onClose} is called here directly: inside {@code onDisable} the plugin already counts as disabled, and Paper skips the
+     * listeners of disabled plugins, so the {@code InventoryCloseEvent} fired by {@code closeInventory()} never reaches {@link GuiListener}.
+     * Each player has its own try/catch, and one broken handler must not leave other players' menus open.
      *
      * @return the number of menus actually closed
      */
@@ -473,11 +475,17 @@ public final class Menus {
         int closed = 0;
         List<Player> players = List.copyOf(plugin.getServer().getOnlinePlayers());
         for (Player player : players) {
+            if (!(player.getOpenInventory().getTopInventory().getHolder() instanceof ShopMenu menu)) {
+                continue;
+            }
             try {
-                if (player.getOpenInventory().getTopInventory().getHolder() instanceof ShopMenu) {
-                    player.closeInventory();
-                    closed++;
-                }
+                menu.onClose(player);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.SEVERE, "Menu close handler failed for " + player.getName() + " on disable", e);
+            }
+            try {
+                player.closeInventory();   // still needed after a failed onClose: the window must not outlive the plugin
+                closed++;
             } catch (RuntimeException e) {
                 plugin.getLogger().log(Level.WARNING, "Failed to close menu of " + player.getName() + " on disable", e);
             }
@@ -602,8 +610,7 @@ public final class GuiListener implements Listener {
         }
         lastClickNanos.remove(player.getUniqueId());
         try {
-            // closeAll() in onDisable reaches here synchronously: plugin.isEnabled() is false at that point,
-            // so do synchronous cleanup such as returning items; any scheduled work must check isEnabled() first, otherwise IllegalPluginAccessException is thrown
+            // Only while the plugin is enabled: during onDisable this listener is skipped and Menus.closeAll() calls onClose itself
             menu.onClose(player);
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.SEVERE, "Menu close handler failed for " + player.getName(), e);
@@ -647,7 +654,8 @@ public final class ShopPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        // Close menus first, then do other cleanup; isEnabled() is already false here; menu.onClose must do synchronous cleanup only
+        // Close menus first, then do other cleanup. isEnabled() is already false here: GuiListener no longer runs and nothing can be
+        // scheduled, so closeAll() calls menu.onClose itself, which must do synchronous cleanup only
         if (menus != null) {
             menus.closeAll();
         }

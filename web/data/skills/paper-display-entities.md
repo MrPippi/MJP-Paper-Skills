@@ -4,7 +4,7 @@ title: Paper Display Entities
 titleZh: Paper Display 實體
 description: Paper display entities - TextDisplay holograms, ItemDisplay / BlockDisplay showcases and interpolated animations without armor stands or packets; non-persistent entities rebuilt on chunk load, PDC cleanup of duplicates and per-player holograms. Runtime-verified on Paper and Folia.
 descriptionZh: Paper Display 實體：TextDisplay 全息字、ItemDisplay／BlockDisplay 展示與插值動畫，不用盔甲座或封包；非持久化實體在區塊載入時重建、以 PDC 清掉重複、只給單一玩家看。已在 Paper 與 Folia 實機驗證。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-display
 categoryLabel: Paper 顯示
@@ -19,7 +19,7 @@ triggerKeywords:
   - "display entity"
   - "插值動畫"
   - "浮空文字"
-updatedAt: "2026-11-28"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-display-entities/SKILL.md
 featured: false
 ---
@@ -86,5 +86,6 @@ display.setTransformation(new Transformation(translation, new AxisAngle4f(angle,
 
 ## 執行緒安全
 
+- `onDisable` 直接移除實體；停用中的插件不能排程（`IllegalPluginAccessException`）
 - 生成會改世界：在位置的區域排程器執行（Paper 上就是主執行緒）；修改現役實體走它的實體排程器
 - Folia 上不同區域的區塊事件可能同時執行，`Holograms` 的 Map 用 `ConcurrentHashMap`

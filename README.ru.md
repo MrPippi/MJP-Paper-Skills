@@ -133,7 +133,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | Игроки | [`nms-fake-player`](Skills/nms/nms-fake-player/SKILL.md) | Фейковые игроки (боты) на базе ServerPlayer без клиента |
 | Данные | [`nms-nbt-manipulation`](Skills/nms/nms-nbt-manipulation/SKILL.md) | Чтение и запись NBT через CompoundTag для предметов, сущностей и блок-сущностей |
 | Данные | [`nms-data-component`](Skills/nms/nms-data-component/SKILL.md) | Компоненты предметов через DataComponentType |
-| Мир | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | Пользовательские блок-сущности с NBT, тиками и синхронизацией с клиентом |
+| Мир | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | Пользовательские блок-сущности на основе ванильных блоков, с сохранением данных и тиками |
 | Мир | [`nms-chunk-access`](Skills/nms/nms-chunk-access/SKILL.md) | Прямой доступ к блокам через LevelChunk и ChunkSection |
 | Мир | [`nms-particle-effect`](Skills/nms/nms-particle-effect/SKILL.md) | Эффекты частиц через ClientboundLevelParticlesPacket |
 | Отображение | [`nms-scoreboard`](Skills/nms/nms-scoreboard/SKILL.md) | Скорборды, цели и команды |

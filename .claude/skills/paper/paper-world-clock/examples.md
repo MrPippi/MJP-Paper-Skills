@@ -5,7 +5,7 @@
 **Input:**
 ```
 world: survival
-day: 20 min (vanilla), night: 5 min
+day: unchanged, night: 5 min (vanilla: 8 min 20 s)
 ```
 
 **Output — switch the clock rate when the time of day crosses dusk and dawn; a 100-tick check is precise enough:**
@@ -18,12 +18,13 @@ import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
-/** Night (13000..23000) runs 2x faster: vanilla night is 10 min, so it takes 5. */
+/** Night (13000..23000) is 10000 ticks = 500 s at the normal rate; 500 / 300 makes it last 5 minutes. */
 public final class ShortNights {
 
     private static final long DUSK = 13000L;
     private static final long DAWN = 23000L;
-    private static final float NIGHT_RATE = 2.0f;
+    private static final float NORMAL_NIGHT_SECONDS = (DAWN - DUSK) / 20.0f;
+    private static final float NIGHT_RATE = NORMAL_NIGHT_SECONDS / 300.0f;
 
     private ShortNights() {
     }
@@ -80,4 +81,4 @@ public final class ArenaClock {
 ```
 
 - Only the arena world is affected: pause and rate are stored per world even though every overworld-type world uses the `minecraft:overworld` clock
-- Combine with `TimeLock` so `/time set` from staff cannot move the frozen sunset during the match
+- Combine with `TimeLock` so `/time set` from staff cannot move the frozen sunset during the match; `WorldTime.freeze` sets the time through `TimeLock.allow(...)`, so the lock does not block the plugin itself

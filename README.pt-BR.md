@@ -133,7 +133,7 @@ Descreva a funcionalidade em linguagem natural. A ferramenta compara o seu pedid
 | Jogadores | [`nms-fake-player`](Skills/nms/nms-fake-player/SKILL.md) | Jogadores falsos (bots) com ServerPlayer sem cliente |
 | Dados | [`nms-nbt-manipulation`](Skills/nms/nms-nbt-manipulation/SKILL.md) | Leitura e escrita de NBT com CompoundTag em itens, entidades e block entities |
 | Dados | [`nms-data-component`](Skills/nms/nms-data-component/SKILL.md) | Componentes de item com DataComponentType |
-| Mundo | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | Block entities personalizadas com NBT, ticks e sincronização com o cliente |
+| Mundo | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | Block entities personalizadas sobre blocos vanilla, com dados persistentes e ticks |
 | Mundo | [`nms-chunk-access`](Skills/nms/nms-chunk-access/SKILL.md) | Acesso direto a blocos via LevelChunk e ChunkSection |
 | Mundo | [`nms-particle-effect`](Skills/nms/nms-particle-effect/SKILL.md) | Efeitos de partículas com ClientboundLevelParticlesPacket |
 | Exibição | [`nms-scoreboard`](Skills/nms/nms-scoreboard/SKILL.md) | Scoreboards, objetivos e times |

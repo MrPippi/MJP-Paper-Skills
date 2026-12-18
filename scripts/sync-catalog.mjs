@@ -193,8 +193,10 @@ for (const scenario of scenarioConfig.scenarios) {
       problems.push(`verify/runtime/scenarios.json: ${scenario.id} uses undefined plugin ${name}`);
       continue;
     }
-    const [group, id] = plugin.templates.split('/');
-    if (!fs.existsSync(path.join(REPO_ROOT, 'Skills', group, id, 'SKILL.md'))) problems.push(`verify/runtime/scenarios.json: plugin ${name} builds from missing skill ${plugin.templates}`);
+    for (const templates of [plugin.templates].flat()) {
+      const [group, id] = templates.split('/');
+      if (!fs.existsSync(path.join(REPO_ROOT, 'Skills', group, id, 'SKILL.md'))) problems.push(`verify/runtime/scenarios.json: plugin ${name} builds from missing skill ${templates}`);
+    }
   }
 }
 

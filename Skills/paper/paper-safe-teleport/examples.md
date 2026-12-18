@@ -96,7 +96,7 @@ permissions:
 Key points:
 - The command only issues the request; warmup, search, and re-validation all live in `SafeTeleportService`
 - The pool serves only the target world; requests for other worlds naturally fall back to a live search
-- After switching to [`paper-combat-tag`](../paper-combat-tag/SKILL.md): `TeleportGuard.blockWhileTagged(combatTagService::isTagged)`
+- After switching to [`paper-combat-tag`](../paper-combat-tag/SKILL.md): get its `CombatTagApi` from the `ServicesManager` and use `TeleportGuard.blockWhileTagged(combatTagApi::isTagged)`
 
 ---
 
@@ -110,6 +110,8 @@ scenario: the player's home was rebuilt (floor dug out, flooded with lava), so i
 
 **Output — home landing-spot resolution (main thread; make sure the chunk is loaded first):**
 ```java
+package com.example.teleport;
+
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -145,7 +147,7 @@ public final class HomeTeleporter {
         UUID originWorld = player.getWorld().getUID();
 
         world.getChunkAtAsync(home.getBlockX() >> CHUNK_SHIFT, home.getBlockZ() >> CHUNK_SHIFT)
-            .whenComplete((chunk, err) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+            .whenComplete((chunk, err) -> onMain(() -> {
                 Player p = plugin.getServer().getPlayer(id);
                 if (p == null || !p.isOnline()) return;
                 Optional<String> denied = guard.denyReason(p);
@@ -158,7 +160,7 @@ public final class HomeTeleporter {
                     return;
                 }
                 // Original spot still safe -> use it; otherwise find the nearest safe spot; if none, refuse instead of forcing the teleport
-                Optional<Location> target = SafeLocationRules.evaluate(world, home.getBlockX(), home.getBlockZ())
+                Optional<Location> target = savedSpot(world, home)
                     .or(() -> SafeLocationRules.findNearby(world, home, SEARCH_RADIUS));
                 if (target.isEmpty()) {
                     p.sendMessage(MM.deserialize("<red>Your home is blocked or unsafe. No safe spot nearby."));
@@ -168,7 +170,7 @@ public final class HomeTeleporter {
                 dest.setYaw(home.getYaw());
                 dest.setPitch(home.getPitch());
                 p.teleportAsync(dest, TeleportCause.PLUGIN).whenComplete((ok, tpErr) ->
-                    plugin.getServer().getScheduler().runTask(plugin, () -> {
+                    onMain(() -> {
                         Player after = plugin.getServer().getPlayer(id);
                         if (after != null) {
                             after.sendMessage(MM.deserialize(
@@ -177,11 +179,31 @@ public final class HomeTeleporter {
                     }));
             }));
     }
+
+    /** The saved height, not the surface above it. One block higher covers homes set while standing on a slab or carpet. */
+    private static Optional<Location> savedSpot(World world, Location home) {
+        return SafeLocationRules.evaluateAt(world, home.getBlockX(), home.getBlockY(), home.getBlockZ())
+            .or(() -> SafeLocationRules.evaluateAt(world, home.getBlockX(), home.getBlockY() + 1, home.getBlockZ()));
+    }
+
+    /**
+     * Directly when already on the main thread, which is where getChunkAtAsync completes: the chunk may be unloaded again one tick
+     * later, and an unloaded chunk counts as unsafe. Gives up while the plugin is being disabled (runTask would throw).
+     */
+    private void onMain(Runnable body) {
+        if (!plugin.isEnabled()) return;
+        if (plugin.getServer().isPrimaryThread()) {
+            body.run();
+        } else {
+            plugin.getServer().getScheduler().runTask(plugin, body);
+        }
+    }
 }
 ```
 
 Key points:
-- A home is a location the player chose, so **keep the original spot first**; only search nearby when it is unsafe
+- A home is a location the player chose, so **keep the original spot first**, at its saved height (`evaluateAt`); `evaluate` would move a home in a cave, basement or upper floor to the surface
+- Only when the saved spot is unsafe, `findNearby` looks for the nearest safe spot, and that one is on the surface
 - `findNearby` only looks at loaded chunks, so call `getChunkAtAsync` first
 - RTP and homes share the same rules class and do not reimplement it
 
@@ -264,7 +286,7 @@ public final class PairRtpQueue {
 
     private void dispatch(UUID first, UUID second, World world) {
         finder.find(world, settings.minRadius(), settings.maxRadius(), settings.maxAttempts())
-            .whenComplete((found, err) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+            .whenComplete((found, err) -> onMain(() -> {
                 Player a = plugin.getServer().getPlayer(first);
                 Player b = plugin.getServer().getPlayer(second);
                 if (err != null || found.isEmpty() || a == null || b == null) {
@@ -288,6 +310,16 @@ public final class PairRtpQueue {
                 tell(a, "<green>Teleported with your partner!");
                 tell(b, "<green>Teleported with your partner!");
             }));
+    }
+
+    /** Directly on the main thread if possible: one tick later the found chunk may be unloaded and findNearby would find nothing. */
+    private void onMain(Runnable body) {
+        if (!plugin.isEnabled()) return;
+        if (plugin.getServer().isPrimaryThread()) {
+            body.run();
+        } else {
+            plugin.getServer().getScheduler().runTask(plugin, body);
+        }
     }
 
     private static void tell(Player player, String message) {

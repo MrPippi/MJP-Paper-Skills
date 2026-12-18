@@ -18,14 +18,14 @@ The point is not how to display them, but how to keep players from duplicating i
 - Always cancel clicks and drags on the top menu; also cancel Shift-clicks, number keys, double-clicks, and offhand swaps in the **bottom inventory**, otherwise items get moved into the menu or pulled out of it
 - **Revalidate** state on every click (permission, balance, whether the listing still exists); never trust what is drawn on screen
 - After async work completes, switch back to the main thread and confirm the menu is **still open** before updating it
-- Close every open menu in `onDisable` to avoid "ghost items"; guard the `InventoryCloseEvent` handler with `plugin.isEnabled()`
+- Close every open menu in `onDisable` to avoid "ghost items", and call each menu's `onClose` directly there: Paper does not deliver events to a plugin that is being disabled, so the `InventoryCloseEvent` listener never runs
 
 > For form input and confirmation dialogs (yes/no), prefer [`paper-dialog-ui`](../paper-dialog-ui/SKILL.md); no chest slots needed.
 > Use `nms-custom-menu` when you need an NMS `AbstractContainerMenu` (custom container logic, special slots).
 
 ## Paper Version Requirements
 
-- Paper 1.21.11 / 26.3 (same template for both; `InventoryView` became an interface in 26.2, and this skill only uses `event.getInventory()` and `player.getOpenInventory()`, so it compiles on both)
+- Paper 1.21.11 / 26.3 (same template for both; `InventoryView` is an interface on both, and this skill only uses `event.getInventory()` and `player.getOpenInventory()`, so it compiles on both)
 - Pure Paper API, no Paperweight needed
 - **Spigot**: Core portable — `InventoryHolder` and the click guard are Bukkit API; replace Adventure names/titles, `ItemStack#editMeta` and the `TOOLTIP_DISPLAY` data component
 
@@ -143,7 +143,8 @@ src/main/resources/
 - Return to the main thread with `Menus.openOnMain` / `updateIfStillOpen`: they already include the three checks "plugin still enabled -> player still online -> menu still open"
 - Rapid clicking/paging: synchronous redraws compute against the current state on every click; async loads use `LatestOnly` to discard stale results
 - To open another menu or close the window inside an `InventoryClickEvent`, use `openNextTick` / `closeNextTick`
-- Inside the `InventoryCloseEvent` handler (`onClose`), run `if (!plugin.isEnabled()) return;` before scheduling any task; `closeAll()` in `onDisable` triggers it synchronously, and scheduling then throws `IllegalPluginAccessException`; synchronous cleanup such as returning items should still run
+- During `onDisable` the plugin already counts as disabled: its listeners are skipped and scheduling throws `IllegalPluginAccessException`. `closeAll()` therefore calls `menu.onClose(player)` itself; inside `onClose`, do synchronous cleanup such as returning items first and check `plugin.isEnabled()` before scheduling anything
+- `onClose` must be idempotent (a `returned` flag): it returns items once, whichever path calls it
 - See [`references/paper-threading.md`](references/paper-threading.md)
 
 ## Fallback
@@ -155,8 +156,8 @@ src/main/resources/
 | Item bought but no money deducted / charged twice | Trusted the screen, or double-clicked | Revalidate on every click; debounce; do not give the item if payment fails |
 | Async result overwrites the new screen | An older request returned later | Take a ticket with `LatestOnly`; discard stale results |
 | NPE / wrong menu opened after async returns | The player went offline or closed the menu | `Menus.updateIfStillOpen` (main thread + still-open check) |
-| `IllegalPluginAccessException` (on disable) | The `InventoryCloseEvent` handler schedules work inside `onDisable` | Check `plugin.isEnabled()` before scheduling (blocks scheduling only, not synchronous cleanup) |
-| Players have extra/missing items after a server restart | `onDisable` did not close menus | `Menus.closeAll()`, and return held items in `onClose` |
+| `IllegalPluginAccessException` (on disable) | A menu's `onClose`, called by `closeAll()` inside `onDisable`, schedules work | Check `plugin.isEnabled()` before scheduling (blocks scheduling only, not synchronous cleanup) |
+| Players have extra/missing items after a server restart | `onDisable` did not close menus, or relied on `InventoryCloseEvent` to return items (a disabled plugin's listeners are skipped) | `Menus.closeAll()`, which calls `onClose` directly; return held items there, once |
 | Items vanish when the inventory is full | The return value of `addItem` was ignored | `PlayerItems.giveOrDrop` |
 | Cursor or items get messed up when opening a new menu directly in a click event | Container swapped within the same event | `openNextTick` |
 | Icons display in italics | Bukkit italicizes custom names by default | `Icons` turns italics off globally |

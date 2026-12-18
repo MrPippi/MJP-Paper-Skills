@@ -86,13 +86,16 @@ public final class WorldTime {
     private WorldTime() {
     }
 
-    /** Sets the time and stops the clock. Returns false for worlds without a clock (the Nether). */
+    /**
+     * Sets the time and stops the clock. Returns false for worlds without a clock (the Nether).
+     * {@code time} is the clock's total ticks, so 6000 is noon of day 0 (the day count and moon phase go back too).
+     */
     public static boolean freeze(World world, long time) {
         WorldClock clock = world.getDefaultClock();
         if (clock == null) {
             return false;
         }
-        world.setFullTime(clock, time);
+        TimeLock.allow(() -> world.setFullTime(clock, time));    // our own change: not blocked by a TimeLock on this world
         world.setClockPaused(clock, true);
         return true;
     }
@@ -131,7 +134,6 @@ public final class WorldTime {
 // @only 26.3
 package com.example.clock;
 
-import org.bukkit.World;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.ClockTimeSkipEvent;
@@ -140,10 +142,17 @@ import org.bukkit.event.world.TimeSkipEvent;
 import java.util.Set;
 
 /**
- * Blocks time changes in locked worlds. In 26.3 {@link TimeSkipEvent} extends {@link ClockTimeSkipEvent} and carries the
- * world; listening to it covers /time, World#setTime and night skips. Cancelling keeps the time.
+ * Blocks time changes in locked worlds: /time, World#setTime / setFullTime and night skips. Cancelling keeps the time.
+ * The plugin's own changes also fire the event (reason CUSTOM); wrap them in {@link #allow} or they are blocked as well.
+ *
+ * <p>In 26.3 {@link TimeSkipEvent} extends {@link ClockTimeSkipEvent} and carries the world. With {@code time.affects-all-worlds}
+ * enabled in Paper's global config, only the plain {@link ClockTimeSkipEvent} without a world is fired and the change applies to
+ * every world, so it is blocked as soon as any world is locked.
  */
 public final class TimeLock implements Listener {
+
+    /** Set only while {@link #allow} runs; events fire synchronously, so nothing else gets through. Main thread only. */
+    private static boolean ownChange;
 
     private final Set<String> lockedWorlds;
     private final Set<String> nightSkipAllowed;
@@ -153,16 +162,33 @@ public final class TimeLock implements Listener {
         this.nightSkipAllowed = Set.copyOf(nightSkipAllowed);
     }
 
+    /** Runs a time change made by this plugin without any {@code TimeLock} of this plugin cancelling it. */
+    public static void allow(Runnable change) {
+        boolean previous = ownChange;
+        ownChange = true;
+        try {
+            change.run();
+        } finally {
+            ownChange = previous;
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
-    public void onTimeSkip(TimeSkipEvent event) {
-        World world = event.getWorld();
-        if (!lockedWorlds.contains(world.getName())) {
+    public void onTimeSkip(ClockTimeSkipEvent event) {
+        if (ownChange) {
             return;
         }
         boolean nightSkip = event.getSkipReason() == ClockTimeSkipEvent.SkipReason.NIGHT_SKIP;
-        if (!nightSkip || !nightSkipAllowed.contains(world.getName())) {
+        boolean blocked = event instanceof TimeSkipEvent perWorld
+                ? blocks(perWorld.getWorld().getName(), nightSkip)
+                : lockedWorlds.stream().anyMatch(world -> blocks(world, nightSkip));
+        if (blocked) {
             event.setCancelled(true);
         }
+    }
+
+    private boolean blocks(String world, boolean nightSkip) {
+        return lockedWorlds.contains(world) && !(nightSkip && nightSkipAllowed.contains(world));
     }
 }
 ```
@@ -235,7 +261,9 @@ src/main/java/com/example/clock/
 | Freeze | Set the time first, then pause; a paused clock does not advance even with a rate set (verified) |
 | Day length | `rate = 20 min / desired length`; affects the day/night cycle and everything driven by the clock |
 | Per world | Pause / rate / time are per world (observed on 26.3 build 273); apply them to each world explicitly |
-| Blocking changes | Listen to `TimeSkipEvent` (26.3: a `ClockTimeSkipEvent` subclass with `getWorld()`) and cancel it; `SkipReason.NIGHT_SKIP` is sleeping |
+| Blocking changes | Listen to `ClockTimeSkipEvent` and cancel it; per world it is a `TimeSkipEvent` with `getWorld()`. `SkipReason.NIGHT_SKIP` is sleeping |
+| Own changes in a locked world | `setFullTime` / `setTime` fire the same event (reason `CUSTOM`) and do nothing when it is cancelled; wrap them in `TimeLock.allow(...)` (`WorldTime.freeze` does) |
+| `time.affects-all-worlds: true` (Paper global config) | Only a plain `ClockTimeSkipEvent` without a world is fired; a listener for `TimeSkipEvent` alone never sees it |
 | Old code | `World#setTime` still works on 26.3 and maps to the default clock, but cannot pause or change the rate |
 
 ## Fallback
@@ -244,6 +272,7 @@ src/main/java/com/example/clock/
 |------|------|------|
 | `NullPointerException` in the Nether | `getDefaultClock()` returns `null` there | Check for `null` (the helpers return false) |
 | Settings lost after a world is unloaded and loaded again by another plugin | Applied only in `onEnable` | Also apply in `WorldLoadEvent` |
+| A locked world is paused at the wrong time | `TimeLock` cancelled the plugin's own `setFullTime` | Change the time inside `TimeLock.allow(...)` |
 | `/time set` still works in a locked world | Listener not registered, or it filtered by the wrong world name | Register `TimeLock`; compare `event.getWorld().getName()` |
 | Sleeping no longer skips the night anywhere | All `NIGHT_SKIP` events cancelled | Allow `NIGHT_SKIP` for worlds in `nightSkipAllowed` |
 | `NoClassDefFoundError: io/papermc/paper/world/WorldClock` | Running on 1.21.11 | This skill is 26.3 only; use the `advance_time` game rule there |

@@ -133,7 +133,7 @@ Describe the feature in plain language. The tool matches your request against ea
 | Players | [`nms-fake-player`](Skills/nms/nms-fake-player/SKILL.md) | Client-less ServerPlayer fake players (bots) |
 | Data | [`nms-nbt-manipulation`](Skills/nms/nms-nbt-manipulation/SKILL.md) | Read and write CompoundTag NBT on items, entities and block entities |
 | Data | [`nms-data-component`](Skills/nms/nms-data-component/SKILL.md) | DataComponentType item components |
-| World | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | Custom block entities with NBT, ticking and client sync |
+| World | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | Custom block entities on vanilla blocks, with persistent data and ticking |
 | World | [`nms-chunk-access`](Skills/nms/nms-chunk-access/SKILL.md) | Direct LevelChunk and ChunkSection block access |
 | World | [`nms-particle-effect`](Skills/nms/nms-particle-effect/SKILL.md) | Particle effects via ClientboundLevelParticlesPacket |
 | Display | [`nms-scoreboard`](Skills/nms/nms-scoreboard/SKILL.md) | Scoreboards, objectives and teams |

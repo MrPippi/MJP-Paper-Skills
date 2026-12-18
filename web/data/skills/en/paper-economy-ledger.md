@@ -73,6 +73,8 @@ plugin.getServer().getServicesManager().register(
 - Player input goes through `AmountParser`, not `Double.parseDouble` (which accepts `NaN` and `1e3`)
 - Always add with `Math.addExact` plus a cap check; overflow returns `INVALID_AMOUNT`; any non-`OK` result guarantees the balance is unchanged
 - `Economy.format()` may contain legacy color codes and must not be fed into MiniMessage; use `LegacyComponentSerializer` or plain text
+- `SqliteLedgerStore` stores accounts, balances and the transaction log, one SQL transaction per batch; `InMemoryLedgerStore` is for tests only, every balance is gone after a restart
+- When `Escrow.trade` returns `SETTLEMENT_FAILED` the buyer has been refunded but the goods were already handed over: the caller must move them back
 - Vault types appear only in the `vault/` package; check `isPluginEnabled("Vault")` before constructing
 
 ---
@@ -80,4 +82,4 @@ plugin.getServer().getServicesManager().register(
 ## Thread Safety
 
 - `Ledger` / `Escrow` assume a single thread; `EconomyApi` and the Vault provider are restricted to the main thread
-- Persistence runs only on a single writer thread, and `onDisable` drains the queue synchronously
+- Persistence runs only on a single writer thread; `onDisable` first drains the queue synchronously, then closes the database

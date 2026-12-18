@@ -4,7 +4,7 @@ title: NMS Attribute Modifier
 titleZh: NMS 屬性修改器
 description: Dynamically modify entity attributes via NMS AttributeMap/AttributeModifier for RPG buff/debuff systems on Paper 26.x with official Mojang names.
 descriptionZh: 透過 NMS AttributeMap/AttributeModifier 動態修改實體屬性，實現 RPG 裝備加成與 Buff/Debuff 系統。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: nms-entity
 categoryLabel: NMS 實體
@@ -21,7 +21,7 @@ triggerKeywords:
   - "MOVEMENT_SPEED"
   - "屬性加成"
   - "Buff Debuff"
-updatedAt: "2026-04-30"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-attribute-modifier/SKILL.md
 featured: false
 ---
@@ -52,7 +52,8 @@ featured: false
 // 取得屬性最終值（含所有 modifier 計算後）
 double hp = AttributeUtil.getValue(player, Attributes.MAX_HEALTH);
 
-// 新增加法 modifier（+10 攻擊力）
+// 新增加法 modifier（+10 攻擊力）；暫時性、不存檔，重新登入或重生後要再加一次
+// 需要隨實體存檔（例如 Boss）時用 addPermanentModifier
 AttributeUtil.addModifier(player, Attributes.ATTACK_DAMAGE,
     ModifierBuilder.addition("myplugin", "sword_bonus", 10.0));
 
@@ -67,10 +68,10 @@ AttributeUtil.removeModifier(player, Attributes.ATTACK_DAMAGE,
 // 加法（baseValue + amount）
 AttributeModifier mod = ModifierBuilder.addition("myplugin", "buff_id", 5.0);
 
-// 倍乘基底（baseValue + baseValue * amount）
+// 倍乘基底：base 為基礎值加上所有加法，多個相加
 AttributeModifier mod = ModifierBuilder.multiplyBase("myplugin", "speed_boost", 0.2);
 
-// 倍乘全部（totalValue * (1 + amount)）
+// 倍乘全部：最後乘上 (1 + amount)，多個相乘
 AttributeModifier mod = ModifierBuilder.multiplyTotal("myplugin", "debuff", -0.1);
 ```
 

@@ -1,0 +1,5 @@
+name: DisableProbe
+version: '1.0'
+main: com.example.probe.disable.DisableProbe
+api-version: '${apiVersion}'
+depend: [ShopGui, Holograms]

@@ -133,7 +133,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 玩家 | [`nms-fake-player`](Skills/nms/nms-fake-player/SKILL.md) | 没有客户端的 ServerPlayer 假玩家（机器人） |
 | 数据 | [`nms-nbt-manipulation`](Skills/nms/nms-nbt-manipulation/SKILL.md) | 读写物品、实体和方块实体上的 CompoundTag NBT |
 | 数据 | [`nms-data-component`](Skills/nms/nms-data-component/SKILL.md) | DataComponentType 物品组件 |
-| 世界 | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | 具备 NBT、Tick 和客户端同步的自定义方块实体 |
+| 世界 | [`nms-block-entity`](Skills/nms/nms-block-entity/SKILL.md) | 以原版方块为载体的自定义方块实体，含持久数据与 Tick |
 | 世界 | [`nms-chunk-access`](Skills/nms/nms-chunk-access/SKILL.md) | 直接访问 LevelChunk 和 ChunkSection 方块 |
 | 世界 | [`nms-particle-effect`](Skills/nms/nms-particle-effect/SKILL.md) | 通过 ClientboundLevelParticlesPacket 产生粒子效果 |
 | 显示 | [`nms-scoreboard`](Skills/nms/nms-scoreboard/SKILL.md) | 计分板、Objective 和 Team |

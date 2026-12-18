@@ -131,12 +131,18 @@ package com.example.nbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 
+import java.util.List;
+
 @SuppressWarnings("UnstableApiUsage")
 public final class EntityNbtHelper {
+
+    /** Identity, position and passengers belong to the world, not to the entity's data: changing them by load() corrupts its tracking. */
+    private static final List<String> PROTECTED_KEYS = List.of("id", "UUID", "Pos", "Passengers");
 
     private EntityNbtHelper() {}
 
@@ -152,19 +158,27 @@ public final class EntityNbtHelper {
         return output.buildResult();
     }
 
-    /** Reads a custom tag from the entity (custom keys other than custom_name, Tags, etc.). */
+    /** Reads a top-level string of the entity's vanilla NBT. For your own data use the PersistentDataContainer, see {@link #mergeTag}. */
     public static String getString(org.bukkit.entity.Entity entity, String key, String def) {
         return getTag(entity).getStringOr(key, def);
     }
 
     /**
-     * Merges a CompoundTag back into the entity (load/merge).
-     * Must be called on the main thread and must not overwrite UUID/position.
+     * Changes vanilla values of an entity, like /data merge entity: {@code {Health:12f}}, {@code {NoAI:1b}}. Must be called on the main thread.
+     * Keys the entity class does not know are dropped right away, so this cannot store custom data. UUID, position and passengers in
+     * the patch are ignored; teleport with the Bukkit API.
+     *
+     * @throws IllegalArgumentException for players: load() is only valid before a player joins, and would desync client and server
      */
     public static void mergeTag(org.bukkit.entity.Entity entity, CompoundTag patch) {
         Entity nms = ((CraftEntity) entity).getHandle();
+        if (nms instanceof Player) {
+            throw new IllegalArgumentException("Cannot merge NBT into a player; use the Bukkit API or the PersistentDataContainer");
+        }
+        CompoundTag changes = patch.copy();
+        PROTECTED_KEYS.forEach(changes::remove);
         CompoundTag current = getTag(entity);
-        current.merge(patch);
+        current.merge(changes);
         nms.load(TagValueInput.create(ProblemReporter.DISCARDING, nms.registryAccess(), current));
     }
 }
@@ -226,6 +240,7 @@ src/main/java/com/example/
 | Error | Cause | Solution |
 |------|------|------|
 | `getTag()` / `getOrCreateTag()` method not found | Since 1.20.5 item NBT lives in the `minecraft:custom_data` component | Use `ItemNbtHelper` (`DataComponents.CUSTOM_DATA` + `CustomData.update()`) |
-| Entity misbehaves after merging data | `load()` overwrote position/UUID | Remove the `Pos` and `UUID` keys from the patch before merging |
+| Entity duplicates, vanishes or cannot be targeted after merging data | `load()` overwrote its position or UUID while it is tracked by the world | Use `mergeTag`, which ignores `id`, `UUID`, `Pos` and `Passengers` |
+| `IllegalArgumentException: Cannot merge NBT into a player` | `load()` on an online player resets state the client does not learn about | Change players through the Bukkit API |
 | `ClassCastException: CraftEntity` | A plugin replaced the entity implementation | Use `nms-reflection-bridge` to obtain the handle |
-| NBT key disappears (after reload) | PersistentDataContainer not used | For persistence across restarts, use PDC or SQL |
+| Custom entity NBT key is gone right after writing | Entities keep only the keys their class reads; unknown ones are dropped by `load()` | Store custom entity data in the PersistentDataContainer (examples.md, Example 3); items are different, their `custom_data` component keeps any key |

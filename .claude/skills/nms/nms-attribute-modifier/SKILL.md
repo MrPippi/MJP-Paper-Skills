@@ -96,9 +96,24 @@ public final class AttributeUtil {
         getInstance(entity, attribute).ifPresent(inst -> inst.setBaseValue(value));
     }
 
-    /** Adds an AttributeModifier (removes any existing one with the same id first). */
+    /**
+     * Adds a temporary modifier, replacing one with the same id. It is never saved, so a buff cannot outlive a crash or a missed
+     * removal; add it again when the player joins or respawns.
+     */
     public static void addModifier(LivingEntity entity, Holder<Attribute> attribute,
                                    AttributeModifier modifier) {
+        getInstance(entity, attribute).ifPresent(inst -> {
+            inst.removeModifier(modifier.id());   // also one that was saved permanently earlier
+            inst.addTransientModifier(modifier);
+        });
+    }
+
+    /**
+     * Adds a modifier that is saved with the entity and stays until {@link #removeModifier} is called, even after the plugin is gone.
+     * For mobs that must keep it across chunk unloads; a player still loses it on death.
+     */
+    public static void addPermanentModifier(LivingEntity entity, Holder<Attribute> attribute,
+                                            AttributeModifier modifier) {
         getInstance(entity, attribute).ifPresent(inst -> {
             inst.removeModifier(modifier.id());
             inst.addPermanentModifier(modifier);
@@ -141,10 +156,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 /**
  * AttributeModifier builder.
  *
- * Operation descriptions:
- *  ADDITION        — addition: baseValue + amount
- *  MULTIPLY_BASE   — multiply base: baseValue + baseValue * amount
- *  MULTIPLY_TOTAL  — multiply total: totalValue * (1 + amount)
+ * Operations, applied in this order:
+ *  ADD_VALUE             — base = baseValue + sum of all amounts
+ *  ADD_MULTIPLIED_BASE   — total = base + base * amount, for each modifier (they add up: two of +0.5 give x2.0)
+ *  ADD_MULTIPLIED_TOTAL  — total = total * (1 + amount), for each modifier (they multiply: two of +0.5 give x2.25)
  */
 public final class ModifierBuilder {
 
@@ -159,7 +174,7 @@ public final class ModifierBuilder {
         );
     }
 
-    /** Creates a multiply-base modifier (e.g. +10% attack damage). */
+    /** Creates a multiply-base modifier (e.g. 0.1 = +10% of the base value including all additions). */
     public static AttributeModifier multiplyBase(String namespace, String path, double multiplier) {
         return new AttributeModifier(
             Identifier.fromNamespaceAndPath(namespace, path),
@@ -199,7 +214,8 @@ src/main/java/com/example/
 
 | Error | Cause | Solution |
 |------|------|------|
-| `getInstance` returns empty | The entity does not support the attribute | Verify the EntityType supports it (e.g. Slime has no ATTACK_DAMAGE) |
+| `getInstance` returns empty | The entity does not support the attribute | Verify the EntityType supports it (e.g. Cow has no ATTACK_DAMAGE) |
 | Modifier has no effect | Wrong Operation chosen | Check the Operation descriptions and pick the correct calculation |
-| Attribute value reset | Modifiers are lost after the entity dies or respawns | Reapply the modifier in EntitySpawnEvent |
-| `addModifier` throws IllegalArgumentException | An identical Identifier already exists | Call `removeModifier()` first |
+| Player's bonus is gone after death or rejoining | A respawn creates a new player entity without plugin modifiers, and temporary ones are not saved | Apply it again in `PlayerPostRespawnEvent` and `PlayerJoinEvent` |
+| A buff never ends | It was added permanently and the server stopped before the removal task ran, so it was saved with the player | Use `addModifier` (temporary); `removeModifier` with the same id clears the saved one |
+| `IllegalArgumentException: Modifier is already applied on this attribute!` | `AttributeInstance#addTransientModifier` / `addPermanentModifier` called directly with an id that exists | Use the `AttributeUtil` methods, which remove it first |

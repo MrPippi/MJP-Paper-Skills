@@ -1,0 +1,12 @@
+vault-currency: coins
+currencies:
+  coins:
+    symbol: "$"
+    decimals: 2
+    pattern: "#,##0"
+    starting-balance: "0"
+  gems:
+    symbol: "G"
+    decimals: 0
+    pattern: "#,##0"
+    starting-balance: "0"

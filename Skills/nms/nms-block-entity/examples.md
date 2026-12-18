@@ -26,26 +26,37 @@ public void onInteract(PlayerInteractEvent event) {
 
 ---
 
-## Example 2: Modify BlockEntity data and sync to clients
+## Example 2: Place a generator and charge it
 
 **Input:**
 ```
 package_name: com.example.block
+base_block: BARREL
 ```
 
-**Output — command that charges a BlockEntity (must run on the main thread):**
+**Output — main thread only:**
 ```java
+private CustomBlockEntities generators;
+
+@Override
+public void onEnable() {
+    generators = new CustomBlockEntities(this);
+    generators.start();   // also restores generators in chunks that are already loaded
+}
+
+public void createGenerator(Player player, Block block) {
+    generators.place(block, player.getName());
+}
+
 public void chargeGenerator(Location loc, int amount) {
-    BlockEntityHelper.getCustom(loc).ifPresent(be -> {
-        int newEnergy = Math.min(be.getStoredEnergy() + amount, 1000);
-        be.setStoredEnergy(newEnergy); // markDirtyAndSync() is already called internally
-    });
+    BlockEntityHelper.getCustom(loc).ifPresent(be ->
+        be.setStoredEnergy(be.getStoredEnergy() + amount)); // capped at MAX_ENERGY and marked for saving
 }
 ```
 
 ---
 
-## Example 3: Ticker auto-charges every second
+## Example 3: Different logic per second
 
 **Input:**
 ```
@@ -53,39 +64,31 @@ package_name: com.example.block
 has_ticker: true
 ```
 
-**Output — CustomBlockEntityTicker adds 10 energy every 20 ticks (already built into the SKILL.md template):**
+Vanilla calls a `BlockEntityTicker` that belongs to the *block*, and a barrel has none, so `CustomBlockEntities` ticks the blocks itself.
+Change `tickSecond()` for other logic, for example turning energy into items (`BarrelBlockEntity` is a `Container`):
+
 ```java
-// Return the Ticker from the custom block's getTicker() method
-@Override
-@Nullable
-public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
-        Level level, BlockState state, BlockEntityType<T> type) {
-    if (level.isClientSide()) return null;
-    return createTickerHelper(type, MY_BLOCK_ENTITY_TYPE, new CustomBlockEntityTicker());
+void tickSecond() {
+    if (getStoredEnergy() < 100) {
+        setStoredEnergy(getStoredEnergy() + 10);
+        return;
+    }
+    org.bukkit.inventory.Inventory inventory = new org.bukkit.craftbukkit.inventory.CraftInventory(this);
+    if (inventory.addItem(org.bukkit.inventory.ItemStack.of(org.bukkit.Material.DIAMOND)).isEmpty()) {
+        setStoredEnergy(0);
+    }
 }
 ```
 
 ---
 
-## Example 4: NBT persistence check
+## Example 4: Check that the data survives a restart
 
 **Input:**
 ```
 package_name: com.example.block
 ```
 
-**Output — confirm BlockEntity data is not lost after a server restart:**
-```java
-// Save data
-BlockEntityHelper.getCustom(loc).ifPresent(be -> {
-    be.setOwnerName("Steve");
-    be.setStoredEnergy(500);
-    // setStoredEnergy calls setChanged() internally; data is written on the next chunk save
-});
-
-// Read after restart (no extra steps; NMS restores from NBT automatically)
-BlockEntityHelper.getCustom(loc).ifPresent(be -> {
-    assert be.getOwnerName().equals("Steve");   // ✅ Persistence succeeded
-    assert be.getStoredEnergy() == 500;         // ✅ Energy restored correctly
-});
-```
+1. Place a generator with `createGenerator`, note its energy, and put an item into the barrel
+2. Restart the server and right-click the block (Example 1): owner, energy and the item are still there, and the energy keeps rising
+3. Remove the plugin and start again: the block is an ordinary barrel with its contents; the world still loads

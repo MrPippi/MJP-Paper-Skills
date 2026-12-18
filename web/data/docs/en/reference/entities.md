@@ -235,14 +235,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 Objects.requireNonNull(mob.getAttribute(Attributes.MAX_HEALTH)).setBaseValue(100.0);
 mob.setHealth(100.0f); // Also set the current health
 
-// Set at construction (custom entity)
-public static AttributeSupplier.Builder createAttributes() {
-    return Zombie.createAttributes()
-        .add(Attributes.MAX_HEALTH, 100.0D)
-        .add(Attributes.ATTACK_DAMAGE, 10.0D)
-        .add(Attributes.MOVEMENT_SPEED, 0.35D)
-        .add(Attributes.KNOCKBACK_RESISTANCE, 0.5D)
-        .add(Attributes.FOLLOW_RANGE, 64.0D);
+// Set at construction (custom entity): attributes belong to the EntityType, so a subclass reusing a vanilla type sets its own base values
+// A static createAttributes() on the subclass is never called and has no effect
+public CustomZombie(Level level) {
+    super(EntityTypes.ZOMBIE, level); // @1.21.11: super(EntityType.ZOMBIE, level);
+    getAttribute(Attributes.MAX_HEALTH).setBaseValue(100.0D);
+    getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(10.0D);
+    setHealth(getMaxHealth());
 }
 ```
 

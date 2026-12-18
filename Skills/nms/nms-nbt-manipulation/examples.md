@@ -14,7 +14,7 @@ target: item
 org.bukkit.inventory.ItemStack marked = ItemNbtHelper.setString(item, "myplugin:item_id", "legendary_sword");
 
 // Verify
-String id = ItemNbtHelper.getString(markedItem, "myplugin:item_id").orElse(null);
+String id = ItemNbtHelper.getString(marked, "myplugin:item_id").orElse(null);
 if ("legendary_sword".equals(id)) {
     player.sendMessage("This is the legendary sword!");
 }
@@ -56,16 +56,45 @@ package_name: com.example.nbt
 target: entity
 ```
 
-**Output - read and write entity NBT markers (call on the main thread):**
+**Output - EntityOwner.java. Not NBT: an entity drops unknown NBT keys as soon as they are loaded, so custom data goes into the
+PersistentDataContainer, which is saved with the entity:**
 ```java
-// Write owner info to the entity
-CompoundTag patch = new CompoundTag();
-patch.putString("myplugin:owner", player.getName());
-EntityNbtHelper.mergeTag(entity, patch);
+package com.example.nbt;
 
-// Read
-String owner = EntityNbtHelper.getString(entity, "myplugin:owner", "unknown");
-player.sendMessage("Owner of this entity: " + owner);
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/** Main thread only. */
+public final class EntityOwner {
+
+    private final NamespacedKey key;
+
+    public EntityOwner(Plugin plugin) {
+        this.key = new NamespacedKey(plugin, "owner");
+    }
+
+    public void set(Entity entity, Player owner) {
+        entity.getPersistentDataContainer().set(key, PersistentDataType.STRING, owner.getUniqueId().toString());
+    }
+
+    public Optional<UUID> get(Entity entity) {
+        return Optional.ofNullable(entity.getPersistentDataContainer().get(key, PersistentDataType.STRING)).map(UUID::fromString);
+    }
+}
+```
+
+**Vanilla values do go through NBT (main thread):**
+```java
+CompoundTag patch = new CompoundTag();
+patch.putBoolean("NoAI", true);
+patch.putFloat("Health", 12.0F);
+EntityNbtHelper.mergeTag(zombie, patch);
 ```
 
 ---

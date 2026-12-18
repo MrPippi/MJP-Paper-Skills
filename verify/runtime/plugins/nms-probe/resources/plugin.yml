@@ -1,0 +1,4 @@
+name: NmsProbe
+version: '1.0'
+main: com.example.probe.nms.NmsProbe
+api-version: '${apiVersion}'

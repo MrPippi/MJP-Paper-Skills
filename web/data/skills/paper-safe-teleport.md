@@ -4,7 +4,7 @@ title: Paper Safe Teleport
 titleZh: 安全傳送與隨機傳送
 description: Safe random teleport and safe-location teleports on Paper with async chunk loading, bounded attempts, re-validation after teleportAsync, warmup, cooldowns and an optional pre-searched spot pool.
 descriptionZh: 安全隨機傳送（RTP）與安全落點傳送：getChunkAtAsync 後在主執行緒判定、有上限的找點、teleportAsync 後重新驗證、暖機與冷卻、可選的預找落點池。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: paper-gameplay
 categoryLabel: Paper 玩法
@@ -18,7 +18,7 @@ triggerKeywords:
   - "teleportAsync"
   - "getChunkAtAsync"
   - "傳送暖機"
-updatedAt: "2026-10-09"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-safe-teleport/SKILL.md
 featured: false
 ---
@@ -103,6 +103,9 @@ public static void teleport(Plugin plugin, Player player, Location verified) {
 - 腳下實心且非危險；腳、頭、頭頂各一格都可通行且非液體、非危險方塊
 - 地上世界用 `HeightMap.MOTION_BLOCKING_NO_LEAVES`；下界（`hasCeiling()`）從 `logicalHeight - 8` 往下找地板
 - 落點必須 `WorldBorder#isInside`；找點有次數上限，失敗回覆玩家訊息
+- 每位玩家同時只有一個請求（暖機、搜尋到傳送完成），否則冷卻記錄前連打 `/rtp` 會同時找很多點
+- 玩家設定的家用 `evaluateAt` 檢查存檔的高度；`evaluate` 找的是地表，會把地下室的家傳到地面
+- 判定要在 `getChunkAtAsync` 的回呼內完成：晚一個 tick 區塊可能已卸載，未載入會被當成不安全
 - 冷卻以 UUID 為 key、存時間戳，傳送成功才記錄
 - 戰鬥中禁止傳送：以 `TeleportGuard` 接入 `paper-combat-tag`，暖機開始前、搜尋完成後、傳送前各檢查一次
 

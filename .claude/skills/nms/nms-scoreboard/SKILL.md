@@ -59,15 +59,13 @@ dependencies {
 package com.example.display;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundResetScorePacket;
 import net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket;
 import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket;
 import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
-import net.minecraft.world.scores.PlayerScoreEntry;
-import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
@@ -79,140 +77,96 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Per-player sidebar: each player gets an NMS Scoreboard that is not attached to the server and is synced to that player only through packets.
- * Since 1.20.3 the holder of a score is a {@link ScoreHolder} (no longer a String).
+ * Per-player sidebar that exists only in packets: the objective is never registered on the server scoreboard.
+ *
+ * <p>Every line has a fixed id ("coins") that is sent as the score's owner; the visible text goes into the separate display field.
+ * Using the text itself as the owner adds a new line on every change and merges two lines with the same text.
  */
 @SuppressWarnings("UnstableApiUsage")
 public class ScoreboardManager {
 
     private static final String OBJECTIVE_NAME = "mps_sidebar";
-    private final Map<UUID, Scoreboard> playerBoards = new HashMap<>();
+    private static final String DEFAULT_TITLE = "§6§lMy Server";
 
-    /** Gets or creates the player's own NMS Scoreboard (per-player mode). */
-    public Scoreboard getOrCreate(Player player) {
-        return playerBoards.computeIfAbsent(player.getUniqueId(), k -> {
-            Scoreboard board = new Scoreboard();
-            Objective obj = board.addObjective(
-                OBJECTIVE_NAME,
-                ObjectiveCriteria.DUMMY,
-                Component.literal("§6§lMy Server"),
-                ObjectiveCriteria.RenderType.INTEGER,
-                true,
-                null
-            );
-            board.setDisplayObjective(DisplaySlot.SIDEBAR, obj);
-            return board;
-        });
+    /** Objectives the client currently has. Adding the same name twice makes a client fail, so it is sent only once. */
+    private final Map<UUID, Objective> shown = new HashMap<>();
+
+    /** Shows the sidebar if needed and sets its title. */
+    public void setTitle(Player player, String title) {
+        Objective objective = shown.get(player.getUniqueId());
+        if (objective == null) {
+            show(player, title);
+            return;
+        }
+        objective.setDisplayName(Component.literal(title));
+        send(player, new ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_CHANGE));
     }
 
-    /** Sets the score of a sidebar line (line = score, larger numbers appear higher) and syncs it to the player. */
-    public void setLine(Player player, String entry, int score) {
-        Scoreboard board = getOrCreate(player);
-        Objective obj = board.getObjective(OBJECTIVE_NAME);
-        if (obj == null) return;
-        board.getOrCreatePlayerScore(ScoreHolder.forNameOnly(entry), obj).set(score);
-        handle(player).connection.send(new ClientboundSetScorePacket(
-            entry, OBJECTIVE_NAME, score, Optional.empty(), Optional.empty()));
+    /** Creates or updates one line. Lines are sorted by score, the highest at the top; a client shows at most 15. */
+    public void setLine(Player player, String lineId, String text, int score) {
+        if (!shown.containsKey(player.getUniqueId())) {
+            show(player, DEFAULT_TITLE);
+        }
+        send(player, new ClientboundSetScorePacket(
+            lineId, OBJECTIVE_NAME, score, Optional.of(Component.literal(text)), Optional.empty()));
     }
 
-    /** Removes a line and syncs it to the player. */
-    public void removeLine(Player player, String entry) {
-        Scoreboard board = getOrCreate(player);
-        Objective obj = board.getObjective(OBJECTIVE_NAME);
-        if (obj == null) return;
-        board.resetSinglePlayerScore(ScoreHolder.forNameOnly(entry), obj);
-        handle(player).connection.send(new ClientboundResetScorePacket(entry, OBJECTIVE_NAME));
-    }
-
-    /** Pushes the whole Scoreboard to the player (objective -> display slot -> all scores). */
-    public void apply(Player player) {
-        ServerPlayer nms = handle(player);
-        Scoreboard board = getOrCreate(player);
-        Objective obj = board.getObjective(OBJECTIVE_NAME);
-        if (obj == null) return;
-        nms.connection.send(new ClientboundSetObjectivePacket(obj, ClientboundSetObjectivePacket.METHOD_ADD));
-        nms.connection.send(new ClientboundSetDisplayObjectivePacket(DisplaySlot.SIDEBAR, obj));
-        for (PlayerScoreEntry e : board.listPlayerScores(obj)) {
-            nms.connection.send(new ClientboundSetScorePacket(
-                e.owner(), OBJECTIVE_NAME, e.value(), Optional.empty(), Optional.empty()));
+    /** Removes one line; does nothing when the line does not exist. */
+    public void removeLine(Player player, String lineId) {
+        if (shown.containsKey(player.getUniqueId())) {
+            send(player, new ClientboundResetScorePacket(lineId, OBJECTIVE_NAME));
         }
     }
 
-    /** Clears the player's scoreboard data and tells the client to remove the objective. */
+    /** Removes the sidebar with all its lines. Also call it in PlayerQuitEvent, or a rejoining player sees nothing. */
     public void remove(Player player) {
-        Scoreboard board = playerBoards.remove(player.getUniqueId());
-        if (board == null || !player.isOnline()) return;
-        Objective obj = board.getObjective(OBJECTIVE_NAME);
-        if (obj != null) {
-            handle(player).connection.send(
-                new ClientboundSetObjectivePacket(obj, ClientboundSetObjectivePacket.METHOD_REMOVE));
+        Objective objective = shown.remove(player.getUniqueId());
+        if (objective != null && player.isOnline()) {
+            send(player, new ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_REMOVE));
         }
     }
 
-    private static ServerPlayer handle(Player player) {
-        return ((CraftPlayer) player).getHandle();
+    private void show(Player player, String title) {
+        Objective objective = new Scoreboard().addObjective(
+            OBJECTIVE_NAME, ObjectiveCriteria.DUMMY, Component.literal(title), ObjectiveCriteria.RenderType.INTEGER, true, null);
+        shown.put(player.getUniqueId(), objective);
+        send(player, new ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_ADD));
+        send(player, new ClientboundSetDisplayObjectivePacket(DisplaySlot.SIDEBAR, objective));
+    }
+
+    private static void send(Player player, Packet<?> packet) {
+        ((CraftPlayer) player).getHandle().connection.send(packet);
     }
 }
 ```
 
-### `SidebarDisplay.java` (line content encapsulation)
+### `SidebarDisplay.java` (a complete sidebar, replaced as a whole)
 
 ```java
 package com.example.display;
 
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket;
-import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket;
-import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.scores.DisplaySlot;
-import net.minecraft.world.scores.Objective;
-import net.minecraft.world.scores.Scoreboard;
-import net.minecraft.world.scores.criteria.ObjectiveCriteria;
-import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
+import java.util.List;
 
-@SuppressWarnings("UnstableApiUsage")
-public class SidebarDisplay {
+/** A fixed set of lines, from top to bottom. Shown through ScoreboardManager, so its remove() and setLine() work on it. */
+public record SidebarDisplay(String title, List<String> lines) {
 
-    private final String title;
-    private final LinkedHashMap<String, Integer> lines = new LinkedHashMap<>();
-
-    public SidebarDisplay(String title) {
-        this.title = title;
+    public SidebarDisplay {
+        lines = List.copyOf(lines);
     }
 
-    /** Adds a line (larger score appears higher). */
-    public SidebarDisplay addLine(String text, int score) {
-        lines.put(text, score);
-        return this;
+    /** Id of the line at {@code index} (0 = top), for updating it later with {@link ScoreboardManager#setLine}. */
+    public static String lineId(int index) {
+        return "line_" + index;
     }
 
-    /**
-     * Builds a sidebar that exists only at the packet level and pushes it to the player.
-     * A standalone Scoreboard is not a ServerScoreboard and has no getStartTrackingPackets(), so the packets are assembled manually.
-     */
-    public void show(Player player) {
-        ServerPlayer nms = ((CraftPlayer) player).getHandle();
-        Scoreboard board = new Scoreboard();
-
-        Objective obj = board.addObjective(
-            "mps_sb_" + Integer.toHexString(player.getName().hashCode()),
-            ObjectiveCriteria.DUMMY,
-            Component.literal(title),
-            ObjectiveCriteria.RenderType.INTEGER,
-            true, null
-        );
-
-        nms.connection.send(new ClientboundSetObjectivePacket(obj, ClientboundSetObjectivePacket.METHOD_ADD));
-        nms.connection.send(new ClientboundSetDisplayObjectivePacket(DisplaySlot.SIDEBAR, obj));
-        for (Map.Entry<String, Integer> entry : lines.entrySet()) {
-            nms.connection.send(new ClientboundSetScorePacket(
-                entry.getKey(), obj.getName(), entry.getValue(), Optional.empty(), Optional.empty()));
+    /** Replaces whatever sidebar the player had. */
+    public void show(ScoreboardManager manager, Player player) {
+        manager.remove(player);
+        manager.setTitle(player, title);
+        for (int i = 0; i < lines.size(); i++) {
+            manager.setLine(player, lineId(i), lines.get(i), lines.size() - i);
         }
     }
 }
@@ -257,10 +211,9 @@ public class TeamManager {
         scoreboard.addPlayerToTeam(player.getName(), team);
     }
 
-    /** Removes the player's Team membership. */
+    /** Removes the player's Team membership; does nothing when the player is in no team. */
     public void removePlayer(Player player) {
-        scoreboard.removePlayerFromTeam(player.getName(),
-            scoreboard.getPlayersTeam(player.getName()));
+        scoreboard.removePlayerFromTeam(player.getName());
     }
 }
 ```
@@ -286,7 +239,9 @@ src/main/java/com/example/
 
 | Error | Cause | Fix |
 |------|------|------|
-| Sidebar is not displayed | The Objective was not set to the SIDEBAR slot | Confirm `setDisplayObjective(DisplaySlot.SIDEBAR, ...)` |
-| Team prefix has no effect | The prefix exceeds the 64-character limit | Shorten the string |
-| NPE after a player goes offline | playerBoards still holds the UUID | Call `remove()` in PlayerQuitEvent |
-| Duplicate score lines | The entry strings are identical | Make each line distinct with a different color prefix such as `"§a"` |
+| Sidebar is not displayed | The client never received the objective and the SIDEBAR slot packet before the scores | `setLine` / `setTitle` send them on first use |
+| Sidebar is missing after a player rejoins | The manager still thinks the client has the objective | Call `remove()` in PlayerQuitEvent |
+| Old values stay below the new one | The text was used as the score's owner, so each change is a new line | Use a fixed line id and put the text in the packet's display field (`setLine`) |
+| Two equal lines (dividers) show only once | Both have the same owner | Give each line its own id |
+| Client disconnects with `An objective with the name '...' already exists!` | The objective was added twice | Remove it first, or change it with `METHOD_CHANGE` |
+| Team prefix has no effect | The player has another scoreboard (`Player#setScoreboard`) than the main one | Use the main scoreboard, or add the team to that one |
