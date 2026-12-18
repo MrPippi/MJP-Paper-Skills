@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
 import java.util.UUID;
+import com.example.economy.storage.WriteBehindQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** paper-economy-ledger: balances and accounts survive a restart, and a failed settlement gives nothing away. */
 public final class EconomyProbe extends Probe {
@@ -35,7 +38,7 @@ public final class EconomyProbe extends Probe {
             Files.writeString(marker, "x");
             firstStart(economy);
         }
-        finish();
+        retryQueue();
     }
 
     private void firstStart(EconomyApi economy) {
@@ -69,5 +72,25 @@ public final class EconomyProbe extends Probe {
         check("failed settlement refunds the buyer", ledger.balance(ALICE, "coins").equals(OptionalLong.of(1_000L)));
         check("failed settlement gives the items back to the seller",
                 stock.get(BOB).getOrDefault("diamond", 0) == 16 && stock.getOrDefault(ALICE, Map.of()).getOrDefault("diamond", 0) == 0);
+    }
+
+    /** A write that fails stays at the head of the queue and is retried before the writes behind it. */
+    private void retryQueue() {
+        WriteBehindQueue queue = new WriteBehindQueue(getLogger(), "probe-writer");
+        List<String> written = new CopyOnWriteArrayList<>();
+        AtomicInteger attempts = new AtomicInteger();
+        queue.submit("first", () -> {
+            if (attempts.incrementAndGet() == 1) {
+                throw new IllegalStateException("simulated database error");
+            }
+            written.add("first");
+        });
+        queue.submit("second", () -> written.add("second"));
+        later(140L, () -> {                                   // the retry delay is 5 seconds
+            log("attempts " + attempts.get() + ", written " + written);
+            check("a failed ledger write is retried in order", written.equals(List.of("first", "second")));
+            queue.close(5);
+            finish();
+        });
     }
 }

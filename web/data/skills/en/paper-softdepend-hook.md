@@ -9,7 +9,7 @@ Let a plugin gain an extra feature when a third-party plugin is installed and st
 ## Platform Requirements
 
 - Paper 1.21.11 / 26.3 (both compile-verified, no version differences)
-- Pure Paper API; VaultAPI 1.7.1, PlaceholderAPI 2.11.6 and packetevents-spigot 2.13.0 are all `compileOnly`
+- Pure Paper API; VaultAPI 1.7.1, PlaceholderAPI 2.12.3 and packetevents-spigot 2.15.1 are all `compileOnly`
 - Java 21 (1.21.11) / 25 (26.3)
 - **Spigot**: Core portable — Vault and PlaceholderAPI support Spigot; replace Adventure messages
 
@@ -42,7 +42,9 @@ public boolean install() {
 @Override
 public String onRequest(OfflinePlayer player, String params) {
     if (player == null) return null;
-    double balance = publisher.current().balance(player.getUniqueId()); // volatile immutable snapshot
+    PlaceholderSnapshot snapshot = publisher.current();                  // volatile immutable snapshot
+    if (!snapshot.contains(player.getUniqueId())) return null;           // not online at the last publish: unknown, not 0.00
+    double balance = snapshot.balance(player.getUniqueId());
     return "balance".equals(params) ? String.format(Locale.ROOT, "%,.2f", balance) : null;
 }
 ```
@@ -68,6 +70,6 @@ assertDoesNotThrow(() -> { type.getDeclaredFields(); type.getDeclaredMethods(); 
 
 ## Thread Safety
 
-- The Vault provider is called only on the main thread
+- The `LedgerPort` behind a Vault provider is documented as main-thread only, but Vault consumers may call the provider from other threads: make the port thread-safe, or follow `paper-economy-ledger` (reads from a snapshot, off-thread writes answered with `FAILURE`)
 - PlaceholderAPI `onRequest` may run on any thread: read only the immutable volatile snapshot published by the main thread
 - The packetevents listener runs on the Netty thread: read snapshots only and do not call the Bukkit API

@@ -11,7 +11,11 @@ description: "直接操作 CompoundTag 讀寫物品、實體、方塊實體的 N
 
 ## Purpose
 
-Read and write NBT data on items, entities, and block entities directly through the NMS `CompoundTag`, bypassing the limits of the Bukkit PersistentDataContainer API for lower-level persistence and data manipulation.
+Read and write NBT data on items, entities, and block entities directly through the NMS `CompoundTag` for lower-level persistence and data manipulation.
+
+### Alternatives
+
+For your own data, use the Paper API first: `PersistentDataContainer` (on entities, block entities and `ItemStack#editPersistentDataContainer`) and `DataComponentTypes.CUSTOM_DATA`. Use this skill when you must read or write vanilla NBT keys or other components directly.
 
 ## NMS Version Requirements
 
@@ -46,7 +50,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 

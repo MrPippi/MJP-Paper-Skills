@@ -55,7 +55,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 

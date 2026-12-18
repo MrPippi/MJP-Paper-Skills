@@ -13,25 +13,21 @@ per_player: true
 private final BossBarManager bossBarManager = new BossBarManager(plugin);
 
 @EventHandler
-public void onEnterZone(PlayerMoveEvent event) {
+public void onMove(PlayerMoveEvent event) {
+    if (!event.hasChangedBlock()) return;   // ignore head rotation and tiny moves
     Player player = event.getPlayer();
-    if (!isInQuestZone(player.getLocation())) return;
 
-    NmsBossBar bar = bossBarManager.getOrCreate(
-        player,
-        "§6§lMain Quest: Find the Artifact",
-        BossEvent.BossBarColor.YELLOW,
-        BossEvent.BossBarOverlay.PROGRESS
-    );
-    bar.setProgress(getQuestProgress(player)); // 0.0 - 1.0
-}
-
-@EventHandler
-public void onLeaveZone(PlayerMoveEvent event) {
-    // Hide the bar when leaving the quest zone (do not remove it; keep its state)
-    NmsBossBar bar = bossBarManager.getOrCreate(
-        event.getPlayer(), "", BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
-    bar.setVisible(!isOutsideZone(event.getPlayer().getLocation()));
+    if (isInQuestZone(player.getLocation())) {
+        NmsBossBar bar = bossBarManager.getOrCreate(
+            player,
+            "§6§lMain Quest: Find the Artifact",
+            BossEvent.BossBarColor.YELLOW,
+            BossEvent.BossBarOverlay.PROGRESS
+        );
+        bar.setProgress(getQuestProgress(player)); // 0.0 - 1.0
+    } else {
+        bossBarManager.remove(player);   // does nothing when the player has no bar
+    }
 }
 ```
 
@@ -123,6 +119,17 @@ for (Player p : Bukkit.getOnlinePlayers()) {
     bossBar.addPlayer(p);
 }
 
+// The bar holds its players strongly: add joiners, and remove quitters or the ServerPlayer objects leak
+@EventHandler
+public void onJoin(PlayerJoinEvent event) {
+    bossBar.addPlayer(event.getPlayer());
+}
+
+@EventHandler
+public void onQuit(PlayerQuitEvent event) {
+    bossBar.removePlayer(event.getPlayer());
+}
+
 // Update when the boss takes damage
 void onBossDamage(double currentHp, double maxHp) {
     float progress = (float) (currentHp / maxHp);
@@ -140,7 +147,7 @@ void onBossDamage(double currentHp, double maxHp) {
     }
 }
 
-// Remove when the boss dies
+// Remove when the boss dies (and in onDisable)
 void onBossDeath() {
     bossBar.removeAllPlayers();
 }
@@ -169,7 +176,7 @@ public void refreshAllBars() {
 
         String title = "§b§l" + quest.getName() + " §7(" +
             quest.getCompleted() + "/" + quest.getTotal() + ")";
-        float progress = (float) quest.getCompleted() / quest.getTotal();
+        float progress = quest.getTotal() == 0 ? 0f : (float) quest.getCompleted() / quest.getTotal();
 
         bossBarManager.getOrCreate(player, title, BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
         bossBarManager.update(player, title, progress); // does nothing for a player without a bar

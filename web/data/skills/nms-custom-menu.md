@@ -4,7 +4,7 @@ title: NMS Custom Menu
 titleZh: NMS 自定義容器 GUI
 description: Build custom container GUIs by extending AbstractContainerMenu with slot event handling on Paper 26.x with official Mojang names.
 descriptionZh: 繼承 AbstractContainerMenu 建立自定義容器 GUI，支援 slot 事件攔截與資料同步。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: nms-ui
 categoryLabel: NMS UI
@@ -17,7 +17,7 @@ triggerKeywords:
   - "NMS GUI"
   - "container menu"
   - "slot intercept"
-updatedAt: "2026-04-30"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-custom-menu/SKILL.md
 featured: true
 ---
@@ -26,7 +26,7 @@ featured: true
 
 ## 目的
 
-透過繼承 NMS `AbstractContainerMenu` 實作自定義容器 GUI，支援 slot 操作攔截、資料同步，比純 Bukkit API 更靈活。
+透過繼承 NMS `AbstractContainerMenu` 實作自定義容器 GUI，支援 slot 操作攔截，並與 Bukkit `InventoryView` 整合。
 
 ---
 
@@ -64,7 +64,7 @@ public class CustomMenu extends AbstractContainerMenu {
 ```java
 // 開啟 GUI
 ServerPlayer nms = ((CraftPlayer) player).getHandle();
-nms.openMenu(new CustomMenuProvider("§6商店"));
+nms.openMenu(new CustomMenuProvider("商店"));
 ```
 
 ---

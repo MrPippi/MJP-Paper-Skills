@@ -232,6 +232,7 @@ public final class PackDelivery implements Listener {
         for (PackSpec pack : current) {
             ResourcePackStatus status = results.get(pack.id()).getNow(null);
             if (pack.required() && status != ResourcePackStatus.SUCCESSFULLY_LOADED) {
+                statuses.remove(playerId); // the quit event never fires for a player who did not get past configuration
                 connection.disconnect(refusal(status));
                 return;
             }
@@ -364,7 +365,7 @@ public final class PackPlugin extends JavaPlugin {
         Component prompt = MiniMessage.miniMessage().deserialize(config.getString("pack.prompt", ""));
         String sha1 = config.getString("pack.sha1", "");
         if (!sha1.isBlank()) {
-            apply(PackSpec.named(name, uri, sha1, required, prompt));
+            applyChecked(name, uri, sha1, required, prompt);
             return;
         }
         // No hash configured: download once off the main thread. Joins before it finishes get no pack.
@@ -376,8 +377,18 @@ public final class PackPlugin extends JavaPlugin {
             }
             getLogger().info("Resource pack sha1: " + info.hash() + " (put it in pack.sha1 to skip this download)");
             getServer().getGlobalRegionScheduler().execute(this,
-                    () -> apply(PackSpec.named(name, uri, info.hash(), required, prompt)));
+                    () -> applyChecked(name, uri, info.hash(), required, prompt));
         });
+    }
+
+    /** PackSpec rejects a non-http(s) URL or a malformed hash: log it and send no pack instead of failing onEnable. */
+    private void applyChecked(String name, URI uri, String sha1, boolean required, Component prompt) {
+        try {
+            apply(PackSpec.named(name, uri, sha1, required, prompt));
+        } catch (IllegalArgumentException e) {
+            getLogger().severe("Invalid pack settings, no resource pack is sent: " + e.getMessage());
+            delivery.setPacks(List.of());
+        }
     }
 
     private void apply(PackSpec pack) {

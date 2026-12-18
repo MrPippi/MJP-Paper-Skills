@@ -4,7 +4,7 @@ title: NMS Packet Interceptor
 titleZh: NMS 封包攔截器
 description: Inject a custom ChannelDuplexHandler into the Netty pipeline to intercept and modify Clientbound and Serverbound NMS packets.
 descriptionZh: 透過 Netty ChannelDuplexHandler 注入玩家連線管線，攔截或修改 Clientbound 與 Serverbound 封包。
-version: "1.2.0"
+version: "1.2.1"
 status: active
 category: nms-packet
 categoryLabel: NMS 封包

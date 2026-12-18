@@ -4,7 +4,7 @@ title: Paper MockBukkit Testing
 titleZh: Paper 插件測試（MockBukkit）
 description: Test Paper plugins with JUnit and MockBukkit, no server needed - load the plugin, simulate joins, commands, chest GUI clicks, ticks, permissions and a controllable clock, with a guard against unimplemented APIs that silently skip tests. The tests run on 26.3 and 1.21.11.
 descriptionZh: 用 JUnit 與 MockBukkit 測試 Paper 插件，不用開伺服器：載入插件、模擬玩家進服、指令、箱子 GUI 點擊、推進 tick、權限與自訂時鐘；碰到 MockBukkit 不支援的 API 時直接失敗，不會被跳過。測試在 26.3 與 1.21.11 都實際執行。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-testing
 categoryLabel: Paper 測試
@@ -20,7 +20,11 @@ triggerKeywords:
   - "測試 GUI 點擊"
   - "performTicks"
   - "UnimplementedOperationException"
-updatedAt: "2026-12-15"
+  - "JUnit 測試 Paper"
+  - "測試指令"
+  - "測試排程器"
+  - "測試被跳過"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-mockbukkit-testing/SKILL.md
 featured: false
 ---
@@ -54,7 +58,7 @@ MockBukkit 用記憶體裡的假伺服器取代 Bukkit，讓插件在 JUnit 測�
 
 | Paper | 套件 | Java |
 |------|------|------|
-| 26.3（build 273） | `org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1` | 25 |
+| 26.3（build 277） | `org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1` | 25 |
 | 1.21.11 | `org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3`（沒有 `v1.21.11` 這個套件） | 21 |
 
 - 範本與範例的測試在兩版都**實際執行**，不只編譯，兩版同一份原始碼
@@ -69,7 +73,7 @@ MockBukkit 用記憶體裡的假伺服器取代 Bukkit，讓插件在 JUnit 測�
 
 ```groovy
 dependencies {
-    testImplementation 'io.papermc.paper:paper-api:26.3.build.273-stable'      // 與 compileOnly 同版
+    testImplementation 'io.papermc.paper:paper-api:26.3.build.277-stable'      // 與 compileOnly 同版
     testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1'    // 1.21.11：mockbukkit-v1.21:4.116.3
     testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'

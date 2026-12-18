@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Precisely control entity attributes through NMS `AttributeMap`, `AttributeInstance`, and `AttributeModifier`. Supports additive, multiplicative, and base-value modifications for RPG equipment bonuses and buff/debuff systems.
+Precisely control entity attributes through NMS `AttributeMap`, `AttributeInstance`, and `AttributeModifier`. Supports additive, multiplicative, and base-value modifications for RPG equipment bonuses and buff/debuff systems. The Paper API `AttributeInstance` covers the same operations; use this skill only when you already work with NMS entities.
 
 ---
 

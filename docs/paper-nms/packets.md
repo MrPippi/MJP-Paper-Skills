@@ -122,34 +122,40 @@ ClientboundSetEquipmentPacket packet =
 ---
 
 #### `ClientboundEntityEventPacket`
-觸發客戶端實體動畫（死亡、受傷、魔法等）。
+觸發客戶端的實體事件（死亡、愛心、裝備破碎等）。請用 `net.minecraft.world.entity.EntityEvent` 的常數，不要寫死數字。
 ```java
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.world.entity.EntityEvent;
 
-// eventId: 2=受傷動畫, 3=死亡動畫, 6=馬跳躍, 18=貓發情
 ClientboundEntityEventPacket packet =
-    new ClientboundEntityEventPacket(entity, (byte) 2);
+    new ClientboundEntityEventPacket(entity, EntityEvent.IN_LOVE_HEARTS);
 ```
 
-常用 `eventId` 值：
+常用常數：
 
-| ID | 效果 | 適用實體 |
-|----|------|---------|
-| 2 | 受傷動畫 | 所有 LivingEntity |
-| 3 | 死亡動畫 | 所有 LivingEntity |
-| 6 | 跳躍粒子 | Horse |
-| 11 | 施法動畫 | Witch |
-| 18 | 愛心粒子 | 可繁殖動物 |
-| 29 | 盾牌格擋粒子 | Player |
+| 常數 | ID | 用途 |
+|------|----|------|
+| `DEATH` | 3 | 死亡動畫 |
+| `TAMING_FAILED` / `TAMING_SUCCEEDED` | 6 / 7 | 馴服失敗／成功 |
+| `OFFER_FLOWER` | 11 | 鐵傀儡遞花 |
+| `VILLAGER_ANGRY` / `VILLAGER_HAPPY` | 13 / 14 | 村民情緒粒子 |
+| `WITCH_HAT_MAGIC` | 15 | 女巫帽子的魔法粒子 |
+| `IN_LOVE_HEARTS` | 18 | 繁殖愛心 |
+| `PROTECTED_FROM_DEATH` | 35 | 不死圖騰 |
+| `MAINHAND_BREAK` | 47 | 主手物品破碎 |
+| `POOF` | 60 | 消失煙霧 |
+
+受傷動畫不在這裡：使用 `ClientboundHurtAnimationPacket`。
 
 ---
 
 #### `ClientboundTeleportEntityPacket`
 ```java
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import net.minecraft.world.entity.PositionMoveRotation;
 
-ClientboundTeleportEntityPacket packet =
-    new ClientboundTeleportEntityPacket(entity);
+ClientboundTeleportEntityPacket packet = ClientboundTeleportEntityPacket.teleport(
+    entity.getId(), PositionMoveRotation.of(entity), java.util.Set.of(), entity.onGround());
 ```
 
 ---
@@ -168,9 +174,11 @@ ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(
     x, y, z,              // 中心座標
     0.5f, 0.5f, 0.5f,     // 隨機偏移範圍
     0.0f,                  // speed（影響粒子初速度）
-    10                     // 數量
+    10                     // 數量（0 時：偏移改為方向、speed 為倍率，只送一個粒子）
 );
 ```
+
+> 26.3 另有一個建構子，可分別指定 `xMaxSpeed`／`yMaxSpeed`／`zMaxSpeed` 與 `RandomizationType`（`DEFAULT`、`ALTERNATIVE`、`ALTERNATIVE_WITH_SPEED`）；上面的寫法在兩版都能用。
 
 常用粒子類型（`ParticleTypes.xxx`）：
 
@@ -257,15 +265,28 @@ ClientboundSetExperiencePacket packet =
 #### `ClientboundContainerSetSlotPacket`
 ```java
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.world.inventory.InventoryMenu;
 
-// containerId=-1=玩家背包, -2=所有格子, 0+=容器開啟ID
+// 玩家背包是 containerId 0（InventoryMenu.CONTAINER_ID）；其他介面用 menu.containerId
+InventoryMenu menu = serverPlayer.inventoryMenu;
 ClientboundContainerSetSlotPacket packet = new ClientboundContainerSetSlotPacket(
-    -1,         // containerId（-1 = 玩家背包）
-    stateId,    // stateId（通常用 0）
-    slotIndex,  // 格子索引（0=頭盔, 1=胸甲, 2=褲子, 3=靴子, 9-44=背包）
+    menu.containerId,
+    menu.incrementStateId(),   // 伺服器自己送格子更新時也是這樣取得 stateId
+    slotIndex,                 // InventoryMenu 的格子編號，見下表
     nmsItemStack
 );
 ```
+
+| `InventoryMenu` 格子 | 內容 |
+|------|------|
+| 0 | 合成結果 |
+| 1–4 | 合成格 |
+| 5–8 | 頭盔、胸甲、護腿、靴子 |
+| 9–35 | 背包 |
+| 36–44 | 快捷欄 |
+| 45 | 副手 |
+
+> 游標上的物品用 `ClientboundSetCursorItemPacket`。只是想讓玩家看到正確的背包時，用 Paper API 的 `Player#updateInventory()`。
 
 ---
 
@@ -289,7 +310,6 @@ ClientboundCustomPayloadPacket packet =
 
 #### `ClientboundDisconnectPacket`
 ```java
-import net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket; // 1.20.2+ 移至 common
 
 // Game 階段踢出
@@ -323,6 +343,8 @@ Serverbound 方面，26.3 以沒有欄位的 `ServerboundPunchPacket` 取代 `Se
 | `ServerboundMovePlayerPacket.PosRot` | 位置 + 角度（yaw, pitch）+ onGround |
 | `ServerboundMovePlayerPacket.Rot` | 僅角度 + onGround |
 | `ServerboundMovePlayerPacket.StatusOnly` | 僅 onGround 狀態 |
+
+四種都另帶 `horizontalCollision`（是否撞到側面的方塊）。
 
 攔截範例：
 ```java
@@ -385,7 +407,7 @@ import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
 
 if (msg instanceof ServerboundUseItemPacket use) {
-    InteractionHand hand = use.getHand(); // MAIN_HAND or OFF_HAND
+    InteractionHand hand = use.hand(); // @1.21.11: InteractionHand hand = use.getHand();
 }
 ```
 
@@ -430,6 +452,8 @@ if (msg instanceof ServerboundPlayerActionPacket action) {
     // Action.DROP_ITEM             — 丟出單個物品（Q）
     // Action.RELEASE_USE_ITEM      — 放開使用鍵（弓射擊）
     // Action.SWAP_ITEM_WITH_OFFHAND — 換手（F 鍵）
+    // Action.STAB                  — 長矛突刺
+    // Action.CHANGE_DESTROY_DIRECTION — 挖掘中改變面向（僅 26.3）
 }
 ```
 

@@ -12,13 +12,13 @@ cache_enabled: true
 **build.gradle (no Paperweight):**
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable'
 }
 ```
 
 **Caller: build and send a ClientboundSetActionBarTextPacket dynamically:**
 ```java
-// Build the packet via reflection
+// Build the packet via reflection (a demo: for a hot path cache the lookups once, see Example 3)
 Class<?> packetClass = Class.forName(
     "net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket");
 Class<?> componentClass = Class.forName("net.minecraft.network.chat.Component");
@@ -97,20 +97,9 @@ public class PacketHotpath {
 
 ---
 
-## Example 4: Open reflective access in the module system (Java 17+)
+## Example 4: Degrade gracefully when reflection fails
 
-**build.gradle snippet:**
-```groovy
-tasks.withType(JavaCompile).configureEach {
-    options.compilerArgs += [
-        '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
-    ]
-}
-
-// Runtime args (if the server launch arguments need them)
-// --add-opens java.base/java.lang=ALL-UNNAMED
-// --add-opens java.base/java.lang.reflect=ALL-UNNAMED
-```
+NMS and CraftBukkit classes are in the unnamed module, so reflection on them needs no `--add-opens` or `--add-exports` flags.
 
 **Fallback flow: degrade gracefully when reflection fails:**
 ```java

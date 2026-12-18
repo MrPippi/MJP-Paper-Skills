@@ -15,7 +15,7 @@ Define an abstract Adapter interface for common NMS operations, provide a concre
 
 ## NMS Version Requirements
 
-- Supported range: Paper 1.21.11 / 26.x (the examples show two adapters, 26.2 and 26.3; a 1.21.11 adapter is written the same way, with the dev bundle changed to `1.21.11-R0.1-SNAPSHOT` and Java 21)
+- Supported range: Paper 1.21.11 / 26.x. `NmsVersion` has a constant and a detection branch for each (`V1_21_11`, `V26_1` ... `V26_3`); the examples show two adapters, 26.2 and 26.3. A 1.21.11 adapter is written the same way, with the dev bundle changed to `1.21.11-R0.1-SNAPSHOT` and Java 21
 - Recommended together with `nms-reflection-bridge` or a multi-module Gradle build
 - Adapter implementations may use Paperweight (requires multi-module) or pure reflection
 - **Spigot**: Paper only — built on the Paperweight dev bundle, which exists only for Paper (see `references/paper-nms-platform.md` §9)
@@ -64,17 +64,23 @@ package com.example.nms;
 
 import org.bukkit.Bukkit;
 
+import java.util.Arrays;
+
 public enum NmsVersion {
+    V1_21_11,
     V26_1,
     V26_2,
     V26_3,
     UNSUPPORTED;
 
     public static NmsVersion detect() {
-        // From 26.x the version is "year.drop[.hotfix]", e.g. "26.2", "26.1.2"; match on the first two segments
+        // From 26.x the version is "year.drop[.hotfix]", e.g. "26.2", "26.1.2": match on the first two segments.
+        // 1.x versions are "1.major.patch" ("1.21.11"): match on three, because "1.21" alone would also cover 1.21.4
         String[] parts = Bukkit.getMinecraftVersion().split("\\.");
-        String majorMinor = parts.length >= 2 ? parts[0] + "." + parts[1] : parts[0];
-        return switch (majorMinor) {
+        int segments = parts[0].equals("1") ? 3 : 2;
+        String key = String.join(".", Arrays.copyOf(parts, Math.min(segments, parts.length)));
+        return switch (key) {
+            case "1.21.11" -> V1_21_11;
             case "26.1" -> V26_1;
             case "26.2" -> V26_2;
             case "26.3" -> V26_3;
@@ -126,7 +132,7 @@ import java.util.Map;
 public final class AdapterRegistry {
 
     private static final Map<NmsVersion, NmsAdapter> ADAPTERS = new EnumMap<>(NmsVersion.class);
-    private static NmsAdapter active;
+    private static volatile NmsAdapter active;   // volatile: other threads may call get() after onEnable
 
     private AdapterRegistry() {}
 
@@ -211,6 +217,8 @@ public class V26_2_Adapter implements NmsAdapter {
 ```java
 @Override
 public void onEnable() {
+    // Direct instantiation fails with NoClassDefFoundError if an adapter references NMS classes this server lacks:
+    // examples.md (Example 2) shows the safe form that loads each adapter by class name inside try/catch
     AdapterRegistry.register(new V26_2_Adapter());
     AdapterRegistry.register(new V26_3_Adapter());
     AdapterRegistry.initialize();
@@ -245,7 +253,7 @@ src/main/java/com/example/
 
 ## Thread Safety
 
-- ✅ `AdapterRegistry` is immutable after a single initialization, so reads are thread-safe
+- ✅ `AdapterRegistry` is not changed after initialization, and `active` is `volatile`, so reads from other threads see the selected adapter
 - ⚠️ Concrete adapter methods still follow the NMS threading rules (see [`references/nms-threading.md`](references/nms-threading.md))
 - ⚠️ `AdapterRegistry.register()` should be called only once in `onEnable()` to avoid race conditions
 - ⚠️ With a multi-module build, adapter modules must not reference each other
@@ -254,8 +262,8 @@ src/main/java/com/example/
 
 | Error | Cause | Solution |
 |------|------|------|
-| `IllegalStateException: Unsupported MC version` | Started on an unsupported version | Add a fallback branch in `NmsVersion.detect()` (try the closest version) |
+| `IllegalStateException: Unsupported MC version` | Started on an unsupported version | Add a constant and adapter for it, or disable the NMS feature (do not use the adapter of a neighbouring version: it was compiled against other NMS classes) |
 | `ClassNotFoundException` / `NoClassDefFoundError` | A NMS class referenced by the adapter does not exist in the current version | Wrap `register()` in try-catch and skip registering that adapter on failure |
 | `AbstractMethodError` | A method was added to the adapter interface but an old adapter does not implement it | Give the interface method a `default` implementation |
-| Multi-module packaging omission | shadowJar does not include the adapter module | Add to `plugin/build.gradle`: `shadow project(':adapter-v26_2')` |
+| Multi-module packaging omission | shadowJar does not include the adapter module | Add to `plugin/build.gradle`: `implementation project(':adapter-v26_2')` (the `shadow` configuration is the one that is **not** bundled) |
 | NMS signature differences between versions | A method was removed or renamed in the newer version | Branch by version inside the adapter using reflection (combine with `nms-reflection-bridge`) |

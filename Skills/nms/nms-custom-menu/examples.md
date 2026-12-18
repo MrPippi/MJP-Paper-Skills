@@ -18,7 +18,7 @@ public boolean onCommand(CommandSender sender, Command cmd, String label, String
 
     // Must be called on the main thread
     ServerPlayer nms = ((CraftPlayer) player).getHandle();
-    nms.openMenu(new CustomMenuProvider("§6Shop"));
+    nms.openMenu(new CustomMenuProvider("Shop"));
     return true;
 }
 ```
@@ -36,22 +36,17 @@ rows: 3
 
 **Output — pre-fill items in the CustomMenu constructor and handle clicks in the listener:**
 ```java
-// Added to the CustomMenu constructor (after slot registration)
-public CustomMenu(int syncId, Inventory playerInventory) {
-    super(MenuType.GENERIC_9x3, syncId);
-    // ... (existing slot registration)
-
-    // Pre-fill GUI contents (operate on menuInventory directly)
-    menuInventory.setItem(0, createShopItem(Material.DIAMOND_SWORD, "§bLegendary Sword", 1000));
-    menuInventory.setItem(1, createShopItem(Material.GOLDEN_APPLE, "§eGolden Apple", 50));
-}
+// In the 3-argument CustomMenu constructor from SKILL.md, after the slots are registered:
+//     menuInventory.setItem(0, createShopItem(Material.DIAMOND_SWORD, "Legendary Sword", NamedTextColor.AQUA, 1000));
+//     menuInventory.setItem(1, createShopItem(Material.GOLDEN_APPLE, "Golden Apple", NamedTextColor.YELLOW, 50));
 
 private static net.minecraft.world.item.ItemStack createShopItem(
-        Material material, String name, int price) {
+        Material material, String name, NamedTextColor color, int price) {
     org.bukkit.inventory.ItemStack bukkit = new org.bukkit.inventory.ItemStack(material);
     ItemMeta meta = bukkit.getItemMeta();
-    meta.setDisplayName(name);
-    meta.setLore(List.of("§7Price: §6" + price + " coins"));
+    meta.displayName(Component.text(name, color).decoration(TextDecoration.ITALIC, false));
+    meta.lore(List.of(Component.text("Price: " + price + " coins", NamedTextColor.GRAY)
+        .decoration(TextDecoration.ITALIC, false)));
     bukkit.setItemMeta(meta);
     return CraftItemStack.asNMSCopy(bukkit);
 }
@@ -72,7 +67,7 @@ public void onInventoryClick(InventoryClickEvent event) {
 
 ---
 
-## Example 3: Countdown GUI with data synchronization
+## Example 3: Countdown in the GUI title
 
 **Input:**
 ```
@@ -81,7 +76,7 @@ menu_class_name: TimerMenu
 rows: 1
 ```
 
-**Output — update the GUI title every second to show a countdown (title updated by re-sending the open-screen packet):**
+**Output — update the GUI title every second to show a countdown (`InventoryView#setTitle` resends the title for you; the task stops when the player closes the GUI or another one replaces it):**
 ```java
 // Use a BukkitRunnable for periodic updates
 new BukkitRunnable() {
@@ -89,24 +84,18 @@ new BukkitRunnable() {
 
     @Override
     public void run() {
-        if (remaining <= 0 || !player.isOnline()) {
+        InventoryView view = player.getOpenInventory();
+        if (!player.isOnline() || !(view.getTopInventory().getHolder() instanceof CustomMenuHolder)) {
+            cancel();   // closed, or another GUI is open now: do not touch it
+            return;
+        }
+        if (remaining <= 0) {
             cancel();
             player.closeInventory();
             return;
         }
 
-        // Re-open the GUI to update the title (NMS approach)
-        ServerPlayer nms = ((CraftPlayer) player).getHandle();
-        if (nms.containerMenu instanceof CustomMenu) {
-            // Send the title update packet
-            nms.connection.send(
-                new net.minecraft.network.protocol.game.ClientboundOpenScreenPacket(
-                    nms.containerMenu.containerId,
-                    nms.containerMenu.getType(),
-                    net.minecraft.network.chat.Component.literal("§cTime left: " + remaining + "s")
-                )
-            );
-        }
+        view.setTitle("Time left: " + remaining + "s");
         remaining--;
     }
 }.runTaskTimer(plugin, 0L, 20L);

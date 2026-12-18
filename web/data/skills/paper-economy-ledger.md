@@ -4,7 +4,7 @@ title: Paper Economy Ledger
 titleZh: 插件內建經濟帳本
 description: An in-plugin economy core with long minor-unit amounts, multi-currency pure Ledger, append-only transaction log, k/m/b parsing, exception-safe escrow, write-behind persistence, an internal API and an optional Vault Economy provider.
 descriptionZh: 插件內建經濟核心：long 最小單位金額、多幣種純 Ledger、只增不改交易紀錄、k/m/b 簡寫、例外安全的託管、write-behind 持久化、內部 API 與選用 Vault 提供端。
-version: "1.1.0"
+version: "1.2.0"
 status: active
 category: paper-gameplay
 categoryLabel: Paper 玩法
@@ -17,7 +17,7 @@ triggerKeywords:
   - "multi-currency"
   - "escrow"
   - "Vault Economy 提供端"
-  - "k m b"
+  - "金額格式"
 updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-economy-ledger/SKILL.md
 featured: false
@@ -80,14 +80,14 @@ try {
 }
 ```
 
-### VaultHook.java（Highest 優先權註冊）
+### VaultHook.java（優先權由 config 決定，預設 Normal）
 
 ```java
 plugin.getServer().getServicesManager().register(
     Economy.class,
-    new VaultEconomyProvider(api, vaultCurrency, plugin.getServer()),
+    new VaultEconomyProvider(api, vaultCurrency, plugin.getServer(), view),
     plugin,
-    ServicePriority.Highest);
+    priority);   // vault-priority，預設 Normal；無效值退回 Normal 並警告
 ```
 
 ---
@@ -101,10 +101,12 @@ plugin.getServer().getServicesManager().register(
 - `SqliteLedgerStore` 存帳戶、餘額與交易紀錄，每批一個 SQL 交易；`InMemoryLedgerStore` 只供測試，重啟後餘額會歸零
 - `Escrow.trade` 回傳 `SETTLEMENT_FAILED` 時錢已退給買家，但商品已交出，呼叫端要把商品搬回賣家
 - Vault 型別只出現在 `vault/` package，先 `isPluginEnabled("Vault")` 再建構
+- Vault 提供端預設 `ServicePriority.Normal`，由管理員決定誰優先（`vault-priority`）
 
 ---
 
 ## 執行緒安全
 
-- `Ledger`／`Escrow` 假設單執行緒；`EconomyApi` 與 Vault 提供端限主執行緒
-- 持久化只在單一寫入執行緒，`onDisable` 先同步排空佇列，再關閉資料庫
+- `Ledger`／`Escrow` 假設單執行緒；`EconomyApi` 限主執行緒
+- Vault 提供端可從任何執行緒呼叫：讀取（`getBalance`、`has`、`hasAccount`）走執行緒安全的 `BalanceView`；寫入只在主執行緒執行，其他執行緒收到 `FAILURE` 回應與說明，不丟例外
+- 持久化只在單一寫入執行緒；寫入失敗的批次留在佇列、依序重試（日誌有頻率上限）；`onDisable` 先同步排空佇列並再試一次，再關閉資料庫

@@ -11,7 +11,7 @@ Minigames and duels need throwaway worlds, or arenas that are restored after eve
 
 - Paper 1.21.11 / 26.3 (compile-verified on both)
 - Pure Paper API, no Paperweight needed
-- The old GameRule constants are deprecated; the templates instead look rules up by snake_case key in `Registry.GAME_RULE` (identical on both versions)
+- The old GameRule constants are deprecated; the templates use the typed constants of `org.bukkit.GameRules` (`ADVANCE_TIME`, `SPAWN_MOBS`...), identical on both versions
 - **Spigot**: Paper only — uses `Entity#teleportAsync` and Paper's world storage layout
 
 ---
@@ -58,7 +58,7 @@ WorldFolders.deleteWorld(folder);
 ```java
 // Record each cell's BlockData before its first change; restoring is limited per tick by block count and a time budget
 cells.putIfAbsent(ChangeRecorder.key(block), block.getBlockData());   // own x/y/z packing; Block#getBlockKey is deprecated
-block.setBlockData(original, false);
+block.setBlockData(original, false);          // ChangeRecorder is paused for the world while the restore runs
 sweeper.sweepAll(world);   // Leftover entities: dropped items, arrows, TNT minecarts, crystals, etc.
 ```
 

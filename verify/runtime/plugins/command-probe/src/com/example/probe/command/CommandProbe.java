@@ -5,6 +5,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandException;
 import org.bukkit.command.CommandSender;
+import org.bukkit.permissions.PermissionDefault;
 import org.bukkit.plugin.Plugin;
 
 import java.nio.file.Files;
@@ -30,11 +31,24 @@ public final class CommandProbe extends Probe {
         check("/example registered", known.containsKey("example"));
         check("namespaced /example:pay registered", known.containsKey("example:pay"));
 
+        // paper-combat-tag: vanilla aliases are commands of their own, and a namespaced name keeps its namespace
+        for (String label : List.of("msg", "tell", "w", "minecraft:msg", "minecraft:tell", "minecraft:w")) {
+            Command command = known.get(label);
+            log("/" + label + " -> " + (command == null ? "none" : command.getName() + " aliases " + command.getAliases()
+                    + " " + command.getClass().getSimpleName()));
+        }
+        check("vanilla /tell and /w are separate commands", "tell".equals(known.get("tell").getName())
+                && "w".equals(known.get("w").getName()) && "minecraft:msg".equals(known.get("minecraft:msg").getName()));
+        // paper-plugin.yml: the permissions block is read
+        check("permissions from paper-plugin.yml are registered", getServer().getPluginManager().getPermission("example.admin") != null
+                && getServer().getPluginManager().getPermission("example.admin").getDefault() == PermissionDefault.OP);
+
         CommandSender sender = getServer().createCommandSender(c -> feedback.add(PlainTextComponentSerializer.plainText().serialize(c)));
         log("feedback sender: op=" + sender.isOp() + " example.admin=" + sender.hasPermission("example.admin"));
 
         check("/example prints its help", run(sender, "example").contains("Example plugin."));
 
+        Files.createDirectories(example.getDataFolder().toPath());
         Files.writeString(example.getDataFolder().toPath().resolve("config.yml"), "marker: 2\n");
         check("/example reload answers", run(sender, "example reload").contains("Configuration reloaded."));
         check("/example reload really reloaded config.yml", example.getConfig().getInt("marker") == 2);

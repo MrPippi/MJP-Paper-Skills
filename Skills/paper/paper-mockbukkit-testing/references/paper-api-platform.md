@@ -5,7 +5,7 @@
 Skills under `Skills/paper/` use only the **Paper API** (`paper-api` compileOnly); they need no Paperweight and never touch `net.minecraft` / `org.bukkit.craftbukkit`.
 When NMS is needed, use the skills in `Skills/nms/` and [`Skills/paper-nms/PLATFORM.md`](https://github.com/MrPippi/MJP-Paper-Skills/blob/main/Skills/paper-nms/PLATFORM.md) instead.
 
-- **MC versions**: **1.21.11** and **26.3** (both compile-verified; templates default to 26.3, differences are marked with an end-of-line `// @1.21.11:`, same rules as the paper-nms platform)
+- **MC versions**: **1.21.11** and **26.3** (both compile-verified; templates default to 26.3, differences are marked with an end-of-line `// @1.21.11:`; a block for one version only starts with `// @only <version>`)
 - **Java**: 1.21.11 → 21; 26.3 → 25
 - **Build tool**: Gradle 9.7.1+ recommended (Groovy DSL examples; Kotlin DSL is equivalent; 9.8.1 verified, same baseline as the paper-nms platform)
 - **Javadoc**: https://jd.papermc.io/paper/26.3/ | https://jd.papermc.io/paper/1.21.11/
@@ -30,20 +30,19 @@ repositories {
     maven { url = 'https://jitpack.io' }                                  // VaultAPI
     maven { url = 'https://repo.extendedclip.com/releases/' }             // PlaceholderAPI
     maven { url = 'https://repo.codemc.io/repository/maven-releases/' }   // PacketEvents
-    maven { url = 'https://repo.dmulloy2.net/repository/public/' }        // ProtocolLib
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
 
     // Soft dependencies (provided by the corresponding plugins on the server; must not be bundled into the jar)
     compileOnly 'com.github.MilkBowl:VaultAPI:1.7.1'
-    compileOnly 'me.clip:placeholderapi:2.11.6'
-    compileOnly 'com.github.retrooper:packetevents-spigot:2.13.0'
-    compileOnly 'com.comphenix.protocol:ProtocolLib:5.3.0'
+    compileOnly 'me.clip:placeholderapi:2.12.3'
+    compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
+    compileOnly 'net.dmulloy2:ProtocolLib:5.4.0'
 
     // SQLite: contains JNI native libraries, do not shade; have the server download it via libraries: in plugin.yml instead
-    compileOnly 'org.xerial:sqlite-jdbc:3.49.1.0'
+    compileOnly 'org.xerial:sqlite-jdbc:3.55.0.0'
 }
 
 java {
@@ -58,11 +57,11 @@ tasks.withType(JavaCompile).configureEach {
 
 | Item | 26.3 (default) | 1.21.11 |
 |------|-------------|---------|
-| `paper-api` version | `26.3.build.273-stable` | `1.21.11-R0.1-SNAPSHOT` |
+| `paper-api` version | `26.3.build.277-stable` | `1.21.11-R0.1-SNAPSHOT` |
 | Java toolchain / `options.release` | `25` | `21` |
 | `api-version` in `plugin.yml` / `paper-plugin.yml` | `'26.3'` | `'1.21.11'` |
 
-> The dependency versions in the table above are the ones actually used by BlockoSMP / Bydsmp and compile-verified in this repository.
+> The soft dependency versions are the ones this repository compiles against on both targets. Compile against the version your server runs, or an older one. ProtocolLib moved to the group `net.dmulloy2` on Maven Central with 5.4.0; the old `com.comphenix.protocol` group gets no new releases, but the Java packages keep that name.
 
 ---
 
@@ -75,7 +74,7 @@ main: com.example.ExamplePlugin
 api-version: '26.3'
 softdepend: [Vault, PlaceholderAPI, packetevents]
 libraries:
-  - org.xerial:sqlite-jdbc:3.49.1.0
+  - org.xerial:sqlite-jdbc:3.55.0.0
 commands:
   example:
     description: Example command
@@ -120,6 +119,12 @@ Each `SKILL.md` states its Spigot status in its version section with one of thre
 - **Works on Spigot**: no Paper API in the template.
 
 Paper stopped importing new Spigot API after its 2024-12-13 hard fork, so APIs added to Spigot since then (for example `ImbueRecipe`, `DyeRecipe`) may not exist on Paper, and the reverse also holds.
+
+---
+
+## 3b. Folia
+
+The templates target Paper's single main thread. `paper-folia-scheduler` and `paper-display-entities` are also checked on Folia servers. Every other skill that schedules work or changes the world or entities of another region needs the changes described in `paper-folia-scheduler` first; until then, do not set `folia-supported: true`.
 
 ---
 

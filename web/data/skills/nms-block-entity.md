@@ -4,7 +4,7 @@ title: NMS Block Entity
 titleZh: NMS 自定義方塊實體
 description: "Custom block entities as subclasses of a vanilla one (a barrel in the template): data in the PersistentDataContainer, logic every second, put back after chunk loads and restarts."
 descriptionZh: 以原版方塊實體的子類別實作自定義方塊實體：資料存 PersistentDataContainer、定時執行邏輯、區塊載入或重啟後自動換回。
-version: "2.0.0"
+version: "2.0.1"
 status: active
 category: nms-world
 categoryLabel: NMS 世界
@@ -17,7 +17,6 @@ triggerKeywords:
   - "block entity"
   - "tile entity"
   - "方塊 tick"
-  - "BlockEntityTicker"
   - "方塊 NBT"
   - "custom block nms"
 updatedAt: "2026-12-18"

@@ -122,34 +122,40 @@ ClientboundSetEquipmentPacket packet =
 ---
 
 #### `ClientboundEntityEventPacket`
-Triggers client-side entity animations (death, hurt, magic, etc.).
+Triggers client-side entity events (death, hearts, breaking equipment and so on). Use the constants in `net.minecraft.world.entity.EntityEvent` instead of raw numbers.
 ```java
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.world.entity.EntityEvent;
 
-// eventId: 2=hurt animation, 3=death animation, 6=horse jump, 18=cat in love
 ClientboundEntityEventPacket packet =
-    new ClientboundEntityEventPacket(entity, (byte) 2);
+    new ClientboundEntityEventPacket(entity, EntityEvent.IN_LOVE_HEARTS);
 ```
 
-Common `eventId` values:
+Common constants:
 
-| ID | Effect | Applicable entities |
-|----|------|---------|
-| 2 | Hurt animation | All LivingEntity |
-| 3 | Death animation | All LivingEntity |
-| 6 | Jump particles | Horse |
-| 11 | Casting animation | Witch |
-| 18 | Heart particles | Breedable animals |
-| 29 | Shield block particles | Player |
+| Constant | ID | Use |
+|------|----|------|
+| `DEATH` | 3 | Death animation |
+| `TAMING_FAILED` / `TAMING_SUCCEEDED` | 6 / 7 | Taming failed / succeeded |
+| `OFFER_FLOWER` | 11 | Iron golem offers a flower |
+| `VILLAGER_ANGRY` / `VILLAGER_HAPPY` | 13 / 14 | Villager mood particles |
+| `WITCH_HAT_MAGIC` | 15 | Magic particles on a witch's hat |
+| `IN_LOVE_HEARTS` | 18 | Breeding hearts |
+| `PROTECTED_FROM_DEATH` | 35 | Totem of undying |
+| `MAINHAND_BREAK` | 47 | Main-hand item breaks |
+| `POOF` | 60 | Disappearing smoke |
+
+The hurt animation is not part of this packet: use `ClientboundHurtAnimationPacket`.
 
 ---
 
 #### `ClientboundTeleportEntityPacket`
 ```java
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import net.minecraft.world.entity.PositionMoveRotation;
 
-ClientboundTeleportEntityPacket packet =
-    new ClientboundTeleportEntityPacket(entity);
+ClientboundTeleportEntityPacket packet = ClientboundTeleportEntityPacket.teleport(
+    entity.getId(), PositionMoveRotation.of(entity), java.util.Set.of(), entity.onGround());
 ```
 
 ---
@@ -168,9 +174,11 @@ ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(
     x, y, z,              // Center coordinates
     0.5f, 0.5f, 0.5f,     // Random offset range
     0.0f,                  // speed (affects initial particle velocity)
-    10                     // Count
+    10                     // Count (0: the offset becomes a direction, speed its multiplier, one particle)
 );
 ```
+
+> 26.3 has a second constructor with separate `xMaxSpeed` / `yMaxSpeed` / `zMaxSpeed` and a `RandomizationType` (`DEFAULT`, `ALTERNATIVE`, `ALTERNATIVE_WITH_SPEED`); the form above works on both versions.
 
 Common particle types (`ParticleTypes.xxx`):
 
@@ -257,15 +265,28 @@ ClientboundSetExperiencePacket packet =
 #### `ClientboundContainerSetSlotPacket`
 ```java
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.world.inventory.InventoryMenu;
 
-// containerId: -1=player inventory, -2=all slots, 0+=opened container ID
+// The player inventory is containerId 0 (InventoryMenu.CONTAINER_ID); other menus use menu.containerId
+InventoryMenu menu = serverPlayer.inventoryMenu;
 ClientboundContainerSetSlotPacket packet = new ClientboundContainerSetSlotPacket(
-    -1,         // containerId (-1 = player inventory)
-    stateId,    // stateId (usually 0)
-    slotIndex,  // Slot index (0=helmet, 1=chestplate, 2=leggings, 3=boots, 9-44=inventory)
+    menu.containerId,
+    menu.incrementStateId(),   // the server gets the stateId the same way for its own slot updates
+    slotIndex,                 // slot number of InventoryMenu, see below
     nmsItemStack
 );
 ```
+
+| `InventoryMenu` slot | Content |
+|------|------|
+| 0 | Crafting result |
+| 1–4 | Crafting grid |
+| 5–8 | Helmet, chestplate, leggings, boots |
+| 9–35 | Inventory |
+| 36–44 | Hotbar |
+| 45 | Offhand |
+
+> The item on the cursor has its own `ClientboundSetCursorItemPacket`. If you only want the player to see the correct inventory, use `Player#updateInventory()` from the Paper API.
 
 ---
 
@@ -289,7 +310,6 @@ ClientboundCustomPayloadPacket packet =
 
 #### `ClientboundDisconnectPacket`
 ```java
-import net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket; // Moved to common in 1.20.2+
 
 // Kick during the Game phase
@@ -323,6 +343,8 @@ On the serverbound side, 26.3 replaced `ServerboundSwingPacket` with the field-l
 | `ServerboundMovePlayerPacket.PosRot` | Position + rotation (yaw, pitch) + onGround |
 | `ServerboundMovePlayerPacket.Rot` | Rotation only + onGround |
 | `ServerboundMovePlayerPacket.StatusOnly` | onGround state only |
+
+All four also carry `horizontalCollision` (whether the player touches a block sideways).
 
 Interception example:
 ```java
@@ -385,7 +407,7 @@ import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
 
 if (msg instanceof ServerboundUseItemPacket use) {
-    InteractionHand hand = use.getHand(); // MAIN_HAND or OFF_HAND
+    InteractionHand hand = use.hand(); // @1.21.11: InteractionHand hand = use.getHand();
 }
 ```
 
@@ -430,6 +452,8 @@ if (msg instanceof ServerboundPlayerActionPacket action) {
     // Action.DROP_ITEM             — drop a single item (Q)
     // Action.RELEASE_USE_ITEM      — release the use key (bow shot)
     // Action.SWAP_ITEM_WITH_OFFHAND — swap hands (F key)
+    // Action.STAB                  — spear stab
+    // Action.CHANGE_DESTROY_DIRECTION — different block face while mining (26.3 only)
 }
 ```
 

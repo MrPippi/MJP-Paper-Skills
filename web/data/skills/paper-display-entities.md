@@ -4,7 +4,7 @@ title: Paper Display Entities
 titleZh: Paper Display 實體
 description: Paper display entities - TextDisplay holograms, ItemDisplay / BlockDisplay showcases and interpolated animations without armor stands or packets; non-persistent entities rebuilt on chunk load, PDC cleanup of duplicates and per-player holograms. Runtime-verified on Paper and Folia.
 descriptionZh: Paper Display 實體：TextDisplay 全息字、ItemDisplay／BlockDisplay 展示與插值動畫，不用盔甲座或封包；非持久化實體在區塊載入時重建、以 PDC 清掉重複、只給單一玩家看。已在 Paper 與 Folia 實機驗證。
-version: "1.0.1"
+version: "1.0.2"
 status: active
 category: paper-display
 categoryLabel: Paper 顯示

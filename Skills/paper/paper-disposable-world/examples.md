@@ -81,6 +81,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 
 public final class InPlaceArena {
@@ -104,12 +105,18 @@ public final class InPlaceArena {
         recorder.track(arena);
     }
 
-    /** Match end: players leave first -> budgeted restore -> notify when done. */
+    /** Match end: players leave first (wait for the teleports) -> budgeted restore -> notify when done. */
     public void close(List<Player> players) {
-        for (Player player : players) {
-            player.teleportAsync(lobby);
-        }
-        resets.reset(arena).whenComplete((restored, error) -> {
+        CompletableFuture<?>[] leaving = players.stream()
+            .map(player -> player.teleportAsync(lobby))
+            .toArray(CompletableFuture<?>[]::new);
+        CompletableFuture.allOf(leaving).thenCompose(ignored -> {
+            // Callbacks run on the main thread. A failed teleport completes with false, so check that the arena is really empty
+            if (!arena.getPlayers().isEmpty()) {
+                return CompletableFuture.<Integer>failedFuture(new IllegalStateException("Players are still in " + arena.getName()));
+            }
+            return resets.reset(arena);
+        }).whenComplete((restored, error) -> {
             if (error != null) {
                 // Overflow or world already unloaded: this map is no longer trustworthy, hand it to the world-swap route
                 plugin.getLogger().log(Level.WARNING, "In-place reset failed for " + arena.getName(), error);

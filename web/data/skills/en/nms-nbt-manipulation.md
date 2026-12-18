@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Read and write NBT data on items, entities, and block entities directly through NMS `CompoundTag`, bypassing the limits of the Bukkit PersistentDataContainer API for low-level persistence and data manipulation.
+Read and write NBT data on items, entities, and block entities directly through NMS `CompoundTag`. For your own data use the Paper API (`PersistentDataContainer`, `DataComponentTypes.CUSTOM_DATA`) first; use this skill for vanilla NBT keys and low-level data manipulation.
 
 ---
 

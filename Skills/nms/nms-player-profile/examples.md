@@ -73,22 +73,23 @@ player.getInventory().addItem(skull);
 
 ---
 
-## Example 4: Create an NPC from the server cache
+## Example 4: Player head from the server cache
 
 **Input:**
 ```
 package_name: com.example.npc
 ```
 
-**Output - quickly get the Profile of a previously joined player from the local cache:**
+**Output - quickly get the name and UUID of a previously joined player from the local cache (no textures):**
 ```java
 // Only works for players who have joined this server (present in usercache.json)
 GameProfile cached = ProfileBuilder.fromCache("Steve");
 if (cached != null) {
-    // Create a skull with the skin
-    org.bukkit.inventory.ItemStack skull = SkullBuilder.withProfile(cached);
+    // The cached profile has no textures: a head built from it with withProfile would show the default skin.
+    // withName stores only the name (an unresolved profile); use SkinFetcher when you need the real texture data.
+    org.bukkit.inventory.ItemStack skull = SkullBuilder.withName(cached.name());
     player.getInventory().addItem(skull);
 } else {
-    player.sendMessage("§cPlayer Steve has never joined this server");
+    player.sendMessage(Component.text("Player Steve has never joined this server", NamedTextColor.RED));
 }
 ```

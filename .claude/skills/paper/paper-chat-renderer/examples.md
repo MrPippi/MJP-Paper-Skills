@@ -130,14 +130,24 @@ final class LocalChat implements Listener {
         this.plugin = plugin;
     }
 
-    /** The entity scheduler runs on the player's own thread (main on Paper, owning region on Folia). */
+    /** Call once from onEnable: players already online (/reload, late load) never fire PlayerJoinEvent. */
+    void trackOnlinePlayers() {
+        plugin.getServer().getOnlinePlayers().forEach(this::track);
+    }
+
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        Player player = event.getPlayer();
-        positions.put(player.getUniqueId(), Position.of(player.getLocation()));
+        track(event.getPlayer());
+    }
+
+    /**
+     * The entity scheduler runs on the player's own thread (main on Paper, owning region on Folia), so the location is
+     * only read there, also for the first snapshot (one tick after tracking starts; until then the player has no entry).
+     */
+    private void track(Player player) {
         player.getScheduler().runAtFixedRate(plugin,
                 task -> positions.put(player.getUniqueId(), Position.of(player.getLocation())),
-                null, 10L, 10L);
+                null, 1L, 10L);
     }
 
     @EventHandler

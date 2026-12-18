@@ -43,11 +43,15 @@ AdapterRegistry.get().sendActionBar(player, Component.text("Welcome!"));
 
 ```java
 public enum NmsVersion {
-    V26_1, V26_2, V26_3, UNSUPPORTED;
+    V1_21_11, V26_1, V26_2, V26_3, UNSUPPORTED;
 
     public static NmsVersion detect() {
-        String[] parts = Bukkit.getMinecraftVersion().split("\."); // "26.2", "26.1.2"
-        return switch (parts[0] + "." + parts[1]) {
+        String[] parts = Bukkit.getMinecraftVersion().split("\\.");
+        // 26.x: first two segments ("26.2", "26.1.2" -> "26.1"); 1.x: three segments ("1.21.11")
+        int segments = parts[0].equals("1") ? 3 : 2;
+        String key = String.join(".", Arrays.copyOf(parts, Math.min(segments, parts.length)));
+        return switch (key) {
+            case "1.21.11" -> V1_21_11;
             case "26.1" -> V26_1;
             case "26.2" -> V26_2;
             case "26.3" -> V26_3;

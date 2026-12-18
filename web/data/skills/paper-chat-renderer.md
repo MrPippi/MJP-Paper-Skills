@@ -4,7 +4,7 @@ title: Paper Chat Renderer
 titleZh: Paper 聊天格式
 description: Paper chat formatting with AsyncChatEvent and a per-viewer ChatRenderer - mention highlights, permission-gated player color tags in AsyncChatDecorateEvent (never click / hover), viewers for channels and ignore lists, mutes, signed message deletion and the async chat thread rules.
 descriptionZh: Paper 聊天格式：AsyncChatEvent 搭配每位觀看者各自渲染的 ChatRenderer（提及高亮）、AsyncChatDecorateEvent 依權限開放玩家顏色標籤（不開放 click／hover）、以 viewers 做頻道與忽略名單、禁言、刪除簽章訊息，以及非同步聊天執行緒規則。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-chat
 categoryLabel: Paper 聊天
@@ -20,7 +20,7 @@ triggerKeywords:
   - "忽略玩家"
   - "禁言"
   - "提及高亮"
-updatedAt: "2026-12-03"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-chat-renderer/SKILL.md
 featured: false
 ---

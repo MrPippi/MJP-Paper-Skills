@@ -201,12 +201,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 |------|-----------|
 | Minecraft / Paper | 1.21.11 和 26.3（模板默认使用 26.3；1.21.11 的差异以 `// @1.21.11:` 标注）（`paper-world-clock` 仅 26.3） |
 | Spigot | 非目标平台。每个 `SKILL.md` 都标明仅 Paper、核心可移植或 Spigot 可用（对照 Spigot-API 26.3） |
-| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.273-stable` |
+| Paper dev bundle | `1.21.11-R0.1-SNAPSHOT` / `26.3.build.277-stable` |
 | Java | 21 (1.21.11) / 25 (26.3) |
 | 构建 | Gradle 9.7.1+（已验证 9.8.1），Groovy DSL |
 | Paperweight userdev | `2.0.0-beta.24`（仅 NMS 技能；无需 `reobfJar`） |
 | Shadow（可选） | `com.gradleup.shadow` `9.6.1`，用于多模块构建（`nms-version-adapter`） |
-| 软依赖 | VaultAPI 1.7.1、PlaceholderAPI 2.11.6、packetevents 2.13.0、ProtocolLib 5.3.0、sqlite-jdbc 3.49.1.0 |
+| 软依赖 | VaultAPI 1.7.1、PlaceholderAPI 2.12.3、packetevents 2.15.1、ProtocolLib 5.4.0、sqlite-jdbc 3.55.0.0 |
 
 标准的 `build.gradle` 和 `paper-plugin.yml` 模板位于两份 `PLATFORM.md` 中。从 1.21.x 模板升级？请参阅 [CHANGELOG.md](CHANGELOG.md) 和 [`Skills/paper-nms/PLATFORM.md`](Skills/paper-nms/PLATFORM.md) 第 5 节。
 

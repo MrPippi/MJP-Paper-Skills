@@ -11,7 +11,14 @@ description: "透過 ClientboundLevelParticlesPacket 實現進階 NMS 粒子效�
 
 ## Purpose
 
-Send NMS particle packets directly via `ClientboundLevelParticlesPacket` to achieve effects Bukkit `World.spawnParticle()` cannot: client-specific particles (shown only to selected players), very large particle counts, precise speed/offset control, and Item/Block parameterized particles.
+Send NMS particle packets directly via `ClientboundLevelParticlesPacket`: client-specific particles (shown only to selected players), explicit control of the packet fields, and Item/Block parameterized particles.
+
+### Alternatives
+
+The Paper API already covers most of this; use it unless you need the raw packet:
+- `Player#spawnParticle(Particle, Location, count, offsetX, offsetY, offsetZ, extra, data, force)` shows a particle to one player
+- `com.destroystokyo.paper.ParticleBuilder` has `receivers(...)`, `force(...)`, `count`, `offset`, and `extra`
+- The raw packet is for fields the API does not expose (on 26.3 the per-axis max speed and `RandomizationType`) or for building the packet once and sending it to many players
 
 ## NMS Version Requirements
 
@@ -46,7 +53,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 
@@ -80,36 +87,48 @@ public final class ParticleEffect {
      * @param loc       particle location
      * @param count     particle count
      * @param offsetX/Y/Z random offset range
-     * @param speed     particle speed (0 = no movement)
+     * @param speed     particle speed (0 = no movement). With count 0 the client reads the offset as the direction and speed as a multiplier
      * @param override  true = force display: overrideLimiter (render at long range) + alwaysShow (ignore the client's "Particles: Decreased" setting)
      */
     public static void send(Player player, ParticleOptions particle, Location loc,
                             int count, double offsetX, double offsetY, double offsetZ,
                             double speed, boolean override) {
-        ServerPlayer nms = ((CraftPlayer) player).getHandle();
+        sendPacket(player, buildPacket(particle, loc, count, offsetX, offsetY, offsetZ, speed, override));
+    }
+
+    /** Sends the same particle packet to a group of players (not forced). */
+    public static void sendAll(Collection<? extends Player> players, ParticleOptions particle,
+                               Location loc, int count, double offsetX, double offsetY,
+                               double offsetZ, double speed) {
+        sendAll(players, particle, loc, count, offsetX, offsetY, offsetZ, speed, false);
+    }
+
+    /** Sends the same particle packet to a group of players; {@code override} as in {@link #send}. */
+    public static void sendAll(Collection<? extends Player> players, ParticleOptions particle,
+                               Location loc, int count, double offsetX, double offsetY,
+                               double offsetZ, double speed, boolean override) {
+        ClientboundLevelParticlesPacket packet = buildPacket(particle, loc, count, offsetX, offsetY, offsetZ, speed, override);
+        for (Player p : players) {
+            sendPacket(p, packet);
+        }
+    }
+
+    private static ClientboundLevelParticlesPacket buildPacket(ParticleOptions particle, Location loc, int count,
+                                                               double offsetX, double offsetY, double offsetZ,
+                                                               double speed, boolean override) {
         // 1.21.4+ constructor: (particle, overrideLimiter, alwaysShow, x, y, z, dx, dy, dz, speed, count)
-        ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(
+        return new ClientboundLevelParticlesPacket(
             particle, override, override,
             loc.getX(), loc.getY(), loc.getZ(),
             (float) offsetX, (float) offsetY, (float) offsetZ,
             (float) speed, count
         );
-        nms.connection.send(packet);
     }
 
-    /** Sends the same particle packet to a group of players. */
-    public static void sendAll(Collection<? extends Player> players, ParticleOptions particle,
-                               Location loc, int count, double offsetX, double offsetY,
-                               double offsetZ, double speed) {
-        ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(
-            particle, false, false,
-            loc.getX(), loc.getY(), loc.getZ(),
-            (float) offsetX, (float) offsetY, (float) offsetZ,
-            (float) speed, count
-        );
-        for (Player p : players) {
-            ((CraftPlayer) p).getHandle().connection.send(packet);
-        }
+    private static void sendPacket(Player player, ClientboundLevelParticlesPacket packet) {
+        ServerPlayer nms = ((CraftPlayer) player).getHandle();
+        if (nms.connection == null) return; // not connected yet (for example still in the configuration phase)
+        nms.connection.send(packet);
     }
 
     /** Common shortcut: explosion particle at the given location. */
@@ -196,9 +215,10 @@ public class ParticleBuilder {
         return this;
     }
 
+    /** Sends to the receivers added so far; with no receivers nothing is sent. */
     public void spawn() {
         if (location == null) throw new IllegalStateException("Location not set");
-        ParticleEffect.sendAll(receivers, particle, location, count, offsetX, offsetY, offsetZ, speed);
+        ParticleEffect.sendAll(receivers, particle, location, count, offsetX, offsetY, offsetZ, speed, override);
     }
 }
 ```
@@ -231,8 +251,9 @@ public final class ParticleShapes {
     /** Draws a particle line from start to end (density controls point spacing). */
     public static void line(Player player, Location start, Location end,
                             double density, ParticleOptions particle) {
+        if (density <= 0) throw new IllegalArgumentException("density must be positive");
         double distance = start.distance(end);
-        int steps = (int) (distance / density);
+        int steps = Math.max(1, (int) (distance / density)); // 1 step also covers start == end (no division by zero)
         double dx = (end.getX() - start.getX()) / steps;
         double dy = (end.getY() - start.getY()) / steps;
         double dz = (end.getZ() - start.getZ()) / steps;
@@ -282,5 +303,5 @@ src/main/java/com/example/
 |------|------|------|
 | Particles not shown | Client particle setting is "Minimal" | Set `override = true` to force display |
 | Particles only appear far away | Offset too large | Reduce offsetX/Y/Z |
-| Item particles not shown | Must use `ItemParticleOption` instead of `SimpleParticleType` | Use `new ItemParticleOption(ParticleTypes.ITEM, nmsItemStack)` |
+| Item particles not shown | Must use `ItemParticleOption` instead of `SimpleParticleType` | 26.3: `new ItemParticleOption(ParticleTypes.ITEM, Items.DIAMOND)` (takes an `Item` or an `ItemStackTemplate`); 1.21.11: `new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.DIAMOND))` (a non-empty `ItemStack`; an empty one throws) |
 | Block particles not shown | Must use `BlockParticleOption` | Use `new BlockParticleOption(ParticleTypes.BLOCK, blockState)` |

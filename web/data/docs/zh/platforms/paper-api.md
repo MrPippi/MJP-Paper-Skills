@@ -3,7 +3,7 @@
 `Skills/paper/` 底下的技能只使用 **Paper API**（`paper-api` compileOnly），不需要 Paperweight，也不碰 `net.minecraft` / `org.bukkit.craftbukkit`。
 需要 NMS 時改用 `Skills/nms/` 的技能與 [`Skills/paper-nms/PLATFORM.md`](../paper-nms/PLATFORM.md)。
 
-- **MC 版本**：**1.21.11** 與 **26.3**（兩版皆經編譯驗證；範本預設 26.3，差異以 `// @1.21.11:` 行尾標註，規則同 paper-nms 平台）
+- **MC 版本**：**1.21.11** 與 **26.3**（兩版皆經編譯驗證；範本預設 26.3，差異以 `// @1.21.11:` 行尾標註；只適用單一版本的區塊以 `// @only <版本>` 開頭）
 - **Java**：1.21.11 → 21；26.3 → 25
 - **建置工具**：建議 Gradle 9.7.1+（Groovy DSL 範例；Kotlin DSL 寫法相同；已驗證 9.8.1，與 paper-nms 平台同一基準）
 - **Javadoc**：https://jd.papermc.io/paper/26.3/ ・ https://jd.papermc.io/paper/1.21.11/
@@ -28,20 +28,19 @@ repositories {
     maven { url = 'https://jitpack.io' }                                  // VaultAPI
     maven { url = 'https://repo.extendedclip.com/releases/' }             // PlaceholderAPI
     maven { url = 'https://repo.codemc.io/repository/maven-releases/' }   // PacketEvents
-    maven { url = 'https://repo.dmulloy2.net/repository/public/' }        // ProtocolLib
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable' // 1.21.11：'1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable' // 1.21.11：'1.21.11-R0.1-SNAPSHOT'
 
     // 軟依賴（伺服器上由對應插件提供，不可打包進 jar）
     compileOnly 'com.github.MilkBowl:VaultAPI:1.7.1'
-    compileOnly 'me.clip:placeholderapi:2.11.6'
-    compileOnly 'com.github.retrooper:packetevents-spigot:2.13.0'
-    compileOnly 'com.comphenix.protocol:ProtocolLib:5.3.0'
+    compileOnly 'me.clip:placeholderapi:2.12.3'
+    compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
+    compileOnly 'net.dmulloy2:ProtocolLib:5.4.0'
 
     // SQLite：含 JNI 原生函式庫，不要 shade；改在 plugin.yml 的 libraries: 由伺服器下載
-    compileOnly 'org.xerial:sqlite-jdbc:3.49.1.0'
+    compileOnly 'org.xerial:sqlite-jdbc:3.55.0.0'
 }
 
 java {
@@ -56,11 +55,11 @@ tasks.withType(JavaCompile).configureEach {
 
 | 項目 | 26.3（預設） | 1.21.11 |
 |------|-------------|---------|
-| `paper-api` 版本 | `26.3.build.273-stable` | `1.21.11-R0.1-SNAPSHOT` |
+| `paper-api` 版本 | `26.3.build.277-stable` | `1.21.11-R0.1-SNAPSHOT` |
 | Java toolchain / `options.release` | `25` | `21` |
 | `plugin.yml` / `paper-plugin.yml` 的 `api-version` | `'26.3'` | `'1.21.11'` |
 
-> 上表依賴版本為 BlockoSMP / Bydsmp 實際使用、且本庫已編譯驗證的版本。
+> 軟依賴版本是本庫在兩個目標版本上編譯驗證的版本；請對伺服器實際安裝的版本（或更舊的版本）編譯。ProtocolLib 自 5.4.0 起改以 `net.dmulloy2` 發佈在 Maven Central，舊的 `com.comphenix.protocol` 不再有新版，但 Java 套件名稱不變。
 
 ---
 
@@ -73,7 +72,7 @@ main: com.example.ExamplePlugin
 api-version: '26.3'
 softdepend: [Vault, PlaceholderAPI, packetevents]
 libraries:
-  - org.xerial:sqlite-jdbc:3.49.1.0
+  - org.xerial:sqlite-jdbc:3.55.0.0
 commands:
   example:
     description: Example command
@@ -118,6 +117,12 @@ permissions:
 - **Spigot 可用**：範本沒有使用 Paper API。
 
 Paper 自 2024-12-13 硬分叉後不再引入新的 Spigot API，因此 Spigot 之後新增的 API（例如 `ImbueRecipe`、`DyeRecipe`）在 Paper 上可能不存在，反之亦然。
+
+---
+
+## 3b. Folia
+
+範本以 Paper 的單一主執行緒為準。`paper-folia-scheduler` 與 `paper-display-entities` 另外在 Folia 伺服器上檢查過。其他技能只要會排程，或改動別的區域的世界與實體，就要先依 `paper-folia-scheduler` 修改；在那之前不要設定 `folia-supported: true`。
 
 ---
 

@@ -61,7 +61,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 
@@ -215,15 +215,12 @@ public final class CustomDataHelper {
         return CraftItemStack.asBukkitCopy(nms);
     }
 
-    /** Removes the given field from CustomData. */
+    /** Removes the given field from CustomData; the component itself is removed when nothing is left in it. */
     public static org.bukkit.inventory.ItemStack removeKey(
             org.bukkit.inventory.ItemStack item, String key) {
         ItemStack nms = CraftItemStack.asNMSCopy(item);
-        CustomData existing = nms.get(DataComponents.CUSTOM_DATA);
-        if (existing == null) return item;
-        CompoundTag tag = existing.copyTag();
-        tag.remove(key);
-        nms.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        if (!nms.has(DataComponents.CUSTOM_DATA)) return item;
+        CustomData.update(DataComponents.CUSTOM_DATA, nms, tag -> tag.remove(key));
         return CraftItemStack.asBukkitCopy(nms);
     }
 

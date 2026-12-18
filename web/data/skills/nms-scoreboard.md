@@ -4,7 +4,7 @@ title: NMS Scoreboard
 titleZh: NMS 計分板操作
 description: Operate sidebar, tablist, and scoreboard via NMS Scoreboard/Objective/Team API on Paper 26.x with official Mojang names.
 descriptionZh: 透過 NMS Scoreboard/Objective/Team API 操作 sidebar、tablist 顯示名稱與計分板。
-version: "2.0.0"
+version: "2.0.1"
 status: active
 category: nms-display
 categoryLabel: NMS 顯示
@@ -27,7 +27,7 @@ featured: true
 
 ## 目的
 
-透過 NMS `Scoreboard`、`Objective`、`Team` 直接操作 sidebar 計分板、tablist 顯示名稱、玩家 prefix/suffix，繞過 Bukkit Scoreboard API 的封包延遲。
+透過 NMS `Scoreboard`、`Objective`、`Team` 直接操作 sidebar 計分板、tablist 顯示名稱、玩家 prefix/suffix，只用封包（不在伺服器留下計分板狀態）。Paper API 也提供每位玩家獨立的計分板（`Player#setScoreboard`），一般情況優先使用它。
 
 ---
 

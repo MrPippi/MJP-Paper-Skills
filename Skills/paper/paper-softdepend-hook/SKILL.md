@@ -23,7 +23,7 @@ The solution is a three-layer split:
 ## Paper Version Requirements
 
 - Paper 1.21.11 / 26.3 (identical on both versions, no version-specific lines)
-- Pure Paper API; soft dependencies are obtained via `compileOnly`: VaultAPI 1.7.1, PlaceholderAPI 2.11.6, packetevents-spigot 2.13.0
+- Pure Paper API; soft dependencies are obtained via `compileOnly`: VaultAPI 1.7.1, PlaceholderAPI 2.12.3, packetevents-spigot 2.15.1
 - Paperweight is not required
 - **Spigot**: Core portable — Vault and PlaceholderAPI support Spigot; replace Adventure messages
 
@@ -61,10 +61,10 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). Soft
 
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable'
     compileOnly('com.github.MilkBowl:VaultAPI:1.7.1') { exclude group: 'org.bukkit' }
-    compileOnly 'me.clip:placeholderapi:2.11.6'
-    compileOnly 'com.github.retrooper:packetevents-spigot:2.13.0'
+    compileOnly 'me.clip:placeholderapi:2.12.3'
+    compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
 }
 ```
 
@@ -107,6 +107,7 @@ The full source lives in [`template.md`](template.md) (about 800 lines, compiled
 3. No class other than the Bridge may `import` a third-party package.
 4. Every call into the Bridge is wrapped in `try { ... } catch (LinkageError e)`: on a version mismatch or load failure, degrade and **warn only once**.
 5. A `Listener` class registered with Bukkit **must not** have a third-party type in any member signature (see "The Listener Trap" below).
+6. Register your own `Economy` with `ServicePriority.Normal` (as `VaultProviderBridge` does), so that the admin decides which economy plugin wins; `paper-economy-ledger` uses the same default and makes it a config value.
 
 ### The Listener Trap (Bukkit's `registerEvents`)
 
@@ -153,6 +154,7 @@ Keep the Bridge and Expansion package-private: they cannot be misused from outsi
 
 - Vault `Economy` providers are mostly designed for the main thread and are not guaranteed thread-safe: call all `MoneyPort` methods **on the main thread only**, and state this in the Javadoc
 - PlaceholderAPI's `onRequest` / `onPlaceholderRequest` **may run on any thread**: only read `SnapshotPublisher.current()`; calling the Bukkit API or Vault is forbidden
+- The snapshot holds online players only, so `%market_balance%` for anyone else returns `null` (PlaceholderAPI leaves the placeholder as-is) instead of a misleading `0.00`
 - The snapshot is rebuilt in full by the main thread (`runTaskTimer`) and swapped in through a `volatile` reference; the snapshot object never changes after construction (`Map.copyOf`)
 - The packetevents listener runs on the Netty IO thread: likewise only read the immutable snapshot, and modify only a clone of a packet
 - See [`references/paper-threading.md`](references/paper-threading.md)

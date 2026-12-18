@@ -4,7 +4,7 @@ title: NMS Custom Entity
 titleZh: NMS 自定義實體
 description: Extend NMS Mob classes and override registerGoals() to add custom PathfinderGoal AI behavior for bosses, NPCs, or guards.
 descriptionZh: 繼承 NMS Mob 類別並覆寫 registerGoals()，加入自訂 PathfinderGoal 實現 Boss、NPC 或守衛的 AI 行為。
-version: "1.1.0"
+version: "1.1.1"
 status: active
 category: nms-entity
 categoryLabel: NMS 實體
@@ -35,7 +35,7 @@ featured: true
 
 - Paper 1.21.11 / 26.3（兩版皆經編譯驗證；版本差異以行尾 `// @1.21.11:` 標註）
 - Paperweight userdev 2.0.0-beta.24+
-- `paper-plugin.yml`（確保 NMS 早於 Bukkit plugin 載入）
+- 一般使用 `paper-plugin.yml` 描述檔；NMS 存取本身不依賴它
 - **Spigot**：僅 Paper——建立在只有 Paper 提供的 Paperweight dev bundle 上
 
 ---

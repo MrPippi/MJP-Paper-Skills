@@ -21,6 +21,8 @@ Backend servers behind BungeeCord or Velocity talk to the proxy through plugin m
 | `ALL` excludes you | `Forward` to `ALL` reaches every other server, not the sender; a target server with no players cannot receive it |
 | The `player` argument | `onPluginMessageReceived(channel, player, data)` gives the carrier connection, not the player the message is about |
 
+**Clients can forge plugin messages.** Paper hands a serverbound custom payload to every plugin that registered the channel, whoever sent it; there is no check that it came from the proxy. A modded client can send `BungeeCord` messages itself: a fake forwarded message, and also a fake response that completes a pending `PlayerCount`, `GetServers` or `GetServer` future with any value. Forwarded data is therefore signed in this template (HMAC + timestamp, secret in the config); proxy responses cannot be signed, so use them for display only and never for security decisions.
+
 Read from Paper 26.3 build 273: `StandardMessenger.validateAndCorrectChannel` maps `BungeeCord` ↔ `bungeecord:main`, so plugins keep using `BungeeCord`; incoming custom payloads are dispatched on the thread that processes packets (the main thread on Paper).
 
 ## Paper Version Requirements
@@ -47,9 +49,11 @@ Read from Paper 26.3 build 273: `StandardMessenger.validateAndCorrectChannel` ma
 
 ## Outputs
 
-- `ProxyMessenger.java` — sends requests through any online player, matches responses to futures with a timeout, dispatches forwarded custom messages
+- `ForwardSigner.java` — HMAC-SHA256 + timestamp for forwarded data; forwarding stays off without a valid secret
+- `ProxyMessenger.java` — sends requests through any online player, matches responses to futures with a timeout, signs and verifies forwarded custom messages
 - `NoCarrierException.java` — failure when no player is online to carry a message
 - `ProxyPlugin.java` — channel registration, `/hub`, a network-wide `/announce` with `Forward`
+- `config.yml` — the `forward-secret` shared by every backend
 
 ## Build Setup
 
@@ -67,6 +71,87 @@ public final class NoCarrierException extends IllegalStateException {
 
     public NoCarrierException() {
         super("No player online to carry the plugin message");
+    }
+}
+```
+
+### `ForwardSigner.java`
+
+```java
+package com.example.proxy;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.Optional;
+
+/**
+ * Signs and verifies forwarded data. Wire format: 32-byte HMAC-SHA256 || 8-byte timestamp || payload.
+ * The MAC covers the subchannel, the timestamp and the payload, so a message cannot be moved to another subchannel.
+ */
+public final class ForwardSigner {
+
+    /** The value shipped in config.yml. A server that still uses it must not enable forwarding. */
+    public static final String PLACEHOLDER_SECRET = "CHANGE_ME_TO_A_RANDOM_SECRET_OF_32_OR_MORE_CHARACTERS";
+    /** Bytes added to every payload (MAC + timestamp). */
+    public static final int OVERHEAD = 32 + 8;
+
+    private static final int MIN_SECRET_BYTES = 32;
+    private static final int MAC_LENGTH = 32;
+    private static final long MAX_AGE_MILLIS = 30_000;
+    private static final long MAX_CLOCK_SKEW_MILLIS = 5_000;
+
+    private final SecretKeySpec key;
+
+    private ForwardSigner(byte[] secret) {
+        this.key = new SecretKeySpec(secret, "HmacSHA256");
+    }
+
+    /** Empty when the secret is missing, shorter than 32 bytes or still the placeholder. */
+    public static Optional<ForwardSigner> fromSecret(String secret) {
+        if (secret == null || secret.isBlank() || PLACEHOLDER_SECRET.equals(secret)) {
+            return Optional.empty();
+        }
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        return bytes.length < MIN_SECRET_BYTES ? Optional.empty() : Optional.of(new ForwardSigner(bytes));
+    }
+
+    public byte[] sign(String subchannel, byte[] payload) {
+        byte[] body = ByteBuffer.allocate(8 + payload.length).putLong(System.currentTimeMillis()).put(payload).array();
+        return ByteBuffer.allocate(MAC_LENGTH + body.length).put(mac(subchannel, body)).put(body).array();
+    }
+
+    /** The payload, or empty when the MAC is wrong or the message is older than 30 seconds (replay window). */
+    public Optional<byte[]> verify(String subchannel, byte[] signed) {
+        if (signed.length < OVERHEAD) {
+            return Optional.empty();
+        }
+        byte[] body = Arrays.copyOfRange(signed, MAC_LENGTH, signed.length);
+        if (!MessageDigest.isEqual(mac(subchannel, body), Arrays.copyOf(signed, MAC_LENGTH))) { // constant time
+            return Optional.empty();
+        }
+        long age = System.currentTimeMillis() - ByteBuffer.wrap(body).getLong();
+        if (age > MAX_AGE_MILLIS || age < -MAX_CLOCK_SKEW_MILLIS) {
+            return Optional.empty();
+        }
+        return Optional.of(Arrays.copyOfRange(body, 8, body.length));
+    }
+
+    private byte[] mac(String subchannel, byte[] body) {
+        try {
+            byte[] name = subchannel.getBytes(StandardCharsets.UTF_8);
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(key);
+            mac.update(ByteBuffer.allocate(4).putInt(name.length).array());
+            mac.update(name);
+            return mac.doFinal(body);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }
 ```
@@ -114,11 +199,18 @@ public final class ProxyMessenger implements PluginMessageListener {
             "ForwardToPlayer", "UUID", "UUIDOther", "ServerIP", "KickPlayer", "KickPlayerRaw");
 
     private final Plugin plugin;
+    private final Optional<ForwardSigner> signer;
     private final Map<String, Queue<CompletableFuture<String[]>>> pending = new ConcurrentHashMap<>();
     private final Map<String, Consumer<byte[]>> forwardHandlers = new ConcurrentHashMap<>();
 
-    public ProxyMessenger(Plugin plugin) {
+    /** @param signer empty disables forwarding (see {@link ForwardSigner#fromSecret}); requests still work */
+    public ProxyMessenger(Plugin plugin, Optional<ForwardSigner> signer) {
         this.plugin = plugin;
+        this.signer = signer;
+    }
+
+    public boolean forwardEnabled() {
+        return signer.isPresent();
     }
 
     public void register() {
@@ -133,9 +225,16 @@ public final class ProxyMessenger implements PluginMessageListener {
         pending.clear();
     }
 
-    /** Runs a stage on the main thread (Paper) / global region (Folia): use with whenCompleteAsync. */
+    /**
+     * Runs a stage on the main thread (Paper) / global region (Folia): use with whenCompleteAsync. While the plugin is
+     * disabled (futures cancelled by unregister) the stage is skipped, because the scheduler rejects tasks then.
+     */
     public Executor sync() {
-        return task -> plugin.getServer().getGlobalRegionScheduler().execute(plugin, task);
+        return task -> {
+            if (plugin.isEnabled()) {
+                plugin.getServer().getGlobalRegionScheduler().execute(plugin, task);
+            }
+        };
     }
 
     /** Sends the player to another server. No response; nothing happens if the name is unknown. */
@@ -157,27 +256,31 @@ public final class ProxyMessenger implements PluginMessageListener {
     }
 
     /**
-     * Sends custom data to another server ("ALL" = every other server). Only servers with a player online receive
-     * it. @return false when no player is online here to carry it
+     * Sends signed custom data to another server ("ALL" = every other server). Only servers with a player online
+     * receive it. @return false when no player is online here to carry it
+     * @throws IllegalStateException when forwarding is disabled (no valid secret)
      */
     public boolean forward(String target, String subchannel, byte[] payload) {
+        ForwardSigner forwardSigner = signer.orElseThrow(
+                () -> new IllegalStateException("Forwarding is disabled: no valid forward secret"));
         if (RESERVED.contains(subchannel)) {
             throw new IllegalArgumentException("Subchannel " + subchannel + " collides with a BungeeCord command");
         }
-        if (payload.length > MAX_FORWARD_BYTES) {
+        if (payload.length + ForwardSigner.OVERHEAD > MAX_FORWARD_BYTES) {
             throw new IllegalArgumentException("Forward payload too large: " + payload.length + " bytes");
         }
         Optional<? extends Player> carrier = carrier();
         if (carrier.isEmpty()) {
             return false;
         }
+        byte[] signed = forwardSigner.sign(subchannel, payload);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
             out.writeUTF("Forward");
             out.writeUTF(target);
             out.writeUTF(subchannel);
-            out.writeShort(payload.length);
-            out.write(payload);
+            out.writeShort(signed.length);
+            out.write(signed);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -185,8 +288,15 @@ public final class ProxyMessenger implements PluginMessageListener {
         return true;
     }
 
-    /** Handler for data forwarded by other servers. Runs on the packet thread; treat the payload as untrusted. */
+    /**
+     * Handler for data forwarded by other servers. Runs on the packet thread and only sees payloads whose HMAC and
+     * timestamp verified; still validate the content.
+     * @throws IllegalStateException when forwarding is disabled (no valid secret)
+     */
     public void onForward(String subchannel, Consumer<byte[]> handler) {
+        if (signer.isEmpty()) {
+            throw new IllegalStateException("Forwarding is disabled: no valid forward secret");
+        }
         forwardHandlers.put(subchannel, handler);
     }
 
@@ -207,9 +317,10 @@ public final class ProxyMessenger implements PluginMessageListener {
                 default -> {
                     Consumer<byte[]> handler = forwardHandlers.get(subchannel);
                     if (handler != null) {
-                        byte[] payload = new byte[in.readUnsignedShort()];
-                        in.readFully(payload);
-                        handler.accept(payload);
+                        byte[] signed = new byte[in.readUnsignedShort()];
+                        in.readFully(signed);
+                        // Drop silently: a forged message is not worth a log line per attempt
+                        signer.flatMap(s -> s.verify(subchannel, signed)).ifPresent(handler);
                     }
                 }
             }
@@ -286,14 +397,20 @@ public final class ProxyPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        messenger = new ProxyMessenger(this);
+        saveDefaultConfig();
+        messenger = new ProxyMessenger(this, ForwardSigner.fromSecret(getConfig().getString("forward-secret", "")));
         messenger.register();
-        messenger.onForward(ANNOUNCE, payload -> {
-            String text = new String(payload, StandardCharsets.UTF_8);
-            if (text.length() <= MAX_ANNOUNCE_LENGTH) { // forwarded data is untrusted input
-                getServer().broadcast(Component.text("[Network] " + text, NamedTextColor.GOLD));
-            }
-        });
+        if (messenger.forwardEnabled()) {
+            messenger.onForward(ANNOUNCE, payload -> {
+                String text = new String(payload, StandardCharsets.UTF_8);
+                if (text.length() <= MAX_ANNOUNCE_LENGTH) { // verified sender, but still validate the content
+                    getServer().broadcast(Component.text("[Network] " + text, NamedTextColor.GOLD));
+                }
+            });
+        } else {
+            getLogger().warning("forward-secret is missing, shorter than 32 bytes or still the placeholder: "
+                    + "cross-server forwarding is disabled");
+        }
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register(Commands.literal("hub")
                     .requires(source -> source.getExecutor() instanceof Player)
@@ -307,6 +424,11 @@ public final class ProxyPlugin extends JavaPlugin {
                     .requires(source -> source.getSender().hasPermission("proxy.announce"))
                     .then(Commands.argument("text", StringArgumentType.greedyString()).executes(context -> {
                         String text = StringArgumentType.getString(context, "text");
+                        if (!messenger.forwardEnabled()) {
+                            context.getSource().getSender().sendMessage(
+                                    Component.text("Forwarding is disabled: set forward-secret.", NamedTextColor.RED));
+                            return 0;
+                        }
                         if (text.length() > MAX_ANNOUNCE_LENGTH) {
                             context.getSource().getSender().sendMessage(Component.text("Too long.", NamedTextColor.RED));
                             return 0;
@@ -330,6 +452,13 @@ public final class ProxyPlugin extends JavaPlugin {
 }
 ```
 
+`config.yml` (the same value on every backend; never commit a real secret):
+
+```yaml
+# At least 32 characters. Forwarding stays disabled while this is empty or the placeholder.
+forward-secret: "CHANGE_ME_TO_A_RANDOM_SECRET_OF_32_OR_MORE_CHARACTERS"
+```
+
 Reading a response on the main thread:
 
 ```java
@@ -346,9 +475,11 @@ messenger.playerCount("survival").whenCompleteAsync((count, error) -> {
 
 ```
 src/main/java/com/example/proxy/
+├── ForwardSigner.java       <- HMAC + timestamp for forwarded data
 ├── NoCarrierException.java  <- nobody online to carry a message
 ├── ProxyMessenger.java      <- requests, responses, Forward
 └── ProxyPlugin.java         <- channels, /hub, /announce
+src/main/resources/config.yml  <- forward-secret
 ```
 
 ## Thread Safety
@@ -356,7 +487,7 @@ src/main/java/com/example/proxy/
 - `onPluginMessageReceived` runs on the thread that processes packets (main thread on Paper, the carrier's region on Folia); forward handlers run there too
 - `sendPluginMessage` only queues a packet and may be called from any thread
 - Futures complete on the packet thread, or on the JDK timer thread when they time out. Continue with `whenCompleteAsync(..., messenger.sync())` before touching the world
-- Pending queues and handlers are concurrent maps
+- Pending queues and handlers are concurrent maps; `ForwardSigner` is immutable and creates a `Mac` per call
 - See [`references/paper-threading.md`](references/paper-threading.md)
 
 ### Key Techniques
@@ -366,8 +497,9 @@ src/main/java/com/example/proxy/
 | Message format | `DataOutputStream#writeUTF` for every field; subchannel first |
 | Response matching | Queue of futures per key (`PlayerCount:<server>`, `GetServers`), oldest first, 5 s timeout |
 | Carrier | Any online player; requests fail with `NoCarrierException` when the server is empty |
-| Custom data | `Forward` with a namespaced subchannel (`example:announce`), `writeShort(length)` then the bytes (max 32767) |
-| Receiving forwarded data | Same channel; the first UTF is your subchannel, then `readUnsignedShort` length and the bytes |
+| Custom data | `Forward` with a namespaced subchannel (`example:announce`), `writeShort(length)` then the signed bytes (max 32767 including 40 bytes of MAC and timestamp) |
+| Receiving forwarded data | Same channel; the first UTF is your subchannel, then `readUnsignedShort` length and the bytes; the template verifies HMAC and age before calling your handler |
+| Forged messages | Any client can send any message on a registered channel, responses included. Forwards are signed (HMAC-SHA256 over subchannel, timestamp and payload, constant-time compare, 30 s window; a captured message can be replayed inside that window). Responses cannot be signed: display only |
 | Move a player | `Connect` from that player's connection; `ConnectOther` moves a player on another server |
 | Empty-server problem | Keep state that must survive (bans, mail) in a database or Redis, not only in plugin messages |
 
@@ -381,5 +513,8 @@ src/main/java/com/example/proxy/
 | Forwarded message never arrives | Target server has no players, or `ALL` used and you expected the sender to receive it | Apply it locally as well; store durable data elsewhere |
 | `IllegalArgumentException` / `ChannelNameTooLongException` | Custom channel name without a namespace, or longer than `Messenger.MAX_CHANNEL_SIZE` | Use `namespace:name`; for the BungeeCord channel just use `BungeeCord` |
 | `Connect` does nothing | Server name differs from the proxy config (case-sensitive) | Use `servers()` to list the exact names |
-| Handler acts on a forged message | A client or another plugin sent data on your subchannel | Validate every field and length; never run commands from forwarded text; sign sensitive messages with a shared secret |
+| Handler acts on a forged message | A client or another plugin sent data on your subchannel | Keep forwarding signed (this template); validate every field and length; never run commands from forwarded text |
+| `/announce` says forwarding is disabled | `forward-secret` is missing, under 32 bytes or still the placeholder | Set the same random secret on every backend |
+| Forwarded message dropped on arrival | Different secret, or clocks more than 30 s apart | Same secret everywhere; keep server clocks synced (NTP) |
+| Response value looks wrong | A client forged a `PlayerCount`/`GetServers`/`GetServer` response | Use responses for display only; they cannot be authenticated |
 | `EOFException` in the log | Writer and reader disagree on the format (e.g. `writeInt` length vs `readShort`) | Keep both sides in one shared class |

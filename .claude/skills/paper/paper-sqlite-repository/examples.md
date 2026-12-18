@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.example.homes.domain.Home;
+import com.example.homes.domain.HomeRepository;
 
 class SqliteHomeRepositoryTest {
 
@@ -86,6 +87,18 @@ class SqliteHomeRepositoryTest {
         repository.save(new Home(alice, "base", "world", 0, 64, 0, 0f, 0f));
 
         assertTrue(repository.findByOwner(bob).isEmpty());
+    }
+
+    @Test
+    void applyChangesWritesAndDeletesInOneBatch() {
+        UUID owner = UUID.randomUUID();
+        repository.save(new Home(owner, "old", "world", 0, 64, 0, 0f, 0f));
+
+        repository.applyChanges(
+            List.of(new Home(owner, "a", "world", 0, 64, 0, 0f, 0f), new Home(owner, "b", "world", 1, 64, 1, 0f, 0f)),
+            List.of(new HomeRepository.Key(owner, "old")));
+
+        assertEquals(List.of("a", "b"), repository.findByOwner(owner).stream().map(Home::name).toList());
     }
 
     @Test

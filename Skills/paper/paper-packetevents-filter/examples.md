@@ -78,7 +78,7 @@ recipes: lore
 requirement: After a player toggles "show value" or an item price changes, make the client redraw one slot immediately instead of resending everything with updateInventory()
 ```
 
-**Output: map the inventory index to the window 0 container slot (`toContainerSlot`) and send SET_SLOT on the main thread (`stateId=0` means server-initiated, so the client leaves the cursor and prediction queue alone):**
+**Output: map the inventory index to the window 0 container slot (`toContainerSlot`) and send SET_SLOT on the main thread (a state id of 0 is used here; how the client treats it was not verified, so use `Player#updateInventory()` when the cursor or a pending click matters):**
 
 ```java
 import com.github.retrooper.packetevents.PacketEvents;

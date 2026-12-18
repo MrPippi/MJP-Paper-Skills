@@ -4,7 +4,7 @@ title: Paper Safe Teleport
 titleZh: 安全傳送與隨機傳送
 description: Safe random teleport and safe-location teleports on Paper with async chunk loading, bounded attempts, re-validation after teleportAsync, warmup, cooldowns and an optional pre-searched spot pool.
 descriptionZh: 安全隨機傳送（RTP）與安全落點傳送：getChunkAtAsync 後在主執行緒判定、有上限的找點、teleportAsync 後重新驗證、暖機與冷卻、可選的預找落點池。
-version: "1.1.0"
+version: "1.1.1"
 status: active
 category: paper-gameplay
 categoryLabel: Paper 玩法
@@ -18,6 +18,13 @@ triggerKeywords:
   - "teleportAsync"
   - "getChunkAtAsync"
   - "傳送暖機"
+  - "/rtp"
+  - "安全傳送"
+  - "safe location"
+  - "傳送冷卻"
+  - "teleport cooldown"
+  - "落點池"
+  - "spot pool"
 updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-safe-teleport/SKILL.md
 featured: false

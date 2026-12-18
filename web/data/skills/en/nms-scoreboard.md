@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Manipulate the sidebar scoreboard, tablist display names, and player prefix/suffix directly through NMS `Scoreboard`, `Objective`, and `Team`, bypassing the packet delay of the Bukkit Scoreboard API.
+Manipulate the sidebar scoreboard, tablist display names, and player prefix/suffix directly through NMS `Scoreboard`, `Objective`, and `Team`, with packets only (no scoreboard state left on the server). The Paper API also has per-player scoreboards (`Player#setScoreboard`); prefer it in the general case.
 
 ---
 

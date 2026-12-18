@@ -15,6 +15,7 @@ public Location findHighestPoint(World world, int centerX, int centerZ, int radi
 
     for (int x = centerX - radius; x <= centerX + radius; x++) {
         for (int z = centerZ - radius; z <= centerZ + radius; z++) {
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;   // getSurfaceHeight would load the chunk on this thread
             int y = ChunkAccessUtil.getSurfaceHeight(world, x, z);
             if (y > highestY) {
                 highestY = y;
@@ -38,7 +39,7 @@ package_name: com.example.world
 
 **Output — fill AIR blocks in the given range with STONE (main thread):**
 ```java
-public void fillCave(World world, int x1, int y1, int z1,
+public void fillCave(Player player, World world, int x1, int y1, int z1,
                      int x2, int y2, int z2) {
     BulkBlockEditor editor = new BulkBlockEditor(world);
     BlockState stone = Blocks.STONE.defaultBlockState();
@@ -55,7 +56,7 @@ public void fillCave(World world, int x1, int y1, int z1,
 
     int filled = editor.pendingCount();
     editor.commit(3); // flags=3: trigger neighbor updates + send packets
-    player.sendMessage("§aFilled " + filled + " cavity blocks");
+    player.sendMessage(Component.text("Filled " + filled + " cavity blocks", NamedTextColor.GREEN));
 }
 ```
 
@@ -88,8 +89,8 @@ public void flattenArea(Player player, int radius) {
         }
     }
 
-    editor.commit(2); // Only send client packets, do not trigger BlockPhysics
-    player.sendMessage("§aFlattened a " + (radius * 2 + 1) + "² area");
+    editor.commit(2); // for a big radius use editor.commit(2, maxBlocks) once per tick instead. Only send client packets, do not trigger BlockPhysics
+    player.sendMessage(Component.text("Flattened a " + (radius * 2 + 1) + "² area", NamedTextColor.GREEN));
 }
 ```
 
@@ -109,11 +110,12 @@ public List<Location> findDiamonds(Chunk chunk) {
     LevelChunk nms = ChunkAccessUtil.getChunk(chunk);
 
     // Diamond ore spawns from Y -64 to Y 16 (sections -4 to 1)
-    // In 1.21.2+ getMinSection() was renamed to getMinSectionY(); an index loop works on both 1.21-1.21.3
+    // Loop over section indexes: getSectionYFromSectionIndex turns an index into the section Y
     for (int index = 0; index < nms.getSectionsCount(); index++) {
         int sectionY = nms.getSectionYFromSectionIndex(index);
         LevelChunkSection section = nms.getSections()[index];
-        if (section == null || section.hasOnlyAir()) continue;
+        // maybeHas is a cheap palette check: skip sections that contain no diamond ore at all
+        if (section.hasOnlyAir() || !section.maybeHas(s -> s.is(Blocks.DIAMOND_ORE) || s.is(Blocks.DEEPSLATE_DIAMOND_ORE))) continue;
 
         for (int lx = 0; lx < 16; lx++) {
             for (int ly = 0; ly < 16; ly++) {

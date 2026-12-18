@@ -4,7 +4,7 @@ Applicable versions: Paper 1.21.11 / 26.3 (Mojang official names; vanilla is no 
 Bridge package: `org.bukkit.craftbukkit.*`
 
 > Paper 1.20.5+ removed CraftBukkit's version relocation, so the package is fixed as `org.bukkit.craftbukkit` (no `v1_21_R1` suffix); `v1_xx_Rx` exists only on Spigot and Paper 1.20.4 and earlier.
-> For Spigot / older version compatibility, use together with `Skills/nms/nms-reflection-bridge/SKILL.md`.
+> To avoid a Paperweight dependency, see `Skills/nms/nms-reflection-bridge/SKILL.md`; it looks up Mojang names, so it only works on servers that use them at runtime, such as Paper 1.20.5+.
 
 ---
 
@@ -128,10 +128,6 @@ net.minecraft.network.chat.Component fromPacket = /* packet.text() */;
 Component backAdventure = PaperAdventure.asAdventure(fromPacket);
 ```
 
-> ⚠️ `RegistryAccess.EMPTY` is suitable for plain text and formatting codes. For hover/click events or datapack-specific text, use the server's full `RegistryAccess`:
-> ```java
-> RegistryAccess reg = ((CraftServer) Bukkit.getServer()).getServer().registryAccess();
-> ```
 
 ---
 
@@ -166,7 +162,7 @@ public static Object getHandle(Player player) throws ReflectiveOperationExceptio
 | MC version | CraftBukkit package (Paper) | Paper Dev Bundle |
 |--------|------------------------|-----------------|
 | 1.21.11 | `org.bukkit.craftbukkit` | `1.21.11-R0.1-SNAPSHOT` |
-| 26.3 | `org.bukkit.craftbukkit` | `26.3.build.273-stable` |
+| 26.3 | `org.bukkit.craftbukkit` | `26.3.build.277-stable` |
 
 > Other servers such as Spigot may use a different CraftBukkit package name; for cross-platform use, resolve it dynamically with `getCraftBukkitPackage()` above.
 
@@ -220,8 +216,10 @@ SynchedEntityData data = nmsEntity.getEntityData();
 
 ```java
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import net.minecraft.world.entity.PositionMoveRotation;
 
-ClientboundTeleportEntityPacket syncPacket = new ClientboundTeleportEntityPacket(nmsEntity);
+ClientboundTeleportEntityPacket syncPacket = ClientboundTeleportEntityPacket.teleport(
+    nmsEntity.getId(), PositionMoveRotation.of(nmsEntity), java.util.Set.of(), nmsEntity.onGround());
 // Broadcast to players in view
 for (ServerPlayer viewer : serverLevel.players()) {
     viewer.connection.send(syncPacket);
@@ -230,15 +228,15 @@ for (ServerPlayer viewer : serverLevel.players()) {
 
 ---
 
-## Bridge API Deprecation Warnings
+## Bridge API Pitfalls
 
-The following CraftBukkit bridge methods are deprecated or planned for deprecation; avoid depending on them:
+Be careful with these bridge methods:
 
 | Method | Status | Alternative |
 |------|------|---------|
-| `CraftItemStack.unwrap(null)` | NPE risk | Check item != null first |
+| `CraftItemStack.unwrap(item)` | Returns the shared `ItemStack.EMPTY` for an empty item | Check `isEmpty()` before modifying the result; `item` must not be `null` |
 | import `org.bukkit.craftbukkit.v1_21_R1.*` | This package does not exist on Paper 1.20.5+; compilation fails | Use `org.bukkit.craftbukkit.*` instead (Paperweight userdev) |
-| `Bukkit.getUnsafe().serialize()` | Unstable | Use Adventure serialization |
+| Serialization methods of `Bukkit.getUnsafe()` | Internal API, may change | For items, use `ItemStack#serializeAsBytes()` / `ItemStack.deserializeBytes(byte[])` |
 
 ---
 

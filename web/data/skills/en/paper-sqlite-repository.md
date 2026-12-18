@@ -75,4 +75,5 @@ public void onDisable() {
 - The main thread never touches JDBC: reads go through `runTaskAsynchronously`, and results are scheduled back to the main thread with `runTask`
 - All writes go through the single writer thread; the shared single connection is protected by the Repository's `synchronized`
 - The dirty map stores the latest intent, and draining uses `remove(key, value)` so newer values are not overwritten
+- Each drain writes the whole snapshot in one transaction (`HomeRepository.applyChanges`); a failed batch is rolled back and retried row by row
 - `onDisable` must not schedule further tasks: stop the executor, wait, drain synchronously, and close the database last

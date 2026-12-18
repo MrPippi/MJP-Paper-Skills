@@ -62,7 +62,7 @@ public final class HomeDeleteFlow {
 ```
 
 Key points:
-- `ConfirmDialog` already handles "hop to the main thread + player is online" in the callback; the async part after `delete` must still return to the main thread and call `getPlayer` again
+- `Dialogs` already handles "player is online + plugin enabled" in the callback, which runs on the server thread; the async part after `delete` must still return to the main thread and call `getPlayer` again
 - The cancel button has no callback, and Esc just closes, so confirm is never triggered by accident
 
 ---

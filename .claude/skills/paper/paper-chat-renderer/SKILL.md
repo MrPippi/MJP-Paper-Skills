@@ -289,10 +289,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.time.Duration;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
@@ -302,7 +300,6 @@ import java.util.regex.Pattern;
 public final class ChatFormatter implements Listener {
 
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
-    private static final Map<String, Pattern> MENTION_PATTERNS = new ConcurrentHashMap<>();
 
     private final ChatState state;
     private final ChatStyle style;
@@ -361,8 +358,8 @@ public final class ChatFormatter implements Listener {
 
     /** Highlights the viewer's name ("Steve" or "@Steve", whole word, any case) in the message. */
     static Component highlightMention(Component message, String viewerName, TextColor color) {
-        Pattern pattern = MENTION_PATTERNS.computeIfAbsent(viewerName.toLowerCase(),
-                name -> Pattern.compile("(?i)(?<![A-Za-z0-9_])@?" + Pattern.quote(name) + "(?![A-Za-z0-9_])"));
+        // Built per render on purpose: a static cache keyed by viewer name would never shrink
+        Pattern pattern = Pattern.compile("(?i)(?<![A-Za-z0-9_])@?" + Pattern.quote(viewerName) + "(?![A-Za-z0-9_])");
         return message.replaceText(TextReplacementConfig.builder()
                 .match(pattern)
                 .replacement(match -> match.color(color).decorate(TextDecoration.BOLD))

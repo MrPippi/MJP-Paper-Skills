@@ -23,15 +23,18 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Serves one zip over HTTP. Players download it from the server's public address, so the port must be open. */
 final class PackHost implements AutoCloseable {
 
     private final HttpServer server;
+    private final ExecutorService executor;
 
-    private PackHost(HttpServer server) {
+    private PackHost(HttpServer server, ExecutorService executor) {
         this.server = server;
+        this.executor = executor;
     }
 
     /** Blocking (reads and hashes the zip): call from onEnable before players can join, or off the main thread. */
@@ -52,17 +55,19 @@ final class PackHost implements AutoCloseable {
                 }
             }
         });
-        server.setExecutor(Executors.newFixedThreadPool(4));
+        ExecutorService executor = Executors.newFixedThreadPool(4);
+        server.setExecutor(executor); // HttpServer#stop does not shut a user-supplied executor down
         server.start();
         // The hash in the query string makes the URL change with the content, so no cache serves an old zip.
         URI uri = URI.create("http://" + publicHost + ":" + port + "/pack.zip?h=" + sha1);
         delivery.setPacks(List.of(PackSpec.named("main", uri, sha1, true, Component.text("Custom items need this pack"))));
-        return new PackHost(server);
+        return new PackHost(server, executor);
     }
 
     @Override
     public void close() {
         server.stop(0); // in onDisable, so a reload can bind the port again
+        executor.shutdownNow(); // otherwise the pool threads outlive the plugin
     }
 }
 ```

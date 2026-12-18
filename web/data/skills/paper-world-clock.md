@@ -18,6 +18,13 @@ triggerKeywords:
   - "day length"
   - "freeze time"
   - "ClockTimeSkipEvent"
+  - "setClockRate"
+  - "setClockPaused"
+  - "暫停時間"
+  - "固定白天"
+  - "跳夜"
+  - "night skip"
+  - "時間鎖定"
 updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-world-clock/SKILL.md
 mcVersions: ["26.3"]

@@ -10,7 +10,7 @@ Extend an NMS Mob class and override `registerGoals()` to add custom `Pathfinder
 
 - Paper 1.21.11 / 26.3 (both versions compile-verified; version differences are marked with a trailing `// @1.21.11:`)
 - Paperweight userdev 2.0.0-beta.24+
-- `paper-plugin.yml` (ensures NMS loads before Bukkit plugins)
+- `paper-plugin.yml` is the usual descriptor for Paper plugins; NMS access itself does not depend on it
 - **Spigot**: Paper only — built on the Paperweight dev bundle, which exists only for Paper
 
 ---

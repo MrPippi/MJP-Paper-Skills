@@ -4,7 +4,7 @@ title: NMS Boss Event
 titleZh: NMS Boss Bar 操作
 description: Operate Boss Bar progress, color, style, and per-player visibility via NMS ServerBossEvent on Paper 26.x with official Mojang names.
 descriptionZh: 透過 NMS ServerBossEvent 操作 Boss Bar 進度、顏色、風格與每人獨立可見性。
-version: "1.0.1"
+version: "1.0.2"
 status: active
 category: nms-display
 categoryLabel: NMS 顯示
@@ -30,7 +30,7 @@ featured: false
 
 ## 目的
 
-透過 NMS `ServerBossEvent` 精確控制 Boss Bar 的進度、顏色、風格（分段線）、可見性，並實現每位玩家獨立的 Boss Bar 內容（Bukkit BossBar API 每個 Bar 對所有玩家相同）。
+透過 NMS `ServerBossEvent` 精確控制 Boss Bar 的進度、顏色、風格（分段線）、可見性，並實現每位玩家獨立的 Boss Bar 內容。Adventure `BossBar` 也能做到每位玩家獨立；需要 `ServerBossEvent` 本身時才選本技能。
 
 ---
 

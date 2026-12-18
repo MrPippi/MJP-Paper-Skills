@@ -86,11 +86,22 @@ version: '${version}'
 main: com.example.command.ExamplePlugin
 bootstrapper: com.example.command.ExampleBootstrap
 api-version: '26.3'
+
+permissions:
+  example.pay:
+    description: Use /pay
+    default: true
+  example.use:
+    description: Use /example
+    default: true
+  example.admin:
+    description: Use admin subcommands such as /example reload
+    default: op
 ```
 
 - `paper-plugin.yml` has **no** `commands:` section; commands can only go through Brigadier
 - Do not keep `plugin.yml` and `paper-plugin.yml` side by side
-- Check on your server version whether `paper-plugin.yml` supports permission declarations; if unsure, register them in `onEnable` with `PluginManager#addPermission`
+- `paper-plugin.yml` accepts the same `permissions:` block as `plugin.yml` (`PaperPluginMeta` holds a `PermissionConfiguration`), so declare them there too
 
 ## Code Template
 
@@ -435,8 +446,6 @@ public final class ExamplePlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
-
         // Demo service: replace with a real implementation in practice (constructor injection, no static singleton)
         PayService payService = (from, to, amount) ->
             from.equals(to) ? PayService.Result.SELF : PayService.Result.OK;

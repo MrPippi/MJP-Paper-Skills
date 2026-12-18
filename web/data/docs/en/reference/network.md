@@ -10,35 +10,31 @@ Package roots: `net.minecraft.network`, `io.netty.channel`
 
 ## Channel Pipeline Structure
 
-The Netty pipeline of a player connection on Paper 26.x (from the network wire to ServerPlayer):
+The pipeline of a player connection on the server, from the head (network) to the tail (`packet_handler`). Reads travel from top to bottom, writes from bottom to top, and each handler only acts in its own direction:
 
 ```
 Network Wire (TCP)
        │
-       ▼
-┌──────────────────┐
-│  frame_decoder   │  Varint length-prefix framing (LengthFieldBasedFrameDecoder)
-├──────────────────┤
-│  prepender       │  (Outbound) Writes the Varint length prefix
-├──────────────────┤
-│  decompress      │  Zlib decompression (enabled only above the threshold)
-├──────────────────┤
-│  compress        │  (Outbound) Zlib compression
-├──────────────────┤
-│  decrypt         │  AES-CFB8 decryption (enabled after login)
-├──────────────────┤
-│  encrypt         │  (Outbound) AES-CFB8 encryption
-├──────────────────┤
-│    decoder       │  Packet ID + FriendlyByteBuf → Packet<?> object
-├──────────────────┤
-│    encoder       │  (Outbound) Packet<?> object → bytes
-├──────────────────┤
-│  packet_handler  │  ServerGamePacketListenerImpl (vanilla handling point)
-└──────────────────┘
+  timeout          read timeout of 30 seconds (ReadTimeoutHandler)
+  decrypt          [read] decryption (added after an authenticated login)
+  splitter         [read] splits frames by their VarInt length
+  (FlowControlHandler, no fixed name)
+  decompress       [read] decompression (added once compression is enabled)
+  decoder          [read] bytes -> Packet<?>
+  bundler          [read] joins bundles (only when the protocol has them)
+  encrypt          [write] encryption (added after an authenticated login)
+  prepender        [write] writes the VarInt length
+  compress         [write] compression (added once compression is enabled)
+  encoder          [write] Packet<?> -> bytes
+  unbundler        [write] splits a ClientboundBundlePacket into single packets
+  hackfix          [write] passes everything on
+  packet_handler   the Connection itself: calls the current PacketListener
        │
        ▼
   ServerPlayer (Bukkit events are fired from here)
 ```
+
+The names are defined in `net.minecraft.network.HandlerNames`. While the connection switches protocol phases, `decoder` / `encoder` are briefly replaced by `inbound_config` / `outbound_config`.
 
 ### Recommended Injection Point
 
@@ -48,7 +44,8 @@ channel.pipeline().addBefore("packet_handler", "my_handler", myHandler);
 ```
 
 > ⚠️ Note: handlers injected before `decoder` see raw bytes, not Packet objects.
-> To read/modify Packet objects, always add the handler after `decoder` and before `packet_handler`.
+> To read/modify Packet objects, always add the handler before `packet_handler`.
+> Outgoing packets have not passed `unbundler` yet at this point: entity spawns and similar arrive as one `ClientboundBundlePacket`, so look into `subPackets()` (see `nms-packet-interceptor`).
 
 ---
 
@@ -94,9 +91,9 @@ Netty Boss Group    Netty Worker Group      Bukkit Main Thread
 | Member | Type | Description |
 |------|------|------|
 | `channel` | `Channel` | Underlying Netty channel |
-| `packetListener` | `PacketListener` | Listener for the current protocol phase |
+| `getPacketListener()` | `PacketListener` | Listener for the current protocol phase (the field is private) |
 | `address` | `SocketAddress` | Remote IP address |
-| `disconnected` | `boolean` | Whether the connection has been closed |
+| `isConnected()` | `boolean` | Whether the connection is still open |
 
 ### Getting the Connection
 
@@ -176,7 +173,7 @@ public class MyHandler extends ChannelDuplexHandler {
 
 ## EventLoop Thread Operations
 
-Removing a handler must run on the EventLoop to avoid pipeline races:
+Netty lets any thread add or remove pipeline handlers. Use the EventLoop only when the change must be ordered with packet processing (for example, finish the current packet first). The connection may close at the same time, so check that the handler is still there:
 
 ```java
 import io.netty.channel.Channel;
@@ -261,10 +258,7 @@ conn.send(packet, PacketSendListener.thenRun(() -> {
     // Callback after the packet is delivered (on the IO thread)
 }));
 
-// Kick the player
-conn.disconnect(Component.literal("You were kicked"));
-
-// Delayed kick (on the main thread)
+// Kick the player with the Paper API (main thread); conn.disconnect(Component) is deprecated on Paper
 Bukkit.getScheduler().runTask(plugin, () ->
     player.kick(net.kyori.adventure.text.Component.text("Kick reason")));
 ```
@@ -282,7 +276,7 @@ A player connection uses a different packet protocol in each login phase:
 | `PLAY` | `ServerGamePacketListenerImpl` | Game packets |
 | `CONFIGURATION` | `ServerConfigurationPacketListenerImpl` | Config (1.20.2+) |
 
-> Plugins usually only deal with the PLAY phase (after `PlayerJoinEvent`).
+> Plugins usually only deal with the PLAY phase. A handler injected in `PlayerJoinEvent` misses every earlier packet (login, configuration and the first packets of the join), whatever the event priority.
 
 ---
 

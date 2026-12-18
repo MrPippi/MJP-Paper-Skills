@@ -4,7 +4,7 @@ title: Paper Proxy Messaging
 titleZh: Paper 代理伺服器訊息
 description: Plugin messaging with BungeeCord and Velocity proxies on the BungeeCord channel - Connect, PlayerCount, GetServers, GetServer and Forward for cross-server data, a connected player as carrier, responses matched to CompletableFutures with timeouts, and forwarded data treated as untrusted.
 descriptionZh: 以 BungeeCord 頻道與 BungeeCord／Velocity 代理溝通：Connect 傳送、PlayerCount、GetServers、GetServer、Forward 跨伺服器自訂資料；需要線上玩家當載體、回應以 CompletableFuture 配對並逾時、轉發資料視為不可信。
-version: "1.0.0"
+version: "2.0.0"
 status: active
 category: paper-integration
 categoryLabel: Paper 整合
@@ -19,7 +19,7 @@ triggerKeywords:
   - "PlayerCount"
   - "Velocity 訊息"
   - "全網廣播"
-updatedAt: "2026-12-03"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-proxy-messaging/SKILL.md
 featured: false
 ---
@@ -36,6 +36,8 @@ BungeeCord 或 Velocity 後面的子伺服器透過 `BungeeCord` 頻道的 plugi
 | 靜默丟棄 | Paper 只在連線已註冊的頻道上送出（`CraftPlayer#sendPluginMessage` 檢查 `channels()`）；代理會替玩家註冊 `bungeecord:main`。沒走代理、或 Velocity 的 `bungee-plugin-message-channel = false`，訊息全被丟掉且沒有錯誤 |
 | 沒有請求編號 | 回應只有子頻道與參數，要自己配對（`PlayerCount` 依伺服器名稱）並設逾時 |
 | `ALL` 不含自己 | `Forward` 到 `ALL` 只送到其他伺服器；目標伺服器沒有玩家就收不到 |
+
+**客戶端可以偽造 plugin message。** Paper 會把序列化的自訂封包交給所有註冊該頻道的插件，不會檢查是否來自代理。改過的客戶端能送出假的轉發訊息與假的回應（偽造的 `PlayerCount` 會用任意值完成等待中的 future）。因此範本替轉發資料簽章（HMAC＋時間戳，密鑰放 `config.yml`），密鑰缺少、太短或仍是預設值時就關閉轉發；回應無法簽章，只能用於顯示。
 
 Paper 的 `StandardMessenger` 會把 `BungeeCord` 與 `bungeecord:main` 互相轉換，插件照用 `BungeeCord`；收到的訊息在處理封包的執行緒（Paper 上是主執行緒）分派。
 
@@ -87,5 +89,6 @@ messenger.playerCount("survival").whenCompleteAsync((count, error) -> {
 - 回應依子頻道與參數配對，一律設逾時；逾時的 future 在 JDK 計時器執行緒完成，碰世界前用 `whenCompleteAsync(..., sync())` 回主執行緒
 - 自訂資料用 `Forward`，子頻道加命名空間（`example:announce`），長度上限 32767 位元組
 - `ALL` 不含發送的伺服器，本地要自己套用；需要可靠送達的資料（購買、封禁）存資料庫
-- 轉發資料視為不可信：檢查每個欄位與長度、不要從轉發文字執行指令，重要訊息用共享密鑰簽章
+- 轉發資料以 HMAC-SHA256 簽章（涵蓋子頻道、時間戳與內容；固定時間比對、30 秒視窗，視窗內仍可重放，需要時加隨機 id），處理器只收到驗證通過的訊息；仍要檢查每個欄位與長度，不要從轉發文字執行指令
+- 回應（`PlayerCount`、`GetServers`、`GetServer`）任何客戶端都能偽造，不要用它做安全判斷
 - `onPluginMessageReceived` 的 `player` 是載體連線，不是訊息所指的玩家

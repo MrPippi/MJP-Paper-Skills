@@ -4,7 +4,7 @@ title: Paper Discord Bridge
 titleZh: Discord 橋接
 description: JDK-only two-way Discord chat bridge for Paper - outbound webhook queue with 429 retry, no mentions and markdown escaping, inbound Gateway WebSocket state machine on one thread hopping to the main thread, secrets never logged.
 descriptionZh: 只用 JDK 的 Discord 聊天橋接（不需 JDA／DiscordSRV）：遊戲到 Discord 走 webhook 佇列（429 重送、禁止提及、Markdown 跳脫），Discord 到遊戲走 Gateway WebSocket 狀態機（單一執行緒、切回主執行緒），祕密不進 log。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: paper-integration
 categoryLabel: Paper 整合
@@ -24,7 +24,7 @@ triggerKeywords:
   - "不用 DiscordSRV"
   - "死亡訊息送 Discord"
   - "announce to Discord"
-updatedAt: "2026-10-11"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-discord-bridge/SKILL.md
 featured: false
 ---
@@ -82,7 +82,7 @@ if (!channelId.equals(string(d, "channel_id")) || author == null || messageId ==
 
 ### PostQueue.java（Discord I/O：單執行緒有序外送）
 
-呼叫端只 `enqueue`、不等 HTTP。工作執行緒依序送出；遇 429 睡 `Retry-After`（有上限）後只重送一次；其他失敗只記一行節流 WARNING，且只含狀態碼。
+呼叫端只 `enqueue`、不等 HTTP。工作執行緒依序送出；回應顯示桶已空（`X-RateLimit-Remaining: 0`）時，先等 `X-RateLimit-Reset-After`（有上限）再送下一則；遇 429 睡 `Retry-After`（有上限）後只重送一次；User-Agent 由插件的 `website` 與版本組成；其他失敗只記一行節流 WARNING，且只含狀態碼。
 
 ### GatewayClient.java（WebSocket 驅動）
 

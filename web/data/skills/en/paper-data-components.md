@@ -21,7 +21,7 @@ Since 1.20.5 an item is a material plus data components such as `food`, `max_sta
 ### CustomItems.java (components only)
 
 ```java
-ItemStack item = ItemStack.of(Material.GLOW_BERRIES);
+ItemStack item = ItemStack.of(Material.APPLE);   // not a block item (GLOW_BERRIES would be placed as cave vines)
 item.setData(DataComponentTypes.ITEM_NAME, Component.text("Healing Berry"));
 item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(2).saturation(1.0f).canAlwaysEat(true));
 item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable()

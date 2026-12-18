@@ -4,7 +4,7 @@ title: Paper Client-Side Effects
 titleZh: 玩家端視覺效果
 description: Per-player illusions with the Paper API only — virtual world border vignette, personal time and weather, hidePlayer visibility and night vision — kept correct by a central EffectState and reconcile() after join, world change, respawn, border change and effect removal.
 descriptionZh: 只用 Paper API 做每位玩家各自看到的效果：虛擬世界邊界紅框、個人時間／天氣、hidePlayer 可見性與夜視，由中央 EffectState 在加入、換世界、重生、邊界變動與效果被移除後 reconcile。
-version: "1.1.0"
+version: "1.1.1"
 status: active
 category: paper-network
 categoryLabel: Paper 網路
@@ -21,7 +21,12 @@ triggerKeywords:
   - "restore effect"
   - "posteffect"
   - "postEffects"
-updatedAt: "2026-11-22"
+  - "個人時間"
+  - "個人天氣"
+  - "隱藏玩家"
+  - "畫面特效"
+  - "post effect"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-client-side-effects/SKILL.md
 featured: false
 ---

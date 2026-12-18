@@ -38,7 +38,7 @@ Other plugins obtain `CombatTagApi` through `ServicesManager` (see [`paper-servi
 |------|------|------|
 | `base_package` | `com.example.combat` | Root package; core is in `.core`, API in `.api` (**the API must not be relocated**) |
 | `duration_seconds` | `20` | Tag duration in seconds, reset on every hit taken or dealt |
-| `command_whitelist` | `msg`, `r`, `tell` | Commands still usable in combat (use the **canonical command name**; aliases are normalized automatically) |
+| `command_whitelist` | `msg`, `tell`, `w`, `r` | Commands still usable in combat (use the **canonical command name**; plugin and Brigadier aliases are normalized, but vanilla aliases such as `tell` and `w` are separate commands and must each be listed) |
 | `logout_mode` | `KILL` / `DROP_ITEMS` | Punishment for logging out in combat |
 | `blocked_teleport_causes` | `COMMAND`, `PLUGIN` | `TeleportCause` values to cancel in combat (pearls, chorus fruit and portals are allowed by default) |
 | `bypass_permission` | `combattag.bypass` | Holders are not tagged |
@@ -57,7 +57,7 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). Test
 
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -73,7 +73,7 @@ test {
 |----------|----------|------|
 | Melee | `DamageSource#getCausingEntity()` is a `Player` | Most common |
 | Arrows, tridents, snowballs, fishing rods | `Projectile#getShooter()` is a `Player` | `getCausingEntity` is usually already the shooter; use `getDirectEntity` as a fallback |
-| Splash / lingering potions | `PotionSplashEvent`: `ThrownPotion#getShooter()` + harmful effect + `getIntensity > 0` | Effects without a damage number, such as poison and wither, do not trigger `EntityDamageEvent` |
+| Splash potions | `PotionSplashEvent`: `ThrownPotion#getShooter()` + harmful effect + `getIntensity > 0` | Effects without a damage number, such as poison and wither, do not trigger `EntityDamageEvent` |
 | Potion clouds | `AreaEffectCloudApplyEvent`: `AreaEffectCloud#getSource()` | The cloud left after a lingering potion lands |
 | TNT | `TNTPrimed#getSource()` (the igniter) | Chain detonations also keep the igniter |
 | End crystals | Record when the crystal is hit; look it up within a short window when it explodes | The crystal itself has no "who hit it" field |
@@ -147,7 +147,7 @@ src/main/resources/{config.yml,plugin.yml}
 |------|------|------|
 | Hit by an explosion / potion but not tagged | The damage has no causing entity | Check the attribution matrix; crystals, anchors and beds rely on `ActionLedger`, potions on `PotionSplashEvent` |
 | Kicked but not punished / let off instead | Judged with `PlayerQuitEvent#getReason()` | Use the `PlayerKickEvent.Cause` whitelist instead, so a second-client login does not become an escape method |
-| Alias / namespaced commands bypass the whitelist | Only the string the player typed is compared | Resolve to the canonical name with `CommandMap#getCommand` before comparing |
+| Alias / namespaced commands bypass the whitelist | Only the string the player typed is compared | Resolve to the canonical name with `CommandMap#getCommand` before comparing; list each vanilla alias (`msg`, `tell`, `w`) because `CommandMap` does not map them to one name |
 | Pearls are blocked during combat too | All `TeleportCause` values are blocked | Block only `COMMAND` and `PLUGIN` (adjustable in config) |
 | Burning keeps the tag from ever ending | Environmental damage also resets the tag | Never reset on damage without a player attribution |
 | Stack trace every second | Exception inside the timer | Boundary catch around `run()`, log only the first |

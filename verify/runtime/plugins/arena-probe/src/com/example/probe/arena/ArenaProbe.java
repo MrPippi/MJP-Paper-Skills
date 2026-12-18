@@ -1,13 +1,19 @@
 package com.example.probe.arena;
 
 import com.example.arena.ArenaNames;
+import com.example.arena.ArenaResetService;
 import com.example.arena.ArenaRules;
+import com.example.arena.ChangeRecorder;
+import com.example.arena.DebrisSweeper;
 import com.example.arena.DisposableWorlds;
 import com.example.arena.VoidChunkGenerator;
 import com.example.arena.WorldFolders;
 import com.example.probe.Probe;
+import org.bukkit.GameRules;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,6 +47,9 @@ public final class ArenaProbe extends Probe {
     private void firstStart(Path marker) throws IOException {
         log("dataRoot=" + dataRoot);
         World a = worlds.createVoid();
+        check("game rules applied", Boolean.FALSE.equals(a.getGameRuleValue(GameRules.ADVANCE_TIME))
+                && Boolean.FALSE.equals(a.getGameRuleValue(GameRules.SPAWN_MOBS))
+                && Boolean.TRUE.equals(a.getGameRuleValue(GameRules.KEEP_INVENTORY)));
         check("arena data lives under dataRoot", a.getWorldPath().toAbsolutePath().normalize().equals(dataRoot.resolve(a.getName())));
         a.getBlockAt(5, 64, 5).setType(Material.GOLD_BLOCK);
         a.save();
@@ -84,8 +93,59 @@ public final class ArenaProbe extends Probe {
                 }
                 check("copies have distinct UUIDs", !pair[0].getUID().equals(pair[1].getUID()));
             }
-            later(20L, this::finish);
+            later(20L, this::recorderTest);
         }));
+    }
+
+    /** Changes that fire an event are recorded and restored; changes made while the restore runs are not recorded. */
+    private void recorderTest() {
+        World w = worlds.createVoid();
+        Block soil = w.getBlockAt(2, 64, 2);
+        soil.setType(Material.GRASS_BLOCK);
+        Block wheatSoil = w.getBlockAt(8, 64, 8);
+        wheatSoil.setType(Material.FARMLAND);
+        Block wheat = wheatSoil.getRelative(BlockFace.UP);
+        wheat.setType(Material.WHEAT, false);
+        String planted = wheat.getBlockData().getAsString();
+
+        ChangeRecorder recorder = new ChangeRecorder();
+        getServer().getPluginManager().registerEvents(recorder, this);
+        recorder.track(w);
+        ArenaResetService resets = new ArenaResetService(this, recorder, new DebrisSweeper(), 2_000, 2_000_000L);
+
+        boolean grown = wheat.applyBoneMeal(BlockFace.UP);
+        log("wheat " + planted + " -> " + wheat.getBlockData().getAsString() + ", recorded " + recorder.pending(w));
+        check("bone meal growth is recorded", grown && !wheat.getBlockData().getAsString().equals(planted) && recorder.pending(w) > 0);
+
+        var restored = resets.reset(w);
+        Block second = w.getBlockAt(12, 65, 12);
+        second.getRelative(BlockFace.DOWN).setType(Material.FARMLAND);
+        second.setType(Material.WHEAT, false);
+        second.applyBoneMeal(BlockFace.UP);                   // fires its event before the restore has finished
+        check("changes during a restore are not recorded", recorder.pending(w) == 0);
+        restored.whenComplete((cells, err) -> guard(() -> {
+            check("restore puts the wheat back", err == null && wheat.getBlockData().getAsString().equals(planted));
+            wheat.applyBoneMeal(BlockFace.UP);
+            check("recording continues after the restore", recorder.pending(w) > 0);
+            recorder.untrack(w);
+            failedCopyTest();
+        }));
+    }
+
+    /** The final move fails because the target already holds data; the half-made staging folder must go. */
+    private void failedCopyTest() throws IOException {
+        Path target = dataRoot.resolve("arena_88");
+        Files.createDirectories(target.resolve("occupied"));
+        boolean failed = false;
+        try {
+            WorldFolders.copyTemplate(getDataFolder().toPath().resolve("templates").resolve("duel_map"), target);
+        } catch (IOException | RuntimeException e) {
+            log("copy onto existing data -> " + e);
+            failed = true;
+        }
+        check("a failed copy leaves no .copying folder", failed && !Files.exists(dataRoot.resolve("arena_88" + WorldFolders.COPYING)));
+        WorldFolders.deleteTree(target);
+        finish();
     }
 
     private void secondStart(List<String> leftovers) {

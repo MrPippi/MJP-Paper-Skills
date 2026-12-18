@@ -11,7 +11,11 @@ description: "透過 NMS ServerBossEvent 操作 Boss Bar 進度條、顏色、�
 
 ## Purpose
 
-Use NMS `ServerBossEvent` to precisely control a Boss Bar's progress, color, style (segment notches) and visibility, and to give each player their own Boss Bar content (with the Bukkit BossBar API, each bar looks the same to all players).
+Use NMS `ServerBossEvent` to precisely control a Boss Bar's progress, color, style (segment notches) and visibility, and to give each player their own Boss Bar content.
+
+### Alternatives
+
+Adventure `BossBar` (`bar = BossBar.bossBar(...)`, `player.showBossBar(bar)`, `hideBossBar`) already works per player: use one bar per player for personal content. Adventure `BossBar` also has the darken-screen and boss-music flags. Choose this NMS skill only when you need `ServerBossEvent` itself, for example to share the event object with other NMS code.
 
 ## NMS Version Requirements
 
@@ -45,7 +49,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 
@@ -83,9 +87,9 @@ public class NmsBossBar {
         this.bossEvent = new ServerBossEvent(UUID.randomUUID(), Component.literal(title), color, overlay); // @1.21.11: this.bossEvent = new ServerBossEvent(Component.literal(title), color, overlay);
     }
 
-    /** Sets the progress (0.0 - 1.0). */
+    /** Sets the progress (0.0 - 1.0). Values outside that range are clamped, NaN (for example 0 / 0) becomes 0. */
     public void setProgress(float progress) {
-        bossEvent.setProgress(Math.max(0f, Math.min(1f, progress)));
+        bossEvent.setProgress(Float.isNaN(progress) ? 0f : Math.max(0f, Math.min(1f, progress)));
     }
 
     /** Sets the display title. */
@@ -226,6 +230,9 @@ Bukkit.getScheduler().runTaskTimer(plugin, () -> {
         manager.update(p, "§6§lQuest Progress: " + (int)(progress * 100) + "%", progress);
     }
 }, 0L, 20L);
+
+// In onDisable(): remove every bar, or clients keep showing them until they reconnect
+manager.removeAll();
 ```
 
 ## Recommended Directory Structure
@@ -251,5 +258,6 @@ src/main/java/com/example/
 | Boss Bar not shown | `addPlayer()` was not called, or only `update()` was, which ignores players without a bar | Make sure `getOrCreate()` or `addPlayer()` runs |
 | `UnsupportedOperationException: Use BukkitRunnable#runTaskTimer(Plugin, long, long)` | A `BukkitRunnable` was passed to `BukkitScheduler#runTaskTimer` | Call `runTaskTimer(plugin, delay, period)` on the runnable itself (examples.md, Example 2) |
 | Bar disappears after a player rejoins | PlayerJoinEvent is not handled | Call `addPlayer()` again in PlayerJoinEvent |
-| Crash from out-of-range progress | progress > 1.0 or < 0.0 | `setProgress` already clamps; verify the value you pass |
+| Bar is empty or wrong after a division | The progress was NaN (for example `0 / 0`) or outside 0.0 - 1.0 | `setProgress` clamps and maps NaN to 0; check the value you pass |
 | Memory leak (bar still held after the player leaves) | PlayerQuitEvent is not listened to | Use `BossBarManager` (has a built-in `@EventHandler`) |
+| Bars stay on clients after the plugin is disabled or reloaded | `removeAll()` was never called | Call `manager.removeAll()` in `onDisable` |

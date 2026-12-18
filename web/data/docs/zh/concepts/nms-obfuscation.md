@@ -10,7 +10,7 @@ Paper NMS 開發的命名系統說明。**Minecraft 26.1 起 Mojang 不再混淆
 | 映射 | 範例類名 | 範例方法名 | 用途 |
 |------|----------|-----------|------|
 | **Mojang（官方）** | `net.minecraft.server.level.ServerPlayer` | `connection.send(packet)` | 開發時可讀 |
-| **Spigot（歷史）** | `net.minecraft.server.v1_21_R1.EntityPlayer` | `b.a(packet)` | 已淘汰；26.x 執行不了 Spigot 命名的外掛 |
+| **Spigot（歷史）** | `net.minecraft.server.level.EntityPlayer` | `b.a(packet)` | 已淘汰；26.x 執行不了 Spigot 命名的外掛 |
 | **Intermediary（Fabric）** | `class_3222` | `method_14369` | 僅 Fabric 使用 |
 
 Paper 1.20.5+ 伺服器 runtime 即使用 Mojang 名稱；26.1 起原版本身已不混淆。Paperweight 產出的 plugin **無需 remap**，部署後直接可用。
@@ -32,7 +32,7 @@ plugins {
 }
 
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 
 java {
@@ -77,7 +77,7 @@ net.minecraft.world.item.ItemStack nmsItem =
 ```
 
 > Paper 1.20.5+ 已移除 CraftBukkit 的版本號 relocation，套件固定為 `org.bukkit.craftbukkit`（無 `v1_21_R1` 後綴）；`v1_xx_Rx` 只存在於 Spigot 與 Paper 1.20.4 以前。
-> 若外掛需同時支援 Spigot 或 1.20.4 以前的 Paper，使用 `nms-reflection-bridge` 技能動態取得套件名。
+> `nms-reflection-bridge` 會動態取得這個套件名，但它以 Mojang 的類別與成員名稱查找，因此需要執行時就使用這些名稱的伺服器（Paper 1.20.5+）。混淆的伺服器（1.21.11 以前的 Spigot、1.20.4 以前的 Paper）沒有這些名稱。
 
 ---
 
@@ -106,14 +106,14 @@ net.minecraft.world.item.ItemStack nmsItem =
 
 升級 NMS 版本時檢查順序：
 
-1. **Paperweight changelog** — https://github.com/PaperMC/Paper/blob/master/build-data/paper.yml
-2. **NMS diff** — 用 IDE 比對 `~/.gradle/caches/paperweight/` 下不同版本的 sources
+1. **Paperweight 發佈紀錄** — https://github.com/PaperMC/paperweight/releases
+2. **NMS diff** — 比對 `~/.gradle/caches/paperweight-userdev/v2/work/applyDevBundlePatches_<hash>/output.jar` 內的原始碼（每個 dev bundle 一個資料夾；jar 內的 `version.json` 標明 Minecraft 版本）
 3. **Mojang obfuscation maps** — 僅 1.21.11 以前需要；26.1 起原版不混淆、不再提供 mappings
-4. **Paper MiscChangeLog** — https://papermc.io/downloads/paper
+4. **Paper 各 build 的變更** — https://papermc.io/downloads/paper
 
 ---
 
 ## 相關技能
 
-- `nms-reflection-bridge` — 需相容 Spigot / 舊版（`v1_xx_Rx` 套件）時的反射策略
+- `nms-reflection-bridge` — 不依賴 Paperweight 的反射寫法，適用執行時使用 Mojang 名稱的伺服器
 - `nms-version-adapter` — 多版本 adapter 實作

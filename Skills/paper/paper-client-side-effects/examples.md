@@ -73,7 +73,7 @@ public final class LobbyFriendsPolicy implements PlayerVisibilityService.Policy 
 ```
 
 **Wiring:** `new PlayerVisibilityService(plugin, new LobbyFriendsPolicy(world -> world.getName().equals("lobby"), friendsLookup))`.
-When the friends list or the "lobby" definition changes without an event, call `refreshAll()` from a timer of about 20 ticks; it calls `hidePlayer`/`showPlayer` only for differences, costing a quadratic number of cache lookups in the online player count and sending no packets.
+When the friends list or the "lobby" definition changes without an event, call `refreshAll()` from a timer of about 20 ticks; it calls `hidePlayer`/`showPlayer` only for differences, costing a quadratic number of cache lookups in the online player count. A difference sends packets; when nothing changed, no packets are sent.
 
 **Note:** `hidePlayer` also removes the hidden player from the TAB list.
 

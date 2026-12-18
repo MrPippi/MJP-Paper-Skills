@@ -8,10 +8,10 @@ Threading rules shared by the `Skills/paper/` skills. For NMS and Netty-level ru
 
 | Situation | Thread | Can call Bukkit API? |
 |------|--------|---------------------|
-| Event listeners, commands, `runTask` / `runTaskTimer` | **Main thread** | ✅ |
+| Event listeners, commands, `runTask` / `runTaskTimer` | **Main thread** (async events such as `AsyncChatEvent` excepted) | ✅ |
 | `runTaskAsynchronously`, a self-created `ExecutorService` | Async | ❌ |
 | JDBC, HTTP, file IO | Must be async | ❌ |
-| Dialog `DialogAction.customClick` callback | **Not guaranteed to be on the main thread** | ❌ (switch back to the main thread first) |
+| Dialog `DialogAction.customClick` callback | Main thread (the server hands the click packet to it first) | ✅, but re-fetch the player by UUID |
 | PlaceholderAPI `onRequest` / `onPlaceholderRequest` | Any thread | ❌ (read snapshots only) |
 | PacketEvents / ProtocolLib listeners | Netty IO thread | ❌ (read snapshots only) |
 | Completion callbacks of `teleportAsync` / `getChunkAtAsync` | Main thread (guaranteed by Paper) | ✅, but re-validate state |
@@ -41,6 +41,7 @@ public final class AsyncFlow {
                                 java.util.function.BiConsumer<Player, T> onMain) {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             T result = work.apply(playerId);
+            if (!plugin.isEnabled()) return;                  // Disabled meanwhile: runTask would throw
             Bukkit.getScheduler().runTask(plugin, () -> {
                 Player player = Bukkit.getPlayer(playerId);   // Fetch again: the player may have gone offline
                 if (player == null || !player.isOnline()) return;
@@ -58,10 +59,11 @@ Key points:
 
 ---
 
-## 3. Non-Main-Thread Callbacks (Dialog, PAPI, Packets)
+## 3. Non-Main-Thread Callbacks (PAPI, Packets, HTTP)
 
 ```java
 import org.bukkit.Bukkit;
+import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
 
 public final class MainThread {
@@ -77,8 +79,8 @@ public final class MainThread {
         }
         try {
             Bukkit.getScheduler().runTask(plugin, task);
-        } catch (IllegalStateException e) {
-            // The scheduler rejected the task mid-disable (IllegalPluginAccessException extends IllegalStateException)
+        } catch (IllegalPluginAccessException e) {
+            // The plugin was disabled between the check and the call; nothing left to run
         }
     }
 }
@@ -185,4 +187,4 @@ public final class SafeTicker {
 - Do not call Bukkit APIs other than `player.sendMessage()` from an async thread (`sendMessage` is thread-safe, but it is still recommended to do it on the main thread consistently)
 - Do not do JDBC / HTTP on the main thread
 - Do not wrap Bukkit objects in `synchronized`; use snapshots or `ConcurrentHashMap<UUID, …>` instead
-- This repository's templates do not support Folia (neither BlockoSMP nor Bydsmp uses it); switch to the region scheduler if Folia is needed
+- Do not assume a template runs on Folia: the tables above describe Paper, where one main thread does everything. `paper-folia-scheduler` and `paper-display-entities` are also checked on Folia servers; for other skills, replace the Bukkit scheduler as described in `paper-folia-scheduler` and test on Folia

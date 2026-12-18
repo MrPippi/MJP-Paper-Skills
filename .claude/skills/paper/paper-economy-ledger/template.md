@@ -504,6 +504,67 @@ public final class Ledger {
 }
 ```
 
+## `BalanceView.java`
+
+```java
+package com.example.economy.domain;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalLong;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Read-only copy of the balances that <b>any thread</b> may read (for example Vault consumers on async threads).
+ * The main thread keeps it in step with the {@link Ledger} through the same callbacks that feed persistence
+ * ({@link #apply}, {@link #open}); it is never the source of truth and has no Bukkit types.
+ *
+ * <p>Wallets are immutable maps that are replaced as a whole, so a reader sees one account either before or after a change.
+ * The two accounts of one transfer can be observed one after the other.
+ */
+public final class BalanceView {
+
+    private final Map<UUID, Map<String, Long>> wallets = new ConcurrentHashMap<>();
+
+    /** Startup: mirrors {@link Ledger#restore}; call it only when the ledger accepted the balance. */
+    public void restore(UUID account, String currencyId, long balance) {
+        put(account, currencyId, balance);
+    }
+
+    /** The account exists, even if it holds nothing yet (mirrors {@link Ledger#restoreAccount} and the "opened" callback). */
+    public void open(UUID account) {
+        wallets.putIfAbsent(account, Map.of());
+    }
+
+    /** Mirrors the transactions the ledger hands to its sink; every transaction carries the balance after the change. */
+    public void apply(List<Transaction> batch) {
+        for (Transaction tx : batch) {
+            put(tx.account(), tx.currency(), tx.balanceAfter());
+        }
+    }
+
+    public boolean hasAccount(UUID account) {
+        return wallets.containsKey(account);
+    }
+
+    /** No account -> empty. An account without an entry for the currency holds 0, like {@link Ledger#balance}. */
+    public OptionalLong balance(UUID account, String currencyId) {
+        Map<String, Long> wallet = wallets.get(account);
+        return wallet == null ? OptionalLong.empty() : OptionalLong.of(wallet.getOrDefault(currencyId, 0L));
+    }
+
+    private void put(UUID account, String currencyId, long balance) {
+        wallets.compute(account, (key, old) -> {
+            Map<String, Long> next = new HashMap<>(old == null ? Map.of() : old);
+            next.put(currencyId, balance);
+            return Map.copyOf(next);
+        });
+    }
+}
+```
+
 ## `Escrow.java`
 
 ```java
@@ -950,60 +1011,155 @@ public final class InMemoryLedgerStore implements LedgerStore {
 ```java
 package com.example.economy.storage;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
  * Single-thread write queue: writes land in submission order (do not use Bukkit's async pool, since a pool can reorder two writes).
- * Failures are only logged and memory is not rolled back: each transaction carries the absolute balance, so the next successful write self-heals; {@link #close} drains synchronously in onDisable.
+ *
+ * <p>A write that fails is <b>not dropped</b>: it stays at the head of the queue together with everything submitted after it,
+ * and is retried every {@value #RETRY_DELAY_SECONDS} seconds and whenever a new write arrives, always in the original order.
+ * Memory is never rolled back; each transaction carries the absolute balance, so a retried write brings the database up to date.
+ * Failures are logged at most once per {@value #LOG_INTERVAL_MILLIS} ms, with a count of the ones that were not logged.
+ * A write that can never succeed (for example a full disk) blocks the writes behind it and the queue grows until it is fixed.
+ * {@link #close} makes one last attempt on the calling thread and logs whatever could not be written.
  */
 public final class WriteBehindQueue {
 
-    private final ExecutorService worker;
+    private static final long RETRY_DELAY_SECONDS = 5L;
+    private static final long LOG_INTERVAL_MILLIS = 30_000L;
+    private static final int MAX_LOST_LISTED = 20;
+
+    private record Write(String description, Runnable action) {
+    }
+
+    private final ScheduledThreadPoolExecutor worker;
     private final Logger log;
+    private final Object lock = new Object();
+    private final Deque<Write> pending = new ArrayDeque<>();   // guarded by lock; only the writer (or close) removes the head
+
+    // used by the writer thread only (and by close() after the writer has stopped)
+    private long lastFailureLoggedAt;
+    private int unloggedFailures;
+    private boolean retryScheduled;
 
     public WriteBehindQueue(Logger log, String threadName) {
         this.log = log;
-        this.worker = Executors.newSingleThreadExecutor(runnable -> {
+        this.worker = new ScheduledThreadPoolExecutor(1, runnable -> {
             Thread thread = new Thread(runnable, threadName);
             thread.setDaemon(true);
             return thread;
         });
+        this.worker.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);   // a pending retry must not delay shutdown
     }
 
-    /** The description must contain the uuid and amount, so admins can reconcile when a write fails. */
+    /** The description must contain the uuid and amount, so admins can reconcile when a write is reported as lost. */
     public void submit(String description, Runnable write) {
+        synchronized (lock) {
+            pending.addLast(new Write(description, write));
+        }
         try {
-            worker.execute(() -> {
-                try {
-                    write.run();
-                } catch (RuntimeException e) {
-                    log.log(Level.SEVERE, "Ledger write failed: " + description
-                        + ". Memory is ahead of the database until the next write for this account.", e);
-                }
-            });
+            worker.execute(this::drain);
         } catch (RejectedExecutionException e) {
-            log.log(Level.SEVERE, "Plugin is shutting down; write rejected: " + description, e);
+            log.log(Level.SEVERE, "Plugin is shutting down; write is queued but may not be written: " + description, e);
+        }
+    }
+
+    /** Writer thread: write from the head until the queue is empty or a write fails. */
+    private void drain() {
+        while (true) {
+            Write next;
+            synchronized (lock) {
+                next = pending.peekFirst();
+            }
+            if (next == null) {
+                return;
+            }
+            try {
+                next.action().run();
+            } catch (RuntimeException e) {
+                reportFailure(next, e);
+                scheduleRetry();
+                return;                                   // keep the failed write and everything behind it, in order
+            }
+            synchronized (lock) {
+                pending.pollFirst();
+            }
+        }
+    }
+
+    private void reportFailure(Write failed, RuntimeException cause) {
+        long now = System.currentTimeMillis();
+        if (now - lastFailureLoggedAt < LOG_INTERVAL_MILLIS) {
+            unloggedFailures++;
+            return;
+        }
+        int waiting;
+        synchronized (lock) {
+            waiting = pending.size();
+        }
+        log.log(Level.SEVERE, "Ledger write failed: " + failed.description() + ". " + waiting
+            + " write(s) are waiting and will be retried in order (" + unloggedFailures
+            + " more failure(s) since the last message were not logged). Memory is ahead of the database until a retry succeeds.", cause);
+        lastFailureLoggedAt = now;
+        unloggedFailures = 0;
+    }
+
+    private void scheduleRetry() {
+        if (retryScheduled) {
+            return;
+        }
+        retryScheduled = true;
+        try {
+            worker.schedule(() -> {
+                retryScheduled = false;
+                drain();
+            }, RETRY_DELAY_SECONDS, TimeUnit.SECONDS);
+        } catch (RejectedExecutionException e) {
+            retryScheduled = false;                      // shutting down: close() makes the last attempt
         }
     }
 
     /** Synchronous drain. Call only in onDisable - the scheduler no longer accepts tasks then, so an async save would never run. */
     public void close(long timeoutSeconds) {
         worker.shutdown();
+        boolean stopped = false;
         try {
-            if (!worker.awaitTermination(timeoutSeconds, TimeUnit.SECONDS)) {
-                log.severe("Write queue did not drain within " + timeoutSeconds + "s; some transactions may be missing.");
-                worker.shutdownNow();
-            }
+            stopped = worker.awaitTermination(timeoutSeconds, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            worker.shutdownNow();
-            log.warning("Interrupted while draining the write queue.");
         }
+        if (!stopped) {
+            worker.shutdownNow();
+            log.severe("Write queue did not stop within " + timeoutSeconds + "s; unwritten changes: " + describePending());
+            return;                                       // the writer may still be running: do not touch the store from here
+        }
+        drain();                                          // last attempt on the calling thread for anything a failure left behind
+        String lost = describePending();
+        if (!lost.isEmpty()) {
+            log.severe("These changes could not be written to the database and are lost: " + lost);
+        }
+    }
+
+    private String describePending() {
+        List<Write> unwritten;
+        synchronized (lock) {
+            unwritten = List.copyOf(pending);
+        }
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < unwritten.size() && i < MAX_LOST_LISTED; i++) {
+            text.append(i == 0 ? "" : "; ").append(unwritten.get(i).description());
+        }
+        if (unwritten.size() > MAX_LOST_LISTED) {
+            text.append("; and ").append(unwritten.size() - MAX_LOST_LISTED).append(" more");
+        }
+        return text.toString();
     }
 }
 ```
@@ -1115,6 +1271,7 @@ package com.example.economy.vault;
 
 import com.example.economy.api.EconomyApi;
 import com.example.economy.api.EconomyResult;
+import com.example.economy.domain.BalanceView;
 import com.example.economy.domain.Currency;
 import com.example.economy.domain.Money;
 import net.milkbowl.vault.economy.AbstractEconomy;
@@ -1128,7 +1285,13 @@ import java.util.OptionalLong;
 import java.util.UUID;
 
 /**
- * Vault economy service. All methods are main-thread only (checked by {@link EconomyApi}).
+ * Vault economy service. Vault consumers may call it from any thread, so:
+ * <ul>
+ *   <li>reads ({@code getBalance}, {@code has}, {@code hasAccount}, {@code format}) work on every thread: balances come from the
+ *       {@link BalanceView}, which the main thread keeps in step with the ledger;</li>
+ *   <li>writes ({@code depositPlayer}, {@code withdrawPlayer}, {@code createPlayerAccount}) are executed only on the main thread;
+ *       on any other thread they return a FAILURE response (or {@code false}) with a message and never throw.</li>
+ * </ul>
  * Banks are not supported; the world parameter is ignored.
  */
 @SuppressWarnings("deprecation")
@@ -1136,15 +1299,18 @@ public final class VaultEconomyProvider extends AbstractEconomy {
 
     private static final String PROVIDER_NAME = "Economy";
     private static final String NO_ACCOUNT = "No such account";
+    private static final String OFF_THREAD = "Economy changes are only allowed on the main server thread";
 
     private final EconomyApi api;
     private final Currency currency;
     private final Server server;
+    private final BalanceView view;
 
-    public VaultEconomyProvider(EconomyApi api, Currency currency, Server server) {
+    public VaultEconomyProvider(EconomyApi api, Currency currency, Server server, BalanceView view) {
         this.api = api;
         this.currency = currency;
         this.server = server;
+        this.view = view;
     }
 
     @Override
@@ -1188,7 +1354,7 @@ public final class VaultEconomyProvider extends AbstractEconomy {
 
     @Override
     public boolean hasAccount(OfflinePlayer player) {
-        return api.hasAccount(player.getUniqueId());
+        return view.hasAccount(player.getUniqueId());
     }
 
     @Override
@@ -1209,7 +1375,7 @@ public final class VaultEconomyProvider extends AbstractEconomy {
 
     @Override
     public boolean createPlayerAccount(OfflinePlayer player) {
-        return api.openAccount(player.getUniqueId());
+        return server.isPrimaryThread() && api.openAccount(player.getUniqueId());   // off the main thread: not created
     }
 
     @Override
@@ -1232,7 +1398,7 @@ public final class VaultEconomyProvider extends AbstractEconomy {
 
     @Override
     public double getBalance(OfflinePlayer player) {
-        return Money.toMajor(api.balance(player.getUniqueId(), currency.id()).orElse(0L), currency.decimals());
+        return Money.toMajor(balanceOf(player.getUniqueId()), currency.decimals());
     }
 
     @Override
@@ -1254,8 +1420,7 @@ public final class VaultEconomyProvider extends AbstractEconomy {
     @Override
     public boolean has(OfflinePlayer player, double amount) {
         OptionalLong minor = Money.toMinor(amount, currency.decimals());
-        return minor.isPresent()
-            && api.balance(player.getUniqueId(), currency.id()).orElse(0L) >= minor.getAsLong();
+        return minor.isPresent() && balanceOf(player.getUniqueId()) >= minor.getAsLong();
     }
 
     @Override
@@ -1318,8 +1483,15 @@ public final class VaultEconomyProvider extends AbstractEconomy {
         return depositPlayer(playerName, amount);
     }
 
+    private long balanceOf(UUID who) {
+        return view.balance(who, currency.id()).orElse(0L);
+    }
+
     private EconomyResponse change(UUID who, double raw, boolean deposit) {
-        long before = api.balance(who, currency.id()).orElse(0L);
+        long before = balanceOf(who);
+        if (!server.isPrimaryThread()) {
+            return failure(raw, before, OFF_THREAD);   // a refusal the caller can handle, not an exception in third-party code
+        }
         OptionalLong amount = Money.toMinor(raw, currency.decimals());
         if (amount.isEmpty()) {
             return failure(raw, before, "Invalid amount");
@@ -1330,7 +1502,7 @@ public final class VaultEconomyProvider extends AbstractEconomy {
         EconomyResult result = deposit
             ? api.deposit(who, currency.id(), amount.getAsLong(), "vault")
             : api.withdraw(who, currency.id(), amount.getAsLong(), "vault");
-        long after = api.balance(who, currency.id()).orElse(before);
+        long after = balanceOf(who);
         return switch (result) {
             case OK -> new EconomyResponse(raw, Money.toMajor(after, currency.decimals()), ResponseType.SUCCESS, "");
             case NO_ACCOUNT -> failure(raw, before, NO_ACCOUNT);
@@ -1407,6 +1579,7 @@ public final class VaultEconomyProvider extends AbstractEconomy {
 package com.example.economy.vault;
 
 import com.example.economy.api.EconomyApi;
+import com.example.economy.domain.BalanceView;
 import com.example.economy.domain.Currency;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.plugin.ServicePriority;
@@ -1422,13 +1595,17 @@ public final class VaultHook {
     private VaultHook() {
     }
 
-    /** Registers at Highest priority so this plugin becomes Vault's default economy provider; {@code unregisterAll(plugin)} removes it in one call. */
-    public static void register(JavaPlugin plugin, EconomyApi api, Currency vaultCurrency) {
+    /**
+     * Registers the provider. The default priority is {@code Normal} (set by {@code vault-priority} in config.yml): when several economy
+     * plugins are installed the admin decides which one wins, and this plugin does not silently override another one.
+     * {@code unregisterAll(plugin)} removes the registration in one call.
+     */
+    public static void register(JavaPlugin plugin, EconomyApi api, Currency vaultCurrency, BalanceView view, ServicePriority priority) {
         plugin.getServer().getServicesManager().register(
             Economy.class,
-            new VaultEconomyProvider(api, vaultCurrency, plugin.getServer()),
+            new VaultEconomyProvider(api, vaultCurrency, plugin.getServer(), view),
             plugin,
-            ServicePriority.Highest);
+            priority);
     }
 }
 ```
@@ -1440,6 +1617,7 @@ package com.example.economy;
 
 import com.example.economy.api.EconomyApi;
 import com.example.economy.domain.AmountParser;
+import com.example.economy.domain.BalanceView;
 import com.example.economy.domain.Currency;
 import com.example.economy.domain.Ledger;
 import com.example.economy.domain.Transaction;
@@ -1485,15 +1663,24 @@ public final class EconomyPlugin extends JavaPlugin implements Listener {
         store = SqliteLedgerStore.open(getDataFolder().toPath().resolve("ledger.db"));
         queue = new WriteBehindQueue(getLogger(), "Economy-writer");
 
+        // Thread-safe read copy for Vault consumers on other threads; the ledger's callbacks (main thread) keep it current
+        BalanceView view = new BalanceView();
         Ledger ledger = new Ledger(currencies, System::currentTimeMillis, batch -> {
+            view.apply(batch);
             Transaction first = batch.get(0);
             queue.submit("tx " + first.account() + " " + first.currency() + " " + first.delta(),
                 () -> store.apply(batch));
-        }, account -> queue.submit("open " + account, () -> store.openAccount(account)));
+        }, account -> {
+            view.open(account);
+            queue.submit("open " + account, () -> store.openAccount(account));
+        });
         store.loadBalances().forEach((account, wallet) -> {
             ledger.restoreAccount(account);
+            view.open(account);
             wallet.forEach((currency, balance) -> {
-                if (!ledger.restore(account, currency, balance)) {
+                if (ledger.restore(account, currency, balance)) {
+                    view.restore(account, currency, balance);
+                } else {
                     getLogger().warning("Skipped balance of " + account + " in unknown currency " + currency);
                 }
             });
@@ -1508,11 +1695,24 @@ public final class EconomyPlugin extends JavaPlugin implements Listener {
         if (getServer().getPluginManager().isPluginEnabled("Vault")) {
             Currency vaultCurrency = currencies.stream().filter(c -> c.id().equals(vaultId)).findFirst()
                 .orElseThrow(() -> new IllegalStateException("vault-currency is not a defined currency: " + vaultId));
-            VaultHook.register(this, api, vaultCurrency);
-            getLogger().info("Registered Vault Economy provider for currency " + vaultId);
+            ServicePriority priority = readVaultPriority();
+            VaultHook.register(this, api, vaultCurrency, view, priority);
+            getLogger().info("Registered Vault Economy provider for currency " + vaultId + " at priority " + priority);
         } else {
             getLogger().warning("Vault not found; other plugins cannot use this economy through Vault.");
         }
+    }
+
+    /** {@code vault-priority} in config.yml; a missing or invalid value falls back to Normal with a warning. */
+    private ServicePriority readVaultPriority() {
+        String configured = getConfig().getString("vault-priority", "Normal").trim();
+        for (ServicePriority priority : ServicePriority.values()) {
+            if (priority.name().equalsIgnoreCase(configured)) {
+                return priority;
+            }
+        }
+        getLogger().warning("Invalid vault-priority '" + configured + "' (use Lowest, Low, Normal, High or Highest); using Normal.");
+        return ServicePriority.Normal;
     }
 
     private List<Currency> readCurrencies(ConfigurationSection section) {

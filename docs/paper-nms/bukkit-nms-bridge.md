@@ -4,7 +4,7 @@
 橋接套件：`org.bukkit.craftbukkit.*`
 
 > Paper 1.20.5+ 已移除 CraftBukkit 的版本號 relocation，套件固定為 `org.bukkit.craftbukkit`（無 `v1_21_R1` 後綴）；`v1_xx_Rx` 只存在於 Spigot 與 Paper 1.20.4 以前。
-> 需相容 Spigot / 舊版時請搭配 `Skills/nms/nms-reflection-bridge/SKILL.md`。
+> 不想依賴 Paperweight 時見 `Skills/nms/nms-reflection-bridge/SKILL.md`；它以 Mojang 名稱查找，因此只適用 Paper 1.20.5+ 這類執行時使用 Mojang 名稱的伺服器。
 
 ---
 
@@ -128,10 +128,6 @@ net.minecraft.network.chat.Component fromPacket = /* packet.text() */;
 Component backAdventure = PaperAdventure.asAdventure(fromPacket);
 ```
 
-> ⚠️ `RegistryAccess.EMPTY` 適合純文字與格式代碼，若需要 hover/click event 或特殊資料包文字，需使用伺服器的完整 `RegistryAccess`：
-> ```java
-> RegistryAccess reg = ((CraftServer) Bukkit.getServer()).getServer().registryAccess();
-> ```
 
 ---
 
@@ -166,7 +162,7 @@ public static Object getHandle(Player player) throws ReflectiveOperationExceptio
 | MC 版本 | CraftBukkit 套件（Paper） | Paper Dev Bundle |
 |--------|------------------------|-----------------|
 | 1.21.11 | `org.bukkit.craftbukkit` | `1.21.11-R0.1-SNAPSHOT` |
-| 26.3 | `org.bukkit.craftbukkit` | `26.3.build.273-stable` |
+| 26.3 | `org.bukkit.craftbukkit` | `26.3.build.277-stable` |
 
 > Spigot 等其他伺服器的 CraftBukkit 套件名可能不同，跨平台時用上方的 `getCraftBukkitPackage()` 動態取得。
 
@@ -220,8 +216,10 @@ SynchedEntityData data = nmsEntity.getEntityData();
 
 ```java
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import net.minecraft.world.entity.PositionMoveRotation;
 
-ClientboundTeleportEntityPacket syncPacket = new ClientboundTeleportEntityPacket(nmsEntity);
+ClientboundTeleportEntityPacket syncPacket = ClientboundTeleportEntityPacket.teleport(
+    nmsEntity.getId(), PositionMoveRotation.of(nmsEntity), java.util.Set.of(), nmsEntity.onGround());
 // 廣播給視野內玩家
 for (ServerPlayer viewer : serverLevel.players()) {
     viewer.connection.send(syncPacket);
@@ -230,15 +228,15 @@ for (ServerPlayer viewer : serverLevel.players()) {
 
 ---
 
-## 橋接 API 廢棄警告
+## 橋接 API 注意事項
 
-下列 CraftBukkit 橋接方法已被標記或計畫廢棄，避免依賴：
+使用下列橋接方法時要注意：
 
 | 方法 | 狀態 | 替代方案 |
 |------|------|---------|
-| `CraftItemStack.unwrap(null)` | NPE 風險 | 先檢查 item != null |
+| `CraftItemStack.unwrap(item)` | 空物品會回傳共用的 `ItemStack.EMPTY` | 修改前先檢查 `isEmpty()`；`item` 不可為 `null` |
 | import `org.bukkit.craftbukkit.v1_21_R1.*` | Paper 1.20.5+ 不存在此套件，編譯失敗 | 改用 `org.bukkit.craftbukkit.*`（Paperweight userdev） |
-| `Bukkit.getUnsafe().serialize()` | 不穩定 | 使用 Adventure 序列化 |
+| `Bukkit.getUnsafe()` 的序列化方法 | 內部 API，可能變動 | 物品用 `ItemStack#serializeAsBytes()` / `ItemStack.deserializeBytes(byte[])` |
 
 ---
 

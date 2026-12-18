@@ -143,8 +143,9 @@ public final class EcoCommand {
 }
 ```
 
-**Output — register in `onEnable` (`EcoCommand` registers the same way as `PayCommand`: `registrar.register(eco.build(), "Economy admin")`):**
+**Output — register in `onEnable` (`EcoCommand` registers the same way as `PayCommand`):**
 ```java
+import com.example.command.EcoCommand;
 import com.example.command.ExampleCommand;
 import com.example.command.PayCommand;
 import com.example.command.PayService;
@@ -152,20 +153,35 @@ import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.UUID;
+
 public final class EcoPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
         PayCommand pay = new PayCommand((from, to, amount) -> PayService.Result.OK);
         ExampleCommand example = new ExampleCommand(this::reloadConfig);
+        EcoCommand eco = new EcoCommand(demoLedger());
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             Commands registrar = event.registrar();
             registrar.register(pay.build(), "Pay another player");
             registrar.register(example.build(), "Example plugin command");
+            registrar.register(eco.build(), "Economy admin");
         });
+    }
+
+    /** Demo ledger that changes nothing; replace it with your real ledger. */
+    private static EcoCommand.Ledger demoLedger() {
+        return new EcoCommand.Ledger() {
+            @Override public boolean give(UUID player, long amount) { return false; }
+            @Override public boolean take(UUID player, long amount) { return false; }
+            @Override public boolean set(UUID player, long amount) { return false; }
+        };
     }
 }
 ```
+
+`AmountArgumentType` (through `Amounts.parse`) rejects 0, so `/eco set <players> 0` cannot be entered. If `set` must accept 0, give that branch a second argument type that allows zero.
 
 ---
 

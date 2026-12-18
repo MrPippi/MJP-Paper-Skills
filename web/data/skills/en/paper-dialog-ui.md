@@ -3,7 +3,7 @@
 
 ## Purpose
 
-Use the Paper Dialog API (1.21.7+) for notices, confirmations, multi-button and input forms, and let the bootstrapper attach pages to the ESC pause menu. A thin `Dialogs` wrapper handles switching callbacks back to the main thread, player-online checks and plugin-enabled checks in one place.
+Use the Paper Dialog API (1.21.7+) for notices, confirmations, multi-button and input forms, and let the bootstrapper attach pages to the ESC pause menu. A thin `Dialogs` wrapper handles the player-online check and the plugin-enabled check in one place (callbacks run on the server thread).
 
 ---
 
@@ -18,21 +18,21 @@ Use the Paper Dialog API (1.21.7+) for notices, confirmations, multi-button and 
 
 ## Generated Code
 
-### Dialogs.java (switch callbacks to the main thread)
+### Dialogs.java (callbacks carry a UUID, re-fetch the player)
 
 ```java
 builder.action(DialogAction.customClick(
-    (response, audience) -> onMain(playerId, player -> click.accept(player, response)), OPTIONS));
+    (response, audience) -> dispatch(playerId, player -> click.accept(player, response)), options));
 
-private void onMain(UUID playerId, Consumer<Player> action) {
+// The callback already runs on the server thread (Paper sources), so no scheduler hop
+private void dispatch(UUID playerId, Consumer<Player> action) {
     if (!plugin.isEnabled()) return;
+    Player player = plugin.getServer().getPlayer(playerId);
+    if (player == null || !player.isOnline()) return;
     try {
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
-            Player player = plugin.getServer().getPlayer(playerId);
-            if (player != null && player.isOnline()) action.accept(player);
-        });
-    } catch (IllegalPluginAccessException | IllegalStateException e) {
-        // Click at the moment of server shutdown, discard
+        action.accept(player);
+    } catch (RuntimeException e) {
+        plugin.getLogger().log(Level.WARNING, "Dialog button action failed for " + player.getName(), e);
     }
 }
 ```
@@ -67,7 +67,8 @@ LifecycleEvents.TAGS.postFlatten(RegistryKey.DIALOG), event ->
 
 ## Rules
 
-- Callbacks carry only the UUID; after switching to the main thread, call `getPlayer` again and confirm the player is online and `plugin.isEnabled()`; wrap `runTask` to catch `IllegalPluginAccessException` / `IllegalStateException`
+- Callbacks carry only the UUID; call `getPlayer` again and confirm the player is online and `plugin.isEnabled()`; log exceptions thrown by the action instead of letting them reach packet handling
+- `afterAction = NONE` pages register new callbacks for every button on each click, so they use a 2-minute `lifetime`
 - Confirm button on the right: `multiAction([cancel, confirm])`, do not use `DialogType.confirmation`; do not set `exitAction` so Esc simply closes
 - `afterAction`: `CLOSE` for one-shot actions, `NONE` to redraw in place (the button must call `closeDialog()` itself), `WAIT_FOR_RESPONSE` for async waiting
 - `uses` / `lifetime` of `customClick` expire, so rebuild the Dialog every time the page is opened
@@ -77,5 +78,6 @@ LifecycleEvents.TAGS.postFlatten(RegistryKey.DIALOG), event ->
 
 ## Thread Safety
 
-- Dialog callbacks are not guaranteed to run on the main thread; switch back to the main thread before touching the Bukkit API
+- Dialog callbacks run on the server thread (Paper 26.3 and 1.21.11 sources: `handleCustomClickAction` starts with `ensureRunningOnSameThread`), so Paper needs no `runTask`; Folia was not checked, use `player.getScheduler()` there
+- If the action moves to an async task, return to the server thread before touching the Bukkit API
 - Database / HTTP work goes async; when done, return to the main thread, revalidate, and then show the result

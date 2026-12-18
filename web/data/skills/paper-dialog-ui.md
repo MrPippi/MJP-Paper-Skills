@@ -2,9 +2,9 @@
 id: paper-dialog-ui
 title: Paper Dialog UI
 titleZh: Paper 對話框介面
-description: Paper Dialog API UI patterns - a thin Dialogs helper, notice/confirm/multi-action/input dialogs, main-thread hop in customClick callbacks, confirm button on the right, and pause-screen registration from a bootstrapper.
-descriptionZh: Paper Dialog API 介面模式：薄 Dialogs 包裝、通知／確認／多按鈕／輸入表單、customClick 回呼切回主執行緒、確認鍵在右，以及由 bootstrapper 註冊暫停選單頁面。
-version: "1.0.0"
+description: Paper Dialog API UI patterns - a thin Dialogs helper, notice/confirm/multi-action/input dialogs, customClick callbacks that re-fetch the player by UUID, confirm button on the right, and pause-screen registration from a bootstrapper.
+descriptionZh: Paper Dialog API 介面模式：薄 Dialogs 包裝、通知／確認／多按鈕／輸入表單、customClick 回呼只帶 UUID 並重新取玩家、確認鍵在右，以及由 bootstrapper 註冊暫停選單頁面。
+version: "1.1.0"
 status: active
 category: paper-ui
 categoryLabel: Paper 介面
@@ -19,7 +19,7 @@ triggerKeywords:
   - "輸入表單"
   - "暫停選單"
   - "pause_screen_additions"
-updatedAt: "2026-10-09"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-dialog-ui/SKILL.md
 featured: false
 ---
@@ -28,7 +28,7 @@ featured: false
 
 ## 目的
 
-用 Paper Dialog API（1.21.7+）做通知、確認、多按鈕與輸入表單，並可由 bootstrapper 把頁面掛到 ESC 暫停選單。薄 `Dialogs` 包裝統一處理回呼切回主執行緒、玩家在線與插件啟用檢查。
+用 Paper Dialog API（1.21.7+）做通知、確認、多按鈕與輸入表單，並可由 bootstrapper 把頁面掛到 ESC 暫停選單。薄 `Dialogs` 包裝統一處理玩家在線與插件啟用檢查（回呼在伺服器執行緒執行）。
 
 ---
 
@@ -43,21 +43,21 @@ featured: false
 
 ## 產生的代碼
 
-### Dialogs.java（回呼切主執行緒）
+### Dialogs.java（回呼只帶 UUID，重新取玩家）
 
 ```java
 builder.action(DialogAction.customClick(
-    (response, audience) -> onMain(playerId, player -> click.accept(player, response)), OPTIONS));
+    (response, audience) -> dispatch(playerId, player -> click.accept(player, response)), options));
 
-private void onMain(UUID playerId, Consumer<Player> action) {
+// The callback already runs on the server thread (Paper sources), so no scheduler hop
+private void dispatch(UUID playerId, Consumer<Player> action) {
     if (!plugin.isEnabled()) return;
+    Player player = plugin.getServer().getPlayer(playerId);
+    if (player == null || !player.isOnline()) return;
     try {
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
-            Player player = plugin.getServer().getPlayer(playerId);
-            if (player != null && player.isOnline()) action.accept(player);
-        });
-    } catch (IllegalPluginAccessException | IllegalStateException e) {
-        // 關服瞬間的點擊，捨棄
+        action.accept(player);
+    } catch (RuntimeException e) {
+        plugin.getLogger().log(Level.WARNING, "Dialog button action failed for " + player.getName(), e);
     }
 }
 ```
@@ -92,7 +92,8 @@ LifecycleEvents.TAGS.postFlatten(RegistryKey.DIALOG), event ->
 
 ## 規則
 
-- 回呼只攜帶 UUID；切主執行緒後重新 `getPlayer` 並確認在線、`plugin.isEnabled()`，`runTask` 接 `IllegalPluginAccessException` / `IllegalStateException`
+- 回呼只攜帶 UUID；重新 `getPlayer` 並確認在線、`plugin.isEnabled()`；動作拋出的例外要記錄，不要丟進封包處理
+- `afterAction = NONE` 的頁面每次點擊都重建按鈕回呼，這類頁面的 `lifetime` 用 2 分鐘
 - 確認鍵在右：`multiAction([取消, 確認])`，不用 `DialogType.confirmation`；不設 `exitAction` 讓 Esc 純關閉
 - `afterAction`：`CLOSE` 一次性動作、`NONE` 原地重繪（按鍵須自行 `closeDialog()`）、`WAIT_FOR_RESPONSE` 非同步等待
 - `customClick` 的 `uses` / `lifetime` 會失效，每次開頁重建 Dialog
@@ -102,5 +103,6 @@ LifecycleEvents.TAGS.postFlatten(RegistryKey.DIALOG), event ->
 
 ## 執行緒安全
 
-- Dialog 回呼不保證在主執行緒，必須先切回主執行緒再碰 Bukkit API
+- Dialog 回呼在伺服器執行緒執行（Paper 26.3 與 1.21.11 原始碼：`handleCustomClickAction` 先 `ensureRunningOnSameThread`），Paper 上不需要 `runTask`；Folia 未驗證，改用 `player.getScheduler()`
+- 回呼內若再轉到非同步，回來時要回到伺服器執行緒才能碰 Bukkit API
 - 資料庫／HTTP 走非同步，完成後回主執行緒重新驗證再顯示結果

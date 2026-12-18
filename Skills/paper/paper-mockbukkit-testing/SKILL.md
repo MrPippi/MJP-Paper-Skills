@@ -34,7 +34,7 @@ Four behaviors cause most of the confusion (all reproduced on both versions):
 
 | Paper | Artifact | Java |
 |------|------|------|
-| 26.3 (build 273) | `org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1` | 25 |
+| 26.3 (build 277) | `org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1` | 25 |
 | 1.21.11 | `org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3` (there is no `v1.21.11` artifact) | 21 |
 
 - The template and the examples are **executed** on both versions, not only compiled, with the same source
@@ -78,7 +78,7 @@ Tests (`src/test/java`):
 See [`references/paper-api-platform.md`](references/paper-api-platform.md) for the base build. Add the test dependencies:
 
 ```groovy
-def paperVersion = '26.3.build.273-stable'                                          // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
+def paperVersion = '26.3.build.277-stable'                                          // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
 
 dependencies {
     compileOnly "io.papermc.paper:paper-api:${paperVersion}"
@@ -320,6 +320,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.time.Clock;
@@ -356,6 +357,17 @@ public class KitPlugin extends JavaPlugin {
                                     player.sendMessage(Component.text("Kit cooldown reset."));
                                 })))
                         .build()));
+    }
+
+    @Override
+    public void onDisable() {
+        // The click listener goes away with the plugin, so close the menus that are still open (MockBukkit's unmock() runs this)
+        for (Player player : getServer().getOnlinePlayers()) {
+            Inventory top = player.getOpenInventory().getTopInventory();
+            if (top != null && top.getHolder() instanceof KitMenu) {
+                player.closeInventory();
+            }
+        }
     }
 
     private static Command<CommandSourceStack> forPlayer(Consumer<Player> action) {

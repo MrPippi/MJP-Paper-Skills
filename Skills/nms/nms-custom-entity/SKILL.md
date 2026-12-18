@@ -22,7 +22,7 @@ Extend an NMS Mob class and override `registerGoals()` to add custom `Pathfinder
 
 - Paper 1.21.11 / 26.3 (both compile-verified; version differences are marked with a trailing `// @1.21.11:`)
 - Paperweight userdev 2.0.0-beta.24+
-- Requires `paper-plugin.yml` (ensures loading before Bukkit plugins)
+- `paper-plugin.yml` is the usual descriptor for Paper plugins; NMS access itself does not depend on it
 - **Spigot**: Paper only — built on the Paperweight dev bundle, which exists only for Paper (see `references/paper-nms-platform.md` §9)
 
 ## Triggers
@@ -210,7 +210,7 @@ public final class EntitySpawner {
         zombie.snapTo(loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), loc.getPitch());
 
         // Set a custom name (shown above the head)
-        zombie.setCustomName(net.minecraft.network.chat.Component.literal("§cCustom Zombie"));
+        zombie.setCustomName(net.minecraft.network.chat.Component.literal("Custom Zombie").withStyle(net.minecraft.ChatFormatting.RED));
         zombie.setCustomNameVisible(true);
         zombie.setPersistenceRequired();   // otherwise it despawns when no player is near
         zombie.getBukkitEntity().getPersistentDataContainer().set(CUSTOM_ENTITY, PersistentDataType.STRING, CUSTOM_ZOMBIE);

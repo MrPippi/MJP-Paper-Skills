@@ -22,7 +22,7 @@ After players fight each other they enter a combat state: while in it, commands,
 |------|------|
 | Melee | `DamageSource#getCausingEntity()` is a `Player` |
 | Projectile | `Projectile#getShooter()` |
-| Splash / lingering potion, effect cloud | `PotionSplashEvent` / `AreaEffectCloudApplyEvent` + harmful effect |
+| Splash potion, effect cloud (left by a lingering potion) | `PotionSplashEvent` / `AreaEffectCloudApplyEvent` + harmful effect |
 | TNT | `TNTPrimed#getSource()` |
 | End crystal, respawn anchor, bed | Record on click / when hitting the crystal, look back within a 1-2 tick window on explosion |
 | Tamed wolf | `Tameable#getOwnerUniqueId()` (owner online) |
@@ -71,7 +71,7 @@ getServer().getServicesManager().register(
 - The core and API use only JDK types; the API is add-only, never changed, and must not be relocated
 - Damage and death listeners use `MONITOR` + `ignoreCancelled = true`
 - Whether a kick is exempt from death depends on a `PlayerKickEvent.Cause` whitelist, not on `PlayerQuitEvent#getReason()`
-- The command whitelist first resolves through `CommandMap` to the canonical command name and then compares
+- The command whitelist first resolves through `CommandMap` to the canonical command name and then compares; the vanilla aliases `tell` and `w` are separate commands, so list `msg`, `tell` and `w` each
 - Teleports are blocked only for `COMMAND` / `PLUGIN`; ender pearls, chorus fruit and portals are allowed
 - The whole server has a single per-second timer, with an outer boundary catch that logs only once
 

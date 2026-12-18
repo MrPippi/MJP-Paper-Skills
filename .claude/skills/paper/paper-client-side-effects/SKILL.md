@@ -1,6 +1,6 @@
 ---
 name: paper-client-side-effects
-description: "只用 Paper API 做每位玩家各自看到的錯覺：虛擬世界邊界紅框、個人時間／天氣、hidePlayer 可見性、夜視並在事件後重新套用 / Per-player illusions with Paper API only: virtual world border vignette, personal time/weather, hidePlayer visibility, night vision with reconcile-after-event"
+description: "只用 Paper API 做每位玩家各自看到的錯覺：虛擬世界邊界紅框、個人時間／天氣、hidePlayer 可見性、夜視、26.3 畫面濾鏡（post effect），並在事件後重新套用 / Per-player illusions with Paper API only: virtual world border vignette, personal time/weather, hidePlayer visibility, night vision, 26.3 post effects, with reconcile-after-event"
 ---
 
 # Paper Client-Side Effects
@@ -69,7 +69,7 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). Only
 
 ```groovy
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable'
 }
 ```
 
@@ -123,6 +123,7 @@ src/main/java/com/example/effects/
 | Vignette stays forever | `setWorldBorder(null)` not called on disable / world change / preference off | Call `clear` on all three paths; use `clearAll` in `onDisable` |
 | Vignette position wrong after the real border shrinks | The virtual border is a stale copy | Listen to `WorldBorderBoundsChangeEvent`/`FinishEvent`/`CenterChangeEvent` and re-copy on the next tick; the periodic scan is the safety net |
 | Vignette drawn at old-world coordinates after a world change | The old world's virtual border was not cleared | In `PlayerChangedWorldEvent`, `clear` first and then recalculate |
+| Many border packets while the real border shrinks | The scan re-copies the size on every pass, and it differs each time during a gradual shrink, so the border packets (about five) are resent to every player with the vignette every 4 ticks until the shrink ends | Accepted cost of following the shrink; to cut it, round the copied size to whole blocks before comparing in `needsResend` |
 | Vignette not updated after health is changed by `setHealth` | That path fires no event | Use a periodic scan (4 ticks in this skill) instead of listening to damage events |
 | Night vision gone after milk / `/effect clear` / death | Not reapplied | `EntityPotionEffectEvent` -> `reconcile()` on the next tick |
 | After enabling the preference, night vision only lasts until the old potion expires | Checked "has night vision" and was fooled by a finite potion | Check `effect.isInfinite()` |

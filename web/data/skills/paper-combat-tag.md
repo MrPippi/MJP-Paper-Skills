@@ -4,7 +4,7 @@ title: Paper Combat Tag
 titleZh: PvP 戰鬥標記
 description: PvP combat tagging with a Bukkit-free core service (UUID + timestamps, JUnit-testable), a damage attribution matrix, command whitelist, teleport block, combat-logout punishment and a CombatTagApi published via ServicesManager.
 descriptionZh: PvP 戰鬥標記：純邏輯核心服務（UUID + 時間戳、可 JUnit）、傷害歸因矩陣、指令白名單、傳送封鎖、戰鬥登出處罰，並以 ServicesManager 公開 CombatTagApi。
-version: "1.1.0"
+version: "1.1.1"
 status: active
 category: paper-gameplay
 categoryLabel: Paper 玩法
@@ -17,7 +17,10 @@ triggerKeywords:
   - "戰鬥中登出"
   - "damage attribution"
   - "CombatTagApi"
-updatedAt: "2026-11-22"
+  - "戰鬥中禁止指令"
+  - "戰鬥中禁止傳送"
+  - "傷害歸屬"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-combat-tag/SKILL.md
 featured: false
 ---
@@ -45,7 +48,7 @@ featured: false
 |------|------|
 | 近戰 | `DamageSource#getCausingEntity()` 是 `Player` |
 | 射擊物 | `Projectile#getShooter()` |
-| 噴濺／滯留藥水、藥水雲 | `PotionSplashEvent`／`AreaEffectCloudApplyEvent` + 有害效果 |
+| 噴濺藥水、藥水雲（滯留藥水落地後） | `PotionSplashEvent`／`AreaEffectCloudApplyEvent` + 有害效果 |
 | TNT | `TNTPrimed#getSource()` |
 | 終界水晶、重生錨、床 | 點擊／打水晶時記帳，爆炸時在 1–2 tick 視窗內回查 |
 | 馴服的狼 | `Tameable#getOwnerUniqueId()`（主人在線） |
@@ -94,7 +97,7 @@ getServer().getServicesManager().register(
 - 核心與 API 只用 JDK 型別；API 只加不改、不可 relocate
 - 傷害與死亡 Listener 用 `MONITOR` + `ignoreCancelled = true`
 - 被踢是否免死看 `PlayerKickEvent.Cause` 白名單，不看 `PlayerQuitEvent#getReason()`
-- 指令白名單先經 `CommandMap` 解析成正式指令名再比對
+- 指令白名單先經 `CommandMap` 解析成正式指令名再比對；原版別名 `tell`、`w` 是獨立指令，白名單要各列一次（`msg`、`tell`、`w`）
 - 傳送只擋 `COMMAND`／`PLUGIN`；珍珠、歌萊果、傳送門放行
 - 全伺服器只有一個每秒 timer，外層邊界 catch 且只記錄一次
 

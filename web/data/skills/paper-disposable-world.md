@@ -4,7 +4,7 @@ title: Paper Disposable World
 titleZh: 拋棄式世界與競技場重置
 description: Throw-away Paper worlds and resettable arenas - void generator, serial naming with a stale-data guard, async template copy with atomic rename, safe unload and delete, the 26.x dimensions storage layout, a pre-generated pool, and a budgeted in-place reset with residual-entity sweep.
 descriptionZh: 拋棄式世界與可重置競技場：虛空生成器、流水號命名與殘留資料守衛、非同步複製模板（暫存後原子改名）、安全卸載與刪除、26.x dimensions 存檔路徑、預產生池，以及預算式就地還原與殘留實體清掃。
-version: "1.1.0"
+version: "1.2.0"
 status: active
 category: paper-world
 categoryLabel: Paper 世界
@@ -19,7 +19,13 @@ triggerKeywords:
   - "unloadWorld"
   - "void generator"
   - "殘留實體"
-updatedAt: "2026-11-22"
+  - "ChunkGenerator"
+  - "遊戲規則"
+  - "GameRules"
+  - "暫時世界"
+  - "temporary world"
+  - "複製世界資料夾"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-disposable-world/SKILL.md
 featured: false
 ---
@@ -36,7 +42,7 @@ featured: false
 
 - Paper 1.21.11 / 26.3（兩版皆經編譯驗證）
 - 純 Paper API，不需要 Paperweight
-- GameRule 舊常數已棄用，範本改以 `Registry.GAME_RULE` 的 snake_case key 查詢（兩版相同）
+- GameRule 舊常數已棄用，範本改用 `org.bukkit.GameRules` 的型別化常數（`ADVANCE_TIME`、`SPAWN_MOBS`…，兩版相同）
 - **Spigot**：僅 Paper——使用 `Entity#teleportAsync` 與 Paper 的世界存檔結構
 
 ---
@@ -83,7 +89,7 @@ WorldFolders.deleteWorld(folder);
 ```java
 // 記錄每格第一次被改之前的 BlockData；還原時每 tick 受方塊數與時間預算限制
 cells.putIfAbsent(ChangeRecorder.key(block), block.getBlockData());   // 自行打包 x/y/z；Block#getBlockKey 已淘汰
-block.setBlockData(original, false);
+block.setBlockData(original, false);          // 還原期間 ChangeRecorder 對該世界暫停記錄
 sweeper.sweepAll(world);   // 掉落物、箭、TNT 礦車、水晶等殘留實體
 ```
 

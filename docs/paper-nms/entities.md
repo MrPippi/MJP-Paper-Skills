@@ -20,13 +20,13 @@ net.minecraft.world.entity.Entity
         │   ├── net.minecraft.world.entity.animal.*       ← 動物
         │   │   ├── Chicken, Cow, Pig, Sheep, Wolf...
         │   │   ├── Horse（AbstractHorse 子類）
-        │   │   └── TamableAnimal（Wolf, Cat, Parrot）
+        │   │   └── Wolf, Cat, Parrot 繼承 net.minecraft.world.entity.TamableAnimal
         │   ├── net.minecraft.world.entity.monster.*      ← 怪物
         │   │   ├── Zombie（繼承 Monster）
         │   │   ├── Skeleton（繼承 AbstractSkeleton）
         │   │   ├── Creeper
         │   │   ├── Spider
-        │   │   ├── Enderman
+        │   │   ├── Enderman（1.21.11 的類別名稱是 EnderMan）
         │   │   └── cubemob.Slime／MagmaCube／SulfurCube（26.2 起繼承 AbstractCubeMob → AgeableMob；1.21.11 為 monster.Slime 直接繼承 Mob，MagmaCube 繼承 Slime）
         │   └── net.minecraft.world.entity.npc.*          ← NPC
         │       └── Villager, Wandering Trader
@@ -109,7 +109,7 @@ org.bukkit.entity.Entity bukkit = nmsEntity.getBukkitEntity();
 | 類名 | 行為 |
 |------|------|
 | `NearestAttackableTargetGoal<T>(mob, targetClass, mustSee)` | 攻擊最近指定類型目標 |
-| `NearestAttackableTargetGoal<T>(mob, targetClass, intervalTicks, mustSee, mustReach, predicate)` | 帶條件篩選 |
+| `NearestAttackableTargetGoal<T>(mob, targetClass, randomInterval, mustSee, mustReach, selector)` | 帶條件篩選（`TargetingConditions.Selector`，可為 `null`） |
 | `HurtByTargetGoal(mob, ignoredClasses...)` | 被攻擊時反擊 |
 | `DefendVillageTargetGoal(mob)` | 保護村民 |
 | `OwnerHurtByTargetGoal(tameable)` | 主人被攻擊時協助 |
@@ -118,7 +118,7 @@ org.bukkit.entity.Entity bukkit = nmsEntity.getBukkitEntity();
 ### 移除 Goal
 
 ```java
-// 移除所有 MOVE 類 goal
+// 移除近戰 goal
 mob.goalSelector.removeAllGoals(g -> g instanceof MeleeAttackGoal);
 
 // 完全清空並重建
@@ -195,7 +195,7 @@ import net.minecraft.world.entity.ai.control.LookControl;
 
 LookControl look = mob.getLookControl();
 
-look.setLookAt(targetEntity, yRotSpeed, xRotSpeed); // 速度單位：度/tick
+look.setLookAt(targetEntity, yMaxRotSpeed, xMaxRotAngle); // 水平每 tick 最多轉幾度、垂直最大角度
 look.setLookAt(x, y, z);
 ```
 
@@ -205,9 +205,9 @@ look.setLookAt(x, y, z);
 
 完整常數在 `net.minecraft.world.entity.ai.attributes.Attributes`：
 
-| 常數名 | 說明 | 預設值範圍 |
+| 常數名 | 說明 | 允許範圍 |
 |--------|------|-----------|
-| `MAX_HEALTH` | 最大生命值 | 0 – 1024 |
+| `MAX_HEALTH` | 最大生命值 | 1 – 1024 |
 | `ATTACK_DAMAGE` | 攻擊傷害 | 0 – 2048 |
 | `ATTACK_SPEED` | 攻擊速度 | 0 – 1024 |
 | `ATTACK_KNOCKBACK` | 攻擊擊退力 | 0 – 5 |
@@ -225,6 +225,8 @@ look.setLookAt(x, y, z);
 | `BOUNCINESS` | 落地反彈程度（26.2 新增） | 0 – 1，預設 0 |
 | `NAME_TAG_DISTANCE` | 名牌可見距離（26.2 新增） | 0 – 512，預設 64 |
 | `BELOW_NAME_DISTANCE` | 名牌下方計分可見距離（26.2 新增） | 0 – 512，預設 10 |
+
+> `MAX_HEALTH`、`ATTACK_DAMAGE`、`MOVEMENT_SPEED`、`MAX_ABSORPTION` 的上限可在 `spigot.yml` 的 `settings.attribute` 調整，表中為預設值。
 
 ### 設定屬性
 
@@ -277,7 +279,7 @@ public CustomZombie(Level level) {
 | `CHUNK_GENERATION` | `CHUNK_GEN` | 區塊生成 |
 | `SPAWNER` | `SPAWNER` | 刷怪籠 |
 | `COMMAND` | `COMMAND` | 指令 `/summon` |
-| `SPAWN_EGG` | `SPAWN_EGG` | 刷怪蛋 |
+| `SPAWN_ITEM_USE` | `SPAWN_EGG` | 刷怪蛋 |
 | `REINFORCEMENT` | `REINFORCEMENTS` | 援兵（Zombie）|
 | `TRIGGERED` | `BUILD_SNOWMAN` / `BUILD_IRONGOLEM` | 特殊建造 |
 
@@ -297,11 +299,11 @@ mob.snapTo(x, y, z, yaw, pitch); // 26.x：Entity.moveTo() 改名為 snapTo()
 level.addFreshEntity(mob, CreatureSpawnEvent.SpawnReason.CUSTOM);
 
 // 標記持久化（不因 chunk 卸載消失）
-mob.setPersistenceRequired(true);
+mob.setPersistenceRequired();
 
 // 移除
 mob.discard(); // 立即移除（不觸發 Death 事件）
-mob.kill();    // 觸發 Death 事件
+mob.kill(level); // 觸發 Death 事件
 ```
 
 ---

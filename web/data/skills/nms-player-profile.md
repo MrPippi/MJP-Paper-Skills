@@ -4,7 +4,7 @@ title: NMS Player Profile
 titleZh: NMS 玩家 Profile 操作
 description: Manipulate GameProfile for skin injection used in NPC appearance and fake player entities on Paper 26.x with official Mojang names.
 descriptionZh: 操作 GameProfile 進行 skin 注入，用於 NPC 外觀設定與假玩家實體。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: nms-player
 categoryLabel: NMS 玩家
@@ -16,9 +16,9 @@ triggerKeywords:
   - "NPC 皮膚"
   - "player profile"
   - "skin NPC"
-  - "fake player"
-  - "假玩家"
-updatedAt: "2026-04-30"
+  - "假玩家外觀"
+  - "ResolvableProfile"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-player-profile/SKILL.md
 featured: false
 ---

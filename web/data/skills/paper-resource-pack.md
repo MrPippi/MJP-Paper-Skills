@@ -4,7 +4,7 @@ title: Paper Resource Pack
 titleZh: Paper 伺服器資源包
 description: Paper server resource packs - send them during the configuration phase and wait until they are loaded before the player joins, multiple packs with stable UUIDs and SHA-1, ResourcePackCallback status, disconnect on decline or failure, in-game reload and per-minigame packs.
 descriptionZh: Paper 伺服器資源包：在設定階段送出並等載入完成才讓玩家進服，多個資源包、固定 UUID 與 SHA-1、以 ResourcePackCallback 追蹤狀態、拒絕或下載失敗時中斷連線、遊戲中重新載入與小遊戲專用資源包。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-network
 categoryLabel: Paper 網路
@@ -19,7 +19,7 @@ triggerKeywords:
   - "sendResourcePacks"
   - "PlayerResourcePackStatusEvent"
   - "AsyncPlayerConnectionConfigureEvent"
-updatedAt: "2026-12-03"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-resource-pack/SKILL.md
 featured: false
 ---

@@ -11,7 +11,11 @@ description: "透過 NMS Scoreboard/Objective/Team API 操作 sidebar、tablist 
 
 ## Purpose
 
-Operate the sidebar scoreboard, tablist display names, and player prefix/suffix directly through NMS `Scoreboard`, `Objective`, and `Team`, bypassing the packet delay and limitations of the Bukkit Scoreboard API.
+Operate the sidebar scoreboard, tablist display names, and player prefix/suffix directly through NMS `Scoreboard`, `Objective`, and `Team`, with packets only (no scoreboard state on the server for the sidebar).
+
+### Alternatives
+
+The Paper API covers sidebars too: per-player scoreboards (`Player#setScoreboard`), `Objective#displayName(Component)`, `Objective#numberFormat`, `Score#customName(Component)`, and `Score#numberFormat`. Prefer it unless you want packet-only boards that leave no server-side state.
 
 ## NMS Version Requirements
 
@@ -47,7 +51,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 
@@ -102,7 +106,11 @@ public class ScoreboardManager {
         send(player, new ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_CHANGE));
     }
 
-    /** Creates or updates one line. Lines are sorted by score, the highest at the top; a client shows at most 15. */
+    /**
+     * Creates or updates one line. Lines are sorted by score, the highest at the top; a client shows at most 15.
+     * The last packet argument is the number format: empty shows the red score number on the right,
+     * {@code Optional.of(net.minecraft.network.chat.numbers.BlankFormat.INSTANCE)} hides it.
+     */
     public void setLine(Player player, String lineId, String text, int score) {
         if (!shown.containsKey(player.getUniqueId())) {
             show(player, DEFAULT_TITLE);
@@ -211,7 +219,10 @@ public class TeamManager {
         scoreboard.addPlayerToTeam(player.getName(), team);
     }
 
-    /** Removes the player's Team membership; does nothing when the player is in no team. */
+    /**
+     * Removes the player's Team membership; does nothing when the player is in no team. These teams live on the main server scoreboard,
+     * which is saved to disk: remove the membership (and unused teams) when players quit.
+     */
     public void removePlayer(Player player) {
         scoreboard.removePlayerFromTeam(player.getName());
     }

@@ -82,6 +82,16 @@ public final class SchedulingProbe extends Probe {
         new BlockRegen(tasks, 20L).schedule(ore, coal);
         tasks.atLater(ore, 40L, () -> check("BlockRegen restored the ore after its delay", ore.getBlock().getType() == Material.COAL_ORE));
 
+        // onDisable: what is still waiting is put back at once on Paper, and left alone on Folia
+        Location waiting = spawn.clone().add(4, 0, 4);
+        waiting.getBlock().setType(Material.AIR);
+        BlockRegen regen = new BlockRegen(tasks, 20L * 600);
+        regen.schedule(waiting, coal);
+        int restoredNow = regen.restorePending(getServer());
+        check(Platform.isFolia() ? "Folia: restorePending touches nothing" : "Paper: restorePending puts the ore back",
+                Platform.isFolia() ? restoredNow == 0 && waiting.getBlock().getType() == Material.AIR
+                        : restoredNow == 1 && waiting.getBlock().getType() == Material.COAL_ORE && regen.pendingCount() == 0);
+
         // async work, then back to an entity's own thread
         Zombie target = spawnZombie(world, at.clone().add(2, 0, 0));
         tasks.async(() -> {

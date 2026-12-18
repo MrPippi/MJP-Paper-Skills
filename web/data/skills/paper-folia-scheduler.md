@@ -4,7 +4,7 @@ title: Paper Folia Scheduler
 titleZh: Paper／Folia 排程
 description: Paper and Folia scheduling with one code path - region, entity (with a retired callback), global and async schedulers instead of BukkitScheduler, folia-supported, teleportAsync and delays of at least one tick. Runtime-verified on Paper and Folia.
 descriptionZh: Paper 與 Folia 共用一份排程程式：以區域、實體（含 retired 回呼）、全域、非同步排程器取代 BukkitScheduler，加上 folia-supported、teleportAsync、延遲至少 1 tick。已在 Paper 與 Folia 實機驗證。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: paper-threading
 categoryLabel: Paper 執行緒
@@ -18,8 +18,11 @@ triggerKeywords:
   - "GlobalRegionScheduler"
   - "AsyncScheduler"
   - "區域執行緒"
-  - "teleportAsync"
-updatedAt: "2026-11-27"
+  - "ScheduledTask"
+  - "isOwnedByCurrentRegion"
+  - "Folia 相容"
+  - "UnsupportedOperationException runTask"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-folia-scheduler/SKILL.md
 featured: false
 ---
@@ -64,7 +67,7 @@ tasks.async(() -> {
 });
 ```
 
-`Tasks` 會把延遲與間隔限制在至少 1 tick（排程器拒絕 0），並在 `onDisable` 取消重複任務。
+`Tasks` 會把延遲與間隔限制在至少 1 tick（排程器拒絕 0），並在 `onDisable` 取消重複任務。`BlockRegen` 另外記住尚未重生的方塊，Paper 上在 `onDisable` 補回；Folia 上不會補回，當機後也會遺失（方塊保持空氣）。
 
 ### plugin.yml
 

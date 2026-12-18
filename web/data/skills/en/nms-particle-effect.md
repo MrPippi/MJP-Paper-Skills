@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Send NMS particle packets directly through `ClientboundLevelParticlesPacket` to achieve what Bukkit `World.spawnParticle()` cannot: per-client particles, very large particle counts, and precise speed/offset control.
+Send NMS particle packets directly through `ClientboundLevelParticlesPacket` to send per-client particles with direct control of the packet fields. The Paper API (`Player#spawnParticle`, `ParticleBuilder`) already covers most needs; use this skill only when you need the raw packet.
 
 ---
 

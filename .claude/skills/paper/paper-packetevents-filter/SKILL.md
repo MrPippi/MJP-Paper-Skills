@@ -28,7 +28,8 @@ Core rules (breaking any one of them causes trouble on a production server):
 
 - Paper 1.21.11 / 26.3 (both compile-verified; the code in this skill is identical for both, with no `// @1.21.11:` difference lines)
 - Pure Paper API, no Paperweight required
-- The server needs **packetevents** (compiled against `packetevents-spigot:2.13.0`) or **ProtocolLib** (compiled against `5.3.0`); the MC versions actually supported depend on the version of that plugin on the server, so upgrade it before upgrading MC
+- The server needs **packetevents** (compiled against `packetevents-spigot:2.15.1`) or **ProtocolLib** (compiled against `net.dmulloy2:ProtocolLib:5.4.0`); the MC versions actually supported depend on the version of that plugin on the server, so upgrade it before upgrading MC
+- ProtocolLib 5.4.0 is published on Maven Central under the group `net.dmulloy2` (older releases used `com.comphenix.protocol`); the Java packages are still `com.comphenix.protocol`, so imports do not change
 - **Spigot**: Core portable — PacketEvents and ProtocolLib both support Spigot; replace Adventure and `ItemStack#editMeta`
 
 ## Triggers
@@ -52,7 +53,7 @@ Core rules (breaking any one of them causes trouble on a production server):
 - `FilterSnapshot.java` / `FilterState.java` - immutable snapshot and volatile publication point
 - `FailOpenGuard.java` - disables the filter on exception and logs only once
 - `ChatPacketFilter.java` - hides/rewrites `SYSTEM_CHAT_MESSAGE` (`PacketListenerAbstract`)
-- `LoreInjector.java` + `LorePainter.java` - per-viewer lore injection (`PacketListener`, skips creative mode)
+- `LoreInjector.java` + `LorePainter.java` - per-viewer lore injection (`PacketListener`, skips creative mode) for `SET_SLOT`, `WINDOW_ITEMS`, `SET_CURSOR_ITEM` and `SET_PLAYER_INVENTORY`; `ENTITY_EQUIPMENT` and `MERCHANT_OFFERS` are out of scope
 - `QuietPacketFilter.java` - hides particles/sounds for a single player
 - `PacketEventsHook.java` + `PacketEventsBridge.java` - soft-dependency entry points
 - `ProtocolLibLoreAdapter.java` + `ProtocolLibHook.java` + `ProtocolLibBridge.java` - ProtocolLib variant
@@ -65,13 +66,12 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). Both
 ```groovy
 repositories {
     maven { url = 'https://repo.codemc.io/repository/maven-releases/' }   // PacketEvents
-    maven { url = 'https://repo.dmulloy2.net/repository/public/' }        // ProtocolLib
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
-    compileOnly 'com.github.retrooper:packetevents-spigot:2.13.0'
-    compileOnly 'com.comphenix.protocol:ProtocolLib:5.3.0'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable' // 1.21.11: '1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
+    compileOnly 'net.dmulloy2:ProtocolLib:5.4.0'
 }
 ```
 
@@ -97,11 +97,11 @@ The full source lives in [`template.md`](template.md) (about 900 lines, compiled
 | `FailOpenGuard.java` | `.state` | Fail-open: disable the filter and log once on error |
 | `ChatPacketFilter.java` | `.packet` | Recipe 1: filter system chat (PacketEvents) |
 | `LorePainter.java` | `.packet` | Rewrites lore on item clones only |
-| `LoreInjector.java` | `.packet` | Recipe 2: per-viewer lore (PacketEvents) |
+| `LoreInjector.java` | `.packet` | Recipe 2: per-viewer lore (PacketEvents): set-slot, window items, cursor item, player-inventory packets |
 | `QuietPacketFilter.java` | `.packet` | Recipe 3: hide particles / sounds for one player (PacketEvents) |
 | `PacketEventsBridge.java` | `.integration` | Only class that registers with PacketEvents |
 | `PacketEventsHook.java` | `.integration` | Soft-dependency entry point, no PacketEvents types |
-| `ProtocolLibLoreAdapter.java` | `.packet` | ProtocolLib variant of the lore recipe |
+| `ProtocolLibLoreAdapter.java` | `.packet` | ProtocolLib variant of the lore recipe (the only recipe on the ProtocolLib path) |
 | `ProtocolLibBridge.java` | `.integration` | Only class besides the adapter that touches ProtocolLib types |
 | `ProtocolLibHook.java` | `.integration` | ProtocolLib soft-dependency entry point |
 | `GameModeTracker.java` | root | Main thread publishes game-mode snapshots |
@@ -153,7 +153,10 @@ See [`references/paper-threading.md`](references/paper-threading.md).
 | A filter suddenly stops working and the console shows one WARNING line | A packet failed to parse (newer MC version, another plugin injected an odd component) -> the guard has tripped | This is the expected fail-open behavior; confirm packetevents supports the current MC version |
 | Players have no lore on login; it only appears after they move something in the inventory | There is no Bukkit player during the login handshake, so that batch of packets was skipped | Call `player.updateInventory()` one tick after joining (see `GameModeTracker`) |
 | Creative-mode items do not stack | The client echoes the lore it sees back to the server unchanged | Skip creative-mode viewers and strip the marker line in `CREATIVE_INVENTORY_ACTION` |
+| Lore disappears or flickers on the item held on the cursor, or on items returned to the inventory | `SET_CURSOR_ITEM` / `SET_PLAYER_INVENTORY` were not handled | The template handles both; other item packets (`ENTITY_EQUIPMENT`, `MERCHANT_OFFERS`) are not covered, add them the same way if you need them |
 | Two lore plugins show their lines in an inconsistent order | The resend sent an already-injected packet directly, bypassing the listener chain | Resend the original item so the packet goes through the normal listener chain |
+| Only lore works when PacketEvents is missing; chat and quiet filters do nothing | The ProtocolLib path implements only the lore recipe (`ProtocolLibLoreAdapter`) | Install PacketEvents for the chat and quiet recipes, or port them the same way as the lore adapter |
+| ProtocolLib: lore stays missing on cursor / returned items, or the guard trips once on those packets | `SET_CURSOR_ITEM` and `SET_PLAYER_INVENTORY` exist in ProtocolLib 5.4.0's `PacketType`, and the adapter reads and writes their item through `getItemModifier()` at index 0. ProtocolLib 5.4.0 can write the final fields of a record (tested on Java 25 without a server); these two packets were not tested on a live server | If it fails, remove those two types from the adapter's constructor; the filter then behaves as before for those packets |
 | ProtocolLib: `UnsupportedOperationException` in `getUniqueId()` | The connection is still a `TemporaryPlayer` | Check `event.isPlayerTemporary()` first |
 | Exception while unregistering | packetevents/ProtocolLib was disabled first | `uninstall()` catches `LinkageError \| RuntimeException` and logs only at FINE |
 | The same packet is processed twice | `register` was called twice, or both backends registered at once | The Hook ignores the call when a handle already exists; PacketEvents takes priority and ProtocolLib is only a backup |

@@ -40,7 +40,7 @@ MJP-Paper-Skills/
 │       ├── _shared/
 │       └── nms/
 ├── Skills/                              ← Canonical source
-│   ├── skills-registry.yml              ← v7.10.0，44 個技能（paper-nms + paper-api）
+│   ├── skills-registry.yml              ← v7.11.0，44 個技能（paper-nms + paper-api）
 │   ├── _shared/
 │   │   ├── nms-threading.md
 │   │   ├── nms-obfuscation.md
@@ -98,7 +98,7 @@ MJP-Paper-Skills/
 | 項目 | 內容 |
 |------|------|
 | MC 版本 | 1.21.11、26.3 |
-| Paper Dev Bundle | `26.3.build.273-stable`（預設）、`1.21.11-R0.1-SNAPSHOT` |
+| Paper Dev Bundle | `26.3.build.277-stable`（預設）、`1.21.11-R0.1-SNAPSHOT` |
 | Paperweight | `io.papermc.paperweight.userdev` 2.0.0-beta.24+ |
 | 命名 | Mojang 官方名稱（26.1 起原版不再混淆；Paper runtime 直接使用） |
 | Java | 25（26.3）／21（1.21.11） |
@@ -110,7 +110,7 @@ MJP-Paper-Skills/
 
 ## Skills Index
 
-所有技能以 `Skills/skills-registry.yml`（v7.10.0）為準（共 44 個：NMS 16 個、Paper API 28 個）。✅ = 已同步至 `.claude/skills/`。
+所有技能以 `Skills/skills-registry.yml`（v7.11.0）為準（共 44 個：NMS 16 個、Paper API 28 個）。✅ = 已同步至 `.claude/skills/`。
 
 **NMS 技能**（`platform: paper-nms`，`Skills/nms/`）
 
@@ -137,7 +137,7 @@ MJP-Paper-Skills/
 
 | Skill ID | Category | Purpose | 狀態 |
 |----------|----------|---------|------|
-| `paper-dialog-ui` | paper-ui | Paper Dialog API 介面（回呼回主執行緒、確認鈕在右） | ✅ |
+| `paper-dialog-ui` | paper-ui | Paper Dialog API 介面（回呼重新取得玩家、確認鈕在右） | ✅ |
 | `paper-chest-gui` | paper-ui | InventoryHolder 箱子 GUI（分頁、點擊防護、onDisable 關閉） | ✅ |
 | `paper-menu-type-gui` | paper-ui | MenuType 可攜式原版工作台、鐵砧、交易介面（方塊實體類介面的暫存陷阱） | ✅ |
 | `paper-sqlite-repository` | paper-data | SQLite Repository、user_version 遷移、單一寫入執行緒 | ✅ |
@@ -212,7 +212,7 @@ public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception 
 - **一律使用 Mojang 官方名稱**（Paperweight dev bundle 提供）
 - Minecraft 26.1 起原版不再混淆；Paper runtime 直接使用官方名稱，無需 remap
 - Spigot 命名（混淆／reobf）的外掛在 26.x **無法執行**
-- CraftBukkit 套件在 Paper 1.20.5+ 固定為 `org.bukkit.craftbukkit`（**不帶** `v1_21_R1` 版本號）；需相容 Spigot / 舊版時用 `nms-reflection-bridge`
+- CraftBukkit 套件在 Paper 1.20.5+ 固定為 `org.bukkit.craftbukkit`（**不帶** `v1_21_R1` 版本號）；不想依賴 Paperweight 時用 `nms-reflection-bridge`（只適用執行期使用 Mojang 名稱的伺服器）
 - 詳見 `Skills/_shared/nms-obfuscation.md`
 
 ### NMS 依賴宣告範本
@@ -224,7 +224,7 @@ plugins {
 }
 
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 
 java {
@@ -277,7 +277,7 @@ description: "中英雙語描述（含 NMS Paperweight 要求）"
 ## Fallback
 ```
 
-**長範本拆檔**：`SKILL.md` 目標 800 行以內。完整範本過長時，`## Code Template` 只留「先讀 `template.md`」的指示與檔案索引表（檔名、套件、職責），完整程式碼放同目錄的 `template.md`（不含 frontmatter，標題 `# <Skill Title> — Code Template`，每個檔案一個 `##` 段落）。`template.md` 與 `SKILL.md` 是同一個技能、同一組編譯；不可放進 `references/`（那是腳本產生的資料夾）。規則、陷阱說明等非檔案小節留在 `SKILL.md` 的索引表之後。已拆分：`paper-discord-bridge`、`paper-economy-ledger`、`paper-combat-tag`、`paper-disposable-world`、`paper-packetevents-filter`、`paper-softdepend-hook`、`paper-client-side-effects`、`paper-chest-gui`、`paper-safe-teleport`。
+**長範本拆檔**：`SKILL.md` 目標 800 行以內。完整範本過長時，`## Code Template` 只留「先讀 `template.md`」的指示與檔案索引表（檔名、套件、職責），完整程式碼放同目錄的 `template.md`（不含 frontmatter，標題 `# <Skill Title> — Code Template`，每個檔案一個 `##` 段落）。`template.md` 與 `SKILL.md` 是同一個技能、同一組編譯；不可放進 `references/`（那是腳本產生的資料夾）。規則、陷阱說明等非檔案小節留在 `SKILL.md` 的索引表之後。已拆分：`paper-discord-bridge`、`paper-economy-ledger`、`paper-combat-tag`、`paper-disposable-world`、`paper-packetevents-filter`、`paper-softdepend-hook`、`paper-client-side-effects`、`paper-chest-gui`、`paper-safe-teleport`、`paper-embedded-http`、`paper-sqlite-repository`。
 
 技能內文（SKILL.md、examples.md、`PLATFORM.md`、`_shared/`）一律英文，包含程式碼註解與字串；frontmatter `description` 與 registry 維持中英雙語。
 

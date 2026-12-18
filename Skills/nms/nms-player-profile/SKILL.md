@@ -16,7 +16,7 @@ Manipulate player skin (texture) properties through the NMS `GameProfile` to inj
 ### Related
 
 - Need a player clone that moves, fights, and has vanilla physics -> [`nms-fake-player`](../nms-fake-player/SKILL.md) (a real `ServerPlayer`; reuses this skill's skin retrieval)
-- Only need a player head skin -> Paper API `PlayerProfile` / `SkullMeta#setPlayerProfile` is enough; no NMS required
+- Only need a player head skin -> use the Paper API (`PlayerProfile` / `SkullMeta#setPlayerProfile`); no NMS required. `SkullBuilder` below is an NMS-only alternative
 
 ## NMS Version Requirements
 
@@ -51,7 +51,7 @@ See [`references/paper-nms-platform.md`](references/paper-nms-platform.md). Key 
 
 ```groovy
 dependencies {
-    paperweight.paperDevBundle('26.3.build.273-stable')
+    paperweight.paperDevBundle('26.3.build.277-stable')
 }
 ```
 
@@ -94,7 +94,7 @@ public final class ProfileBuilder {
      *
      * @param name      display name (recommended 16 characters or fewer)
      * @param textureValue   Base64-encoded texture JSON
-     * @param textureSignature Mojang signature (may be null, but required in online mode)
+     * @param textureSignature Mojang signature (may be null; pass it when you have it)
      */
     public static GameProfile withSkin(String name, String textureValue, String textureSignature) {
         // authlib 7+: GameProfile is a record and PropertyMap is immutable, so properties must be passed at construction
@@ -112,7 +112,8 @@ public final class ProfileBuilder {
 
     /**
      * Looks up a known player's UUID + name from the server user cache (usercache.json) without any network request.
-     * Only works for players who have joined this server before; the returned Profile has no skin, so use SkinFetcher when a skin is needed.
+     * Only works for players who have joined this server before. The returned Profile has no textures: it is a name and UUID only, so use SkinFetcher
+     * when you need the skin, or SkullBuilder.withName for a head.
      */
     public static GameProfile fromCache(String playerName) {
         var minecraftServer = ((CraftServer) Bukkit.getServer()).getServer();
@@ -142,23 +143,25 @@ public final class SkinFetcher {
 
     /**
      * Asynchronously fetches the full GameProfile (including skin) through the Mojang session server.
-     * Returns a CompletableFuture whose result is produced on an async thread;
-     * switch back to the main thread before using it.
+     * Runs on a Bukkit async task; the future completes on that thread, so switch back to the main thread before using the result.
+     * The result is null for an invalid name, an unknown account, or a failed request. Mojang rate-limits profile lookups: cache the results.
      */
     public static CompletableFuture<GameProfile> fetchByName(Plugin plugin, String playerName) {
-        return CompletableFuture.supplyAsync(() -> {
+        CompletableFuture<GameProfile> future = new CompletableFuture<>();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
                 var minecraftServer = ((CraftServer) Bukkit.getServer()).getServer();
                 // ProfileResolver: name -> UUID (user cache / Mojang API) -> session server returns a Profile with textures
                 // Issues blocking network requests, so it may only be called on an async thread
-                return minecraftServer.services().profileResolver()
+                future.complete(minecraftServer.services().profileResolver()
                     .fetchByName(playerName)
-                    .orElse(null);
+                    .orElse(null));
             } catch (Exception e) {
                 plugin.getLogger().warning("Failed to fetch skin for " + playerName + ": " + e.getMessage());
-                return null;
+                future.complete(null);
             }
         });
+        return future;
     }
 
     /** Returns the texture value (Base64 JSON) of a GameProfile. */
@@ -203,6 +206,16 @@ public final class SkullBuilder {
         nms.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
         return CraftItemStack.asBukkitCopy(nms);
     }
+
+    /**
+     * Creates a player head that only carries a player name. No textures are stored: the profile is unresolved, so use this for
+     * names from the user cache (ProfileBuilder.fromCache) instead of withProfile, which would show the default skin.
+     */
+    public static org.bukkit.inventory.ItemStack withName(String playerName) {
+        ItemStack nms = new ItemStack(Items.PLAYER_HEAD);
+        nms.set(DataComponents.PROFILE, ResolvableProfile.createUnresolved(playerName));
+        return CraftItemStack.asBukkitCopy(nms);
+    }
 }
 ```
 
@@ -228,7 +241,7 @@ src/main/java/com/example/
 
 | Error | Cause | Solution |
 |------|------|------|
-| Skin not shown | texture signature is null (offline-mode server) | The signature can be omitted in offline mode, but some clients reject it |
-| `fetchByName` returns null | The player has never joined this server | Pass the texture Base64 string directly instead |
-| NPC shows default Steve skin | Profile UUID not set correctly | Make sure the UUID is not all zeros; `UUID.randomUUID()` is recommended |
-| Skull skin does not update | Set via Bukkit ItemMeta (overwritten by NMS) | Use the NMS approach in `SkullBuilder.withProfile()` |
+| Skin not shown | The profile has no `textures` property (for example from `fromCache`) or the texture string is wrong | Check `SkinFetcher.getTextureValue(profile) != null`; fetch the profile with `SkinFetcher` or pass the Base64 string directly |
+| `fetchByName` returns null | Invalid name, unknown account, or the lookup failed (network error, Mojang rate limit) | Check the name and the log line; cache successful results and retry later |
+| Head from `fromCache` shows the default skin | The cached profile has no textures | Use `SkullBuilder.withName(name)` or fetch the full profile first |
+| NPC shows default Steve skin | The texture value is missing, or the profile was created with `blank()` | Use `withSkin(...)`; `UUID.randomUUID()` is used for the profile id |

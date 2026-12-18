@@ -12,7 +12,8 @@ If you need NMS packet classes or to rewrite the Netty pipeline yourself, use `n
 
 - Paper 1.21.11 / 26.3 (both compile-verified, same code on both)
 - Pure Paper API, no Paperweight needed
-- Server has packetevents installed (compiled against 2.13.0) or ProtocolLib (5.3.0)
+- Server has packetevents installed (compiled against 2.15.1) or ProtocolLib (5.4.0; published on Maven Central as `net.dmulloy2:ProtocolLib`, Java packages still `com.comphenix.protocol`)
+- The ProtocolLib path implements only the lore recipe; chat and quiet filters need PacketEvents
 - Java 21 (1.21.11) / 25 (26.3)
 - **Spigot**: Core portable — PacketEvents and ProtocolLib both support Spigot; replace Adventure and `ItemStack#editMeta`
 
@@ -91,6 +92,8 @@ packetEvents.uninstall();
 - Any exception is fail-open: let the original packet through, `guard.trip(e)` disables that filter and logs only once
 - Put `setCancelled(true)` / `markForReEncode(true)` on the last line of the try
 - Do not inject lore for creative-mode viewers, and strip the marker line on `CREATIVE_INVENTORY_ACTION`
+- The lore recipe handles `SET_SLOT`, `WINDOW_ITEMS`, `SET_CURSOR_ITEM` and `SET_PLAYER_INVENTORY`; `ENTITY_EQUIPMENT` and `MERCHANT_OFFERS` are not covered
+- Publish game-mode changes from a `MONITOR`, `ignoreCancelled` handler so a cancelled change is not published
 - Do not call PacketEvents' `load()` / `init()` / `terminate()`; always unregister in `onDisable`
 
 ---

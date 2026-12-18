@@ -1,6 +1,6 @@
 ---
 name: nms-reflection-bridge
-description: "反射式 NMS 存取橋接：避開 CraftBukkit 編譯期依賴（相容 Spigot 的 v1_xx_Rx 套件），透過 reflection 快取取得跨版本相容性 / Reflection-based NMS bridge for cross-version compatibility without Paperweight compile dependency"
+description: "反射式 NMS 存取橋接：不需 Paperweight 編譯依賴，適用執行期使用 Mojang 名稱的伺服器（Paper 1.20.5+），透過 reflection 快取取得跨版本相容性 / Reflection-based NMS bridge without Paperweight compile dependency, for servers that use Mojang names at runtime (Paper 1.20.5+)"
 ---
 
 # NMS Reflection Bridge
@@ -15,14 +15,16 @@ Provides NMS access that does **not depend on Paperweight userdev**. It uses Jav
 
 > If the project targets a single version, the native Paperweight API (`nms-packet-sender` etc.) is simpler. This skill is for cross-version distribution.
 >
-> Since 26.1 Paper and Spigot both ship unobfuscated Mojang names, so a Paperweight-built plugin already covers every Paper 26.x build of one version. The main remaining reason for this skill is one jar that must also run on **Spigot** or on **pre-26.1** servers (Spigot 1.21.11 and older use obfuscated names at runtime).
+> Since 26.1 Paper ships unobfuscated Mojang names (Paper 1.20.5+ also uses them at runtime), so a Paperweight-built plugin already covers every Paper 26.x build of one version. This skill is for one jar without the Paperweight compile dependency.
+>
+> Supported range: only servers that use Mojang names at runtime. All class, field and method names in the template are Mojang names, so Spigot 1.21.11 and older (obfuscated names at runtime) are **not** supported. Spigot 26.x is stated upstream to ship Mojang names too, but this repository has not verified it.
 
 ## NMS Version Requirements
 
 - Paper 1.20.5+ (natively uses Mojang mappings)
 - No Paperweight compile dependency
 - Only `org.spigotmc:spigot-api` or `io.papermc.paper:paper-api` is required
-- **Spigot**: Not verified on Spigot — the reflection approach is the route for Spigot, but this repository has not runtime-tested it on Spigot 26.3; Spigot 26.x also ships unobfuscated, so look classes up by their Mojang names (see `references/paper-nms-platform.md` §9)
+- **Spigot**: Not verified — this repository has not tested it on Spigot 26.x (stated upstream to use Mojang names, which is what the template looks up). Spigot 1.21.11 and older use obfuscated names at runtime and do not work with this template (see `references/paper-nms-platform.md` §9)
 
 ## Triggers
 
@@ -251,6 +253,6 @@ src/main/java/com/example/
 |------|------|------|
 | `ClassNotFoundException: net.minecraft.server.level.ServerPlayer` | Paper < 1.20.5 (runtime still uses Spigot mappings) | Upgrade to Paper 1.20.5+ or use Paperweight |
 | `NoSuchMethodException: send` | Method signature changed (e.g. new optional parameter) | Loop over `getDeclaredMethods()` and match manually |
-| `IllegalAccessException` | JVM module system blocks reflection | Add `--add-opens java.base/java.lang=ALL-UNNAMED` in `build.gradle` |
+| `IllegalAccessException` | Access to a member was denied (for example a lookup on a member that is not accessible) | The cache calls `setAccessible(true)` before `unreflect`; check the class and member names. NMS classes are in the unnamed module, so JVM flags such as `--add-opens` are not needed |
 | Performance problems (slow reflective calls) | `MethodHandle` cache not used | Make sure every call goes through `MethodHandleCache` |
 | Wrong CraftBukkit package | Hardcoded `v1_21_R1` (does not exist on Paper 1.20.5+) | Always resolve it with `NmsClasses.craftBukkitPackage()` |

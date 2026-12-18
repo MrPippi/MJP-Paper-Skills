@@ -9,8 +9,8 @@ Paper NMS 開發的執行緒模型說明。所有 NMS 操作必須嚴格遵守�
 | 執行緒 | 用途 | NMS 存取 |
 |--------|------|----------|
 | **Main（MinecraftServer thread）** | Tick 迴圈、實體更新、世界寫入 | ✅ 允許所有 NMS 存取 |
-| **Netty IO threads** | 封包解碼/編碼 | ⚠️ 僅封包讀寫，禁止存取 `Level`/`Entity` |
-| **Bukkit Async scheduler** | IO、DB、HTTP | ❌ 禁止直接存取 NMS |
+| **Netty IO threads** | 封包解碼/編碼 | ⚠️ 僅封包讀寫，禁止存取 `Level`/`Entity`，也不要呼叫 `Bukkit.getPlayer`／`getOnlinePlayers`（屬於主執行緒的一般集合） |
+| **Bukkit Async scheduler** | IO、DB、HTTP | ❌ 禁止直接存取 NMS，只有 `connection.send(packet)` 例外 |
 | **Worldgen threads** | 世界生成 | ⚠️ 僅限生成相關 API |
 
 ---
@@ -70,26 +70,27 @@ CompletableFuture.supplyAsync(() -> database.fetchPlayerData(uuid))
 `ServerPlayer.connection.send()` 內部會將封包排入 Netty write queue，**可從任何執行緒呼叫**，但**封包內容建構**若依賴世界狀態，必須在主執行緒完成。
 
 ```java
-// ✅ OK：封包在主執行緒建構，發送在任何執行緒
+// ✅ OK：封包內容依賴實體狀態，所以在主執行緒建構
 Bukkit.getScheduler().runTask(plugin, () -> {
-    ClientboundSetTitleTextPacket packet = new ClientboundSetTitleTextPacket(
-        Component.literal("Hello").getVisualOrderText()
-    );
-    CompletableFuture.runAsync(() -> serverPlayer.connection.send(packet));
+    ClientboundSetEntityMotionPacket packet =
+        new ClientboundSetEntityMotionPacket(entity.getId(), entity.getDeltaMovement());
+    serverPlayer.connection.send(packet);   // 會自行交給 Netty event loop
 });
 ```
+
+不要為了「省」主執行緒時間把 `send` 移到非同步任務：它本來就立刻返回，而且從多個執行緒送出的封包可能順序不同。
 
 ---
 
 ## 模式 4：Tick 任務（NMS 原生）
 
-繞過 Bukkit Scheduler，直接使用 NMS tick 佇列（更低延遲）。
+繞過 Bukkit Scheduler，直接使用 NMS 任務佇列（更低延遲）。這些任務不屬於你的插件：插件停用時不會被取消，也不能用在 Folia。
 
 ```java
 import net.minecraft.server.MinecraftServer;
 
 MinecraftServer.getServer().execute(() -> {
-    // 下一個 tick 在主執行緒執行
+    // 在主執行緒執行；本來就在主執行緒時可能立即執行
     level.broadcastEntityEvent(entity, (byte) 6);
 });
 ```
@@ -100,7 +101,7 @@ MinecraftServer.getServer().execute(() -> {
 
 | 錯誤 | 症狀 | 修正 |
 |------|------|------|
-| Netty 執行緒呼叫 `Player.teleport()` | `ConcurrentModificationException` | 用 `Bukkit.getScheduler().runTask()` 切回主執行緒 |
+| Netty 或非同步執行緒呼叫 `Player.teleport()` | Paper 會丟例外拒絕 | 改用 `teleportAsync`，或用 `Bukkit.getScheduler().runTask()` 切回主執行緒 |
 | Async thread 存取 `Level.getChunk()` | Chunk 未載入或 race condition | 先在主執行緒讀取 chunk data，再傳給 async |
 | 在 `channelRead` 內阻塞 | 所有該玩家的封包延遲 | Netty handler 內不可呼叫阻塞 IO |
 

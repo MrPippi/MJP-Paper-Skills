@@ -4,7 +4,7 @@ title: Paper Embedded HTTP
 titleZh: 內嵌唯讀 HTTP 服務
 description: Serve a small read-only JSON API and optional static page from a Paper plugin with the JDK HttpServer - loopback bind, bounded daemon pool, main-thread immutable snapshots, per-IP token-bucket rate limiting.
 descriptionZh: 在 Paper 插件內以 JDK HttpServer 提供唯讀 JSON／靜態頁面：預設只綁 127.0.0.1、有界 daemon 執行緒池、handler 零 Bukkit 呼叫（主執行緒定時發布不可變快照）、每 IP token bucket 限流。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: paper-integration
 categoryLabel: Paper 整合
@@ -18,7 +18,7 @@ triggerKeywords:
   - "JSON API"
   - "rate limit"
   - "反向代理"
-updatedAt: "2026-10-09"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-embedded-http/SKILL.md
 featured: false
 ---
@@ -84,7 +84,8 @@ responses.send(x, 200, Responses.JSON, snapshot.body(), responses.publicCache(),
 - handler 內不呼叫任何 Bukkit API；資料一律由主執行緒任務轉成不可變快照
 - 預設 `bind: 127.0.0.1`，公開存取放反向代理（TLS、對外限流）
 - 只允許 GET／HEAD（其他 405）；CORS 預設關閉
-- 限流 key 是 socket 位址；只有 `trusted-proxies` 內的來源才採用 `X-Forwarded-For`
+- 限流 key 是 socket 位址（IPv6 用 /64 前綴，以標準形式比對）；只有 `trusted-proxies` 內的來源才採用 `X-Forwarded-For`
+- `If-None-Match` 接受多個驗證值、`*` 與弱驗證（`W/`）；HTML 回應帶 Content-Security-Policy、`X-Frame-Options: DENY`、`Referrer-Policy`；帶 `vanished` metadata 的玩家不會出現在玩家清單
 - 埠被占用只停用網頁功能，不影響插件其餘部分
 - JSON 用 Gson 序列化（不手動拼字串）；靜態頁 UTF-8 無 BOM
 

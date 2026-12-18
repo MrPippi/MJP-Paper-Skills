@@ -51,7 +51,7 @@ if (!channelId.equals(string(d, "channel_id")) || author == null || messageId ==
 
 ### PostQueue.java (Discord I/O: ordered single-thread poster)
 
-Callers only `enqueue` and never wait on HTTP. The worker posts in order; on 429 it sleeps `Retry-After` (capped) and retries once; any other failure logs one throttled WARNING with the status code only.
+Callers only `enqueue` and never wait on HTTP. The worker posts in order; when a response reports an empty bucket (`X-RateLimit-Remaining: 0`) it waits `X-RateLimit-Reset-After` (capped) before the next post; on 429 it sleeps `Retry-After` (capped) and retries once; the User-Agent is built from the plugin's `website` and version; any other failure logs one throttled WARNING with the status code only.
 
 ### GatewayClient.java (WebSocket driver)
 

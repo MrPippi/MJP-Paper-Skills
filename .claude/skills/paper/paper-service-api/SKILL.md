@@ -53,7 +53,7 @@ See [`references/paper-api-platform.md`](references/paper-api-platform.md). In a
 ```groovy
 // shop/build.gradle
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable'
     compileOnly project(':wallet')   // only so WalletApi is visible at compile time; must not be packaged into the jar
 }
 ```
@@ -140,7 +140,11 @@ final class WalletApiImpl implements WalletApi {
     public ApiResult deposit(UUID player, long amount, String note) {
         requireMainThread();
         if (amount < 0) return ApiResult.INVALID_AMOUNT;
-        balances.merge(player, amount, Long::sum);
+        try {
+            balances.merge(player, amount, (current, added) -> Math.addExact(current, added));
+        } catch (ArithmeticException overflow) {
+            return ApiResult.INVALID_AMOUNT;          // the balance would exceed Long.MAX_VALUE; the map is left unchanged
+        }
         return ApiResult.OK;
     }
 

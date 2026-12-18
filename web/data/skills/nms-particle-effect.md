@@ -4,7 +4,7 @@ title: NMS Particle Effect
 titleZh: NMS 進階粒子效果
 description: Advanced NMS particle effects via ClientboundLevelParticlesPacket with per-client and bulk support on Paper 26.x with official Mojang names.
 descriptionZh: 透過 ClientboundLevelParticlesPacket 實現進階 NMS 粒子效果：客戶端專屬、大量粒子、自定義參數。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: nms-world
 categoryLabel: NMS 世界
@@ -18,7 +18,7 @@ triggerKeywords:
   - "custom particle"
   - "客戶端粒子"
   - "per-player particle"
-updatedAt: "2026-04-30"
+updatedAt: "2026-12-18"
 githubPath: Skills/nms/nms-particle-effect/SKILL.md
 featured: false
 ---
@@ -27,7 +27,7 @@ featured: false
 
 ## 目的
 
-透過 `ClientboundLevelParticlesPacket` 直接發送 NMS 粒子封包，實現 Bukkit `World.spawnParticle()` 無法達到的效果：客戶端專屬粒子、超大量粒子、精確速度/偏移控制。
+透過 `ClientboundLevelParticlesPacket` 直接發送 NMS 粒子封包，發送客戶端專屬粒子，並直接控制封包欄位。Paper API（`Player#spawnParticle`、`ParticleBuilder`）已涵蓋大部分需求，只有需要原始封包時才使用本技能。
 
 ---
 

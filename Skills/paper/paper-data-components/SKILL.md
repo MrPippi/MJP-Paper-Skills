@@ -167,7 +167,7 @@ public final class CustomItems {
 
     /** Edible any time, eaten fast, grants Regeneration II for 5 s, stacks to 16, 5 s shared cooldown. */
     public ItemStack healingBerry() {
-        ItemStack item = ItemStack.of(Material.GLOW_BERRIES);
+        ItemStack item = ItemStack.of(Material.APPLE);   // not a block item: GLOW_BERRIES would be placed as cave vines instead of eaten
         item.setData(DataComponentTypes.ITEM_NAME, Component.text("Healing Berry", NamedTextColor.LIGHT_PURPLE));
         item.setData(DataComponentTypes.LORE, ItemLore.lore(List.of(Component.text("Restores health over time", NamedTextColor.GRAY))));
         item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(2).saturation(1.0f).canAlwaysEat(true));

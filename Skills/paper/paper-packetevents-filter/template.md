@@ -306,23 +306,33 @@ import com.example.filter.state.FilterState;
 import com.github.retrooper.packetevents.event.PacketListener;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.protocol.item.type.ItemType;
+import com.github.retrooper.packetevents.protocol.item.type.ItemTypes;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCreativeInventoryAction;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetCursorItem;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPlayerInventory;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
+import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Adds a per-viewer lore line to items in SET_SLOT / WINDOW_ITEMS, and strips it again from creative
- * inventory actions. Creative viewers are skipped (the client echoes what it sees back to the server).
+ * Adds a per-viewer lore line to items in SET_SLOT, WINDOW_ITEMS, SET_CURSOR_ITEM (the stack on the cursor) and
+ * SET_PLAYER_INVENTORY (items put back into the inventory), and strips it again from creative inventory
+ * actions. Not covered: ENTITY_EQUIPMENT and MERCHANT_OFFERS. Creative viewers are skipped (the client echoes
+ * what it sees back to the server).
  *
  * <p>Netty thread: reads the {@link FilterState} snapshot only. {@code SpigotConversionUtil} returns an
  * independent Bukkit stack and {@link LorePainter} clones before editing, so the server-side stack is
@@ -334,6 +344,11 @@ public final class LoreInjector implements PacketListener {
     private final FilterState state;
     private final FailOpenGuard guard;
     private final LorePainter painter;
+    /** Item types resolved once per lore-material set, so the per-slot check needs no Bukkit conversion. */
+    private volatile ResolvedTypes resolved = new ResolvedTypes(Set.of(), Set.of());
+
+    private record ResolvedTypes(Set<Material> materials, Set<ItemType> types) {
+    }
 
     public LoreInjector(FilterState state, FailOpenGuard guard, LorePainter painter) {
         this.state = state;
@@ -343,8 +358,8 @@ public final class LoreInjector implements PacketListener {
 
     @Override
     public void onPacketSend(PacketSendEvent event) {
-        boolean setSlot = event.getPacketType() == PacketType.Play.Server.SET_SLOT;
-        if (!guard.active() || (!setSlot && event.getPacketType() != PacketType.Play.Server.WINDOW_ITEMS)) {
+        PacketTypeCommon type = event.getPacketType();
+        if (!guard.active() || !isLoreType(type)) {
             return;
         }
         try {
@@ -354,9 +369,16 @@ public final class LoreInjector implements PacketListener {
             if (viewer == null || snapshot.loreText().isEmpty() || snapshot.creative().contains(viewer)) {
                 return;
             }
-            boolean changed = setSlot
-                    ? paintSetSlot(new WrapperPlayServerSetSlot(event), snapshot)
-                    : paintWindowItems(new WrapperPlayServerWindowItems(event), snapshot);
+            boolean changed;
+            if (type == PacketType.Play.Server.SET_SLOT) {
+                changed = paintSetSlot(new WrapperPlayServerSetSlot(event), snapshot);
+            } else if (type == PacketType.Play.Server.WINDOW_ITEMS) {
+                changed = paintWindowItems(new WrapperPlayServerWindowItems(event), snapshot);
+            } else if (type == PacketType.Play.Server.SET_CURSOR_ITEM) {
+                changed = paintCursorItem(new WrapperPlayServerSetCursorItem(event), snapshot);
+            } else {
+                changed = paintPlayerInventory(new WrapperPlayServerSetPlayerInventory(event), snapshot);
+            }
             if (changed) {
                 event.markForReEncode(true); // only after the wrapper was fully updated
             }
@@ -380,6 +402,31 @@ public final class LoreInjector implements PacketListener {
         } catch (RuntimeException | LinkageError e) {
             guard.trip(e);
         }
+    }
+
+    private static boolean isLoreType(PacketTypeCommon type) {
+        return type == PacketType.Play.Server.SET_SLOT
+                || type == PacketType.Play.Server.WINDOW_ITEMS
+                || type == PacketType.Play.Server.SET_CURSOR_ITEM
+                || type == PacketType.Play.Server.SET_PLAYER_INVENTORY;
+    }
+
+    private boolean paintCursorItem(WrapperPlayServerSetCursorItem wrapper, FilterSnapshot snapshot) {
+        ItemStack painted = paint(wrapper.getStack(), snapshot);
+        if (painted == null) {
+            return false;
+        }
+        wrapper.setStack(SpigotConversionUtil.fromBukkitItemStack(painted));
+        return true;
+    }
+
+    private boolean paintPlayerInventory(WrapperPlayServerSetPlayerInventory wrapper, FilterSnapshot snapshot) {
+        ItemStack painted = paint(wrapper.getStack(), snapshot);
+        if (painted == null) {
+            return false;
+        }
+        wrapper.setStack(SpigotConversionUtil.fromBukkitItemStack(painted));
+        return true;
     }
 
     private boolean paintSetSlot(WrapperPlayServerSetSlot wrapper, FilterSnapshot snapshot) {
@@ -415,11 +462,32 @@ public final class LoreInjector implements PacketListener {
 
     private @Nullable ItemStack paint(com.github.retrooper.packetevents.protocol.item.ItemStack packetItem,
                                       FilterSnapshot snapshot) {
+        // Cheap checks first: a window packet carries up to ~46 slots, most of them empty or irrelevant
+        if (packetItem.isEmpty() || !loreTypes(snapshot).contains(packetItem.getType())) {
+            return null;
+        }
         ItemStack item = SpigotConversionUtil.toBukkitItemStack(packetItem);
         if (!snapshot.loreMaterials().contains(item.getType())) {
             return null;
         }
         return painter.paint(item, snapshot.loreText());
+    }
+
+    private Set<ItemType> loreTypes(FilterSnapshot snapshot) {
+        ResolvedTypes current = resolved;
+        if (current.materials().equals(snapshot.loreMaterials())) {
+            return current.types();
+        }
+        Set<ItemType> types = new HashSet<>();
+        for (Material material : snapshot.loreMaterials()) {
+            ItemType type = ItemTypes.getByName(material.getKey().toString());
+            if (type != null) {
+                types.add(type);
+            }
+        }
+        ResolvedTypes next = new ResolvedTypes(snapshot.loreMaterials(), Set.copyOf(types));
+        resolved = next;
+        return next.types();
     }
 }
 ```
@@ -650,7 +718,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * ProtocolLib variant of {@link LoreInjector} (outgoing SET_SLOT / WINDOW_ITEMS only).
+ * ProtocolLib variant of {@link LoreInjector}: outgoing SET_SLOT, WINDOW_ITEMS, SET_CURSOR_ITEM and
+ * SET_PLAYER_INVENTORY (the last two are records holding one item; the item is read and written at index 0).
  *
  * <p>Same rules: snapshot-only reads, clone before editing, skip creative, fail-open. ProtocolLib
  * listeners registered with {@code addPacketListener} run on the Netty thread; if you move work to
@@ -663,7 +732,8 @@ public final class ProtocolLibLoreAdapter extends PacketAdapter {
     private final LorePainter painter;
 
     public ProtocolLibLoreAdapter(Plugin plugin, FilterState state, FailOpenGuard guard, LorePainter painter) {
-        super(plugin, ListenerPriority.NORMAL, PacketType.Play.Server.SET_SLOT, PacketType.Play.Server.WINDOW_ITEMS);
+        super(plugin, ListenerPriority.NORMAL, PacketType.Play.Server.SET_SLOT, PacketType.Play.Server.WINDOW_ITEMS,
+                PacketType.Play.Server.SET_CURSOR_ITEM, PacketType.Play.Server.SET_PLAYER_INVENTORY);
         this.state = state;
         this.guard = guard;
         this.painter = painter;
@@ -683,10 +753,10 @@ public final class ProtocolLibLoreAdapter extends PacketAdapter {
                 return;
             }
             PacketContainer packet = event.getPacket();
-            if (event.getPacketType() == PacketType.Play.Server.SET_SLOT) {
-                paintSlot(packet, snapshot);
-            } else {
+            if (event.getPacketType() == PacketType.Play.Server.WINDOW_ITEMS) {
                 paintWindow(packet, snapshot);
+            } else {
+                paintSlot(packet, snapshot); // SET_SLOT, SET_CURSOR_ITEM, SET_PLAYER_INVENTORY: one item at index 0
             }
         } catch (RuntimeException | LinkageError e) {
             guard.trip(e);
@@ -821,6 +891,7 @@ import com.example.filter.state.FilterState;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -854,7 +925,8 @@ public final class GameModeTracker implements Listener {
         plugin.getServer().getScheduler().runTask(plugin, player::updateInventory);
     }
 
-    @EventHandler
+    // MONITOR + ignoreCancelled: publish only when the change really happens (another plugin may cancel it)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onGameMode(PlayerGameModeChangeEvent event) {
         Player player = event.getPlayer();
         UUID id = player.getUniqueId();

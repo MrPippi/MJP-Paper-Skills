@@ -4,7 +4,7 @@ title: Paper Softdepend Hook
 titleZh: 第三方軟依賴接點
 description: Use Vault, PlaceholderAPI and packetevents as soft dependencies safely with a Hook + Bridge split, guarded construction, listener-signature rules, LinkageError fallbacks and a class-load boundary test.
 descriptionZh: 安全使用 Vault、PlaceholderAPI、packetevents 等第三方軟依賴：Hook + Bridge 分離、isPluginEnabled 後才建構、監聽器簽名規則、接 LinkageError，並以邊界測試驗證沒裝時也能載入。
-version: "1.0.0"
+version: "1.1.0"
 status: active
 category: paper-integration
 categoryLabel: Paper 整合
@@ -15,9 +15,8 @@ triggerKeywords:
   - "softdepend"
   - "Vault"
   - "PlaceholderAPI"
-  - "packetevents"
   - "NoClassDefFoundError"
-updatedAt: "2026-10-09"
+updatedAt: "2026-12-18"
 githubPath: Skills/paper/paper-softdepend-hook/SKILL.md
 featured: false
 ---
@@ -33,7 +32,7 @@ featured: false
 ## 平台需求
 
 - Paper 1.21.11 / 26.3（兩版皆經編譯驗證，無版本差異）
-- 純 Paper API；VaultAPI 1.7.1、PlaceholderAPI 2.11.6、packetevents-spigot 2.13.0 皆為 `compileOnly`
+- 純 Paper API；VaultAPI 1.7.1、PlaceholderAPI 2.12.3、packetevents-spigot 2.15.1 皆為 `compileOnly`
 - Java 21（1.21.11）／25（26.3）
 - **Spigot**：核心可移植——Vault 與 PlaceholderAPI 都支援 Spigot；需替換 Adventure 訊息
 
@@ -66,7 +65,9 @@ public boolean install() {
 @Override
 public String onRequest(OfflinePlayer player, String params) {
     if (player == null) return null;
-    double balance = publisher.current().balance(player.getUniqueId()); // volatile 不可變快照
+    PlaceholderSnapshot snapshot = publisher.current();                  // volatile 不可變快照
+    if (!snapshot.contains(player.getUniqueId())) return null;           // 上次發佈時不在線：未知，不是 0.00
+    double balance = snapshot.balance(player.getUniqueId());
     return "balance".equals(params) ? String.format(Locale.ROOT, "%,.2f", balance) : null;
 }
 ```
@@ -92,6 +93,6 @@ assertDoesNotThrow(() -> { type.getDeclaredFields(); type.getDeclaredMethods(); 
 
 ## 執行緒安全
 
-- Vault 提供端只在主執行緒呼叫
+- Vault 提供端背後的 `LedgerPort` 文件規定只在主執行緒呼叫，但 Vault 消費端可能從其他執行緒呼叫：讓 port 執行緒安全，或參考 `paper-economy-ledger`（讀取走快照、非主執行緒的寫入回 `FAILURE`）
 - PlaceholderAPI `onRequest` 可能在任何執行緒：只讀由主執行緒發佈的不可變 volatile 快照
 - packetevents listener 在 Netty 執行緒：只讀快照、不呼叫 Bukkit API

@@ -37,7 +37,7 @@
       "mc": ["26.3", "1.21.11"],
       "plugins": ["arena-probe"],
       "starts": 2,
-      "checks": 18
+      "checks": 24
     },
     {
       "id": "data-components",
@@ -109,7 +109,7 @@
       "mc": ["26.3", "1.21.11"],
       "plugins": ["command", "command-probe"],
       "starts": 1,
-      "checks": 12
+      "checks": 14
     },
     {
       "id": "folia-scheduler",
@@ -117,7 +117,7 @@
       "mc": ["26.3", "1.21.11"],
       "plugins": ["scheduling-probe"],
       "starts": 1,
-      "checks": 19
+      "checks": 20
     },
     {
       "id": "folia-scheduler-on-folia",
@@ -126,7 +126,7 @@
       "mc": ["26.3", "1.21.11"],
       "plugins": ["scheduling-probe"],
       "starts": 1,
-      "checks": 19
+      "checks": 20
     },
     {
       "id": "display-entities",
@@ -167,7 +167,7 @@
       "mc": ["26.3", "1.21.11"],
       "plugins": ["economy", "economy-probe"],
       "starts": 2,
-      "checks": 9
+      "checks": 11
     },
     {
       "id": "safe-teleport",
@@ -175,7 +175,7 @@
       "mc": ["26.3", "1.21.11"],
       "plugins": ["teleport-probe"],
       "starts": 1,
-      "checks": 7
+      "checks": 9
     },
     {
       "id": "nms-templates",

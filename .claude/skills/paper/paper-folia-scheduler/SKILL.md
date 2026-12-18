@@ -58,7 +58,7 @@ Observed at runtime (the same jar on Paper 26.3 build 273, Paper 1.21.11, Folia 
 - `Platform.java` — detects Folia (for logging and the few behaviors that differ)
 - `Tasks.java` — one plugin-bound facade over the four schedulers; clamps delays to 1 tick and cancels its repeating tasks on disable
 - `PlayerHud.java` — per-player repeating task on the entity scheduler, cleaned up through the retired callback
-- `BlockRegen.java` — restores broken blocks later through the region scheduler
+- `BlockRegen.java` — restores broken blocks later through the region scheduler; keeps the pending blocks and restores them in `onDisable` on Paper
 - `ProfileLoader.java` — async load, then back to the player's own thread
 - `SchedulingPlugin.java` — wiring; `plugin.yml` with `folia-supported: true`
 
@@ -224,11 +224,13 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * One repeating task per player on the player's own scheduler. On Folia join events of different players can fire
  * on different threads at the same time, so shared state is concurrent. When the player quits, the entity is removed
- * and the scheduler calls `retired` instead of the body: that is where the bookkeeping is cleaned up.
+ * and the scheduler calls `retired` instead of the body: that is where the bookkeeping is cleaned up. `retired` removes
+ * only its own task, because after a quick relog it can run after the new join stored a newer task.
  */
 public final class PlayerHud implements Listener {
 
@@ -243,10 +245,12 @@ public final class PlayerHud implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         UUID id = player.getUniqueId();
+        AtomicReference<ScheduledTask> self = new AtomicReference<>();
         ScheduledTask task = tasks.entityTimer(player, 20L, 20L,
                 t -> player.sendActionBar(Component.text("Ping: " + player.getPing() + " ms")),   // player's thread
-                () -> running.remove(id));                                                         // player removed
+                () -> running.remove(id, self.get()));        // player removed; a newer task of a quick relog stays
         if (task != null) {
+            self.set(task);
             ScheduledTask previous = running.put(id, task);
             if (previous != null) {
                 previous.cancel();
@@ -267,22 +271,36 @@ package com.example.scheduling;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Server;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Ores broken in a mine come back after a delay. The block event fires on the thread that owns the block, and the
  * region scheduler brings the restore back to whichever thread owns that location later.
+ *
+ * <p>The scheduled restores live only in the scheduler, so the template also keeps every pending block in a map.
+ * {@link #restorePending} puts them back in {@code onDisable} on Paper. On Folia it restores nothing (see its Javadoc),
+ * and after a crash the map is lost too: blocks that were waiting stay air. Persist the map if that is not acceptable.
  */
 public final class BlockRegen implements Listener {
 
     private static final Set<Material> REGENERATING = Set.of(Material.COAL_ORE, Material.IRON_ORE, Material.DIAMOND_ORE);
 
+    private record BlockKey(UUID worldId, int x, int y, int z) {
+    }
+
+    private final Map<BlockKey, BlockData> pending = new ConcurrentHashMap<>();
     private final Tasks tasks;
     private final long delayTicks;
 
@@ -300,12 +318,46 @@ public final class BlockRegen implements Listener {
 
     /** Restores `original` at `location` after the delay, unless something else was placed there meanwhile. */
     public void schedule(Location location, BlockData original) {
-        BlockData copy = original.clone();
+        BlockKey key = new BlockKey(location.getWorld().getUID(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
+        pending.put(key, original.clone());
         tasks.atLater(location, delayTicks, () -> {
-            if (location.getBlock().getType().isAir()) {
-                location.getBlock().setBlockData(copy, false);
+            BlockData wanted = pending.remove(key);
+            if (wanted != null && location.getBlock().getType().isAir()) {
+                location.getBlock().setBlockData(wanted, false);
             }
         });
+    }
+
+    public int pendingCount() {
+        return pending.size();
+    }
+
+    /**
+     * Call from {@code onDisable}. On Paper this runs on the main thread, so the blocks are put back directly (a chunk that is
+     * not loaded is loaded for it). On Folia {@code onDisable} is not guaranteed to run on the thread that owns each block, and
+     * scheduling from a plugin that is being disabled is not safe to rely on, so nothing is touched: the method returns 0 and the pending blocks stay air.
+     *
+     * @return the number of blocks restored
+     */
+    public int restorePending(Server server) {
+        if (Platform.isFolia()) {
+            return 0;
+        }
+        int restored = 0;
+        for (Map.Entry<BlockKey, BlockData> entry : Map.copyOf(pending).entrySet()) {
+            BlockKey key = entry.getKey();
+            World world = server.getWorld(key.worldId());
+            if (world == null) {
+                continue;
+            }
+            Block block = world.getBlockAt(key.x(), key.y(), key.z());
+            if (block.getType().isAir()) {
+                block.setBlockData(entry.getValue(), false);
+                restored++;
+            }
+        }
+        pending.clear();
+        return restored;
     }
 }
 ```
@@ -373,12 +425,14 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class SchedulingPlugin extends JavaPlugin {
 
     private Tasks tasks;
+    private BlockRegen blockRegen;
 
     @Override
     public void onEnable() {
         tasks = new Tasks(this);
         getServer().getPluginManager().registerEvents(new PlayerHud(tasks), this);
-        getServer().getPluginManager().registerEvents(new BlockRegen(tasks, 20L * 30), this);
+        blockRegen = new BlockRegen(tasks, 20L * 30);
+        getServer().getPluginManager().registerEvents(blockRegen, this);
         getServer().getPluginManager().registerEvents(new ProfileLoader(tasks, getDataFolder().toPath(), getLogger()), this);
         getLogger().info("Running on " + (Platform.isFolia() ? "Folia" : "Paper"));
         // Never: getServer().getScheduler().runTask(...) - BukkitScheduler is unsupported on Folia
@@ -386,6 +440,13 @@ public final class SchedulingPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (blockRegen != null) {
+            int waiting = blockRegen.pendingCount();
+            int restored = blockRegen.restorePending(getServer());
+            if (waiting > restored) {
+                getLogger().warning((waiting - restored) + " broken block(s) were not restored on shutdown");
+            }
+        }
         if (tasks != null) {
             tasks.cancelAll();
         }
@@ -436,3 +497,4 @@ src/main/resources/plugin.yml   <- folia-supported: true
 | Tasks for an entity never run (no player nearby) | The entity's chunk is not loaded, so it does not tick | Keep the chunk loaded (`getChunkAtAsync` + `addPluginChunkTicket`) or schedule only for loaded entities |
 | A per-player task keeps references after the player quit | Cleanup only in the body | Clean up in the `retired` callback |
 | Tasks keep running after `/reload` or disable | Repeating tasks not cancelled | `Tasks.cancelAll()` in `onDisable` |
+| Broken ores stay air after a restart | The regeneration tasks were only in the scheduler: they are dropped on disable, on Folia `BlockRegen.restorePending` deliberately does nothing, and after a crash the pending map is lost | On Paper `restorePending` in `onDisable` puts them back; on Folia or when crashes matter, write the pending blocks to disk and restore them at startup |
