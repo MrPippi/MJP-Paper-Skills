@@ -149,7 +149,7 @@ export const en: Translations = {
       },
       {
         q: 'Which Minecraft versions are supported?',
-        a: 'Every template is compile-verified against Paper 1.21.11 and 26.3. NMS skills use Paperweight userdev; Paper API skills need only paper-api. Lines that differ carry an inline // @1.21.11: alternative. The only exception is paper-world-clock, which uses an API that exists only on 26.3. Skills whose behavior can be checked without a player online also run on a real Paper server in CI, and on Folia where it matters.',
+        a: 'Every template is compile-verified against Paper 1.21.11 and 26.3. NMS skills use Paperweight userdev; Paper API skills need only paper-api. Lines that differ carry an inline // @1.21.11: alternative. The only exception is paper-world-clock, which uses an API that exists only on 26.3. Skills whose behavior can be checked on a server also run on a real Paper server in CI, with a simulated online player or a real database where needed, and on Folia where it matters.',
       },
       {
         q: 'Does it work on Spigot?',

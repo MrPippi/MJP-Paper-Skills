@@ -399,6 +399,8 @@ skills:
       - "MAX_HEALTH"
       - "ATTACK_DAMAGE"
       - "Buff Debuff"
+      - "MOVEMENT_SPEED"
+      - "屬性加成"
 
   - id: nms-block-entity
     version: "2.0.1"
@@ -436,6 +438,8 @@ skills:
       - "block entity"
       - "tile entity"
       - "方塊 tick"
+      - "方塊 NBT"
+      - "custom block nms"
 
   - id: nms-data-component
     version: "1.1.1"
@@ -497,6 +501,11 @@ skills:
       - "直接讀寫方塊"
       - "高效能方塊操作"
       - "bulk block"
+      - "ChunkSection"
+      - "heightmap"
+      - "高度圖"
+      - "大量方塊"
+      - "structure paste"
 
   - id: nms-boss-event
     version: "1.0.2"
@@ -530,6 +539,9 @@ skills:
       - "ServerBossEvent"
       - "per-player boss bar"
       - "每人 boss bar"
+      - "boss overlay"
+      - "boss 顏色"
+      - "boss 風格"
 
   - id: nms-fake-player
     version: "1.1.2"
@@ -708,6 +720,7 @@ skills:
       - "隱藏玩家"
       - "畫面特效"
       - "post effect"
+      - "restore effect"
 
   - id: paper-combat-tag
     version: "1.1.1"
@@ -1005,6 +1018,13 @@ skills:
       - "Discord webhook"
       - "Discord Gateway"
       - "不用 DiscordSRV"
+      - "聊天互通"
+      - "two-way chat"
+      - "Discord bot"
+      - "不用 JDA"
+      - "without JDA"
+      - "死亡訊息送 Discord"
+      - "announce to Discord"
 
   - id: paper-packetevents-filter
     version: "1.1.0"

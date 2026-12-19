@@ -26,7 +26,7 @@ AI コーディングツールは、Paper プラグインで細かな間違い�
 ## 特長
 
 - **コンパイル検証済み**：CI が変更のたびに、完成したすべてのテンプレートを Paper **1.21.11** と **26.3** の両方でコンパイルします。バージョン固有の行はインラインで明示されています。
-- **実機チェック済み**：プレイヤーがいなくても動作を確認できるスキル（ワールド、レシピ、アイテムコンポーネント、レジストリ、コマンド、ストレージ、Folia スケジューラー）は、実際の Paper サーバーでも実行し、必要に応じて Folia でも実行します。シナリオは [`verify/runtime/`](verify/runtime) にあります。
+- **実機チェック済み**：サーバー上で動作を確認できるスキル（ワールド、レシピ、アイテムコンポーネント、レジストリ、コマンド、ストレージ、GUI、スコアボード、モブ AI、Folia スケジューラー）は、実際の Paper サーバーでも実行します。必要に応じて、シミュレートしたオンラインプレイヤーや実際の MySQL / MariaDB データベースを使い、Folia でも実行します。シナリオは [`verify/runtime/`](verify/runtime) にあります。
 - **Mojang 公式名称**：NMS コードは Paperweight userdev と、26.1 以降 Minecraft が難読化せずに提供している名称を使います。
 - **スレッドセーフな設計**：各スキルは、すべての呼び出しがどのスレッド（メイン、Netty IO、非同期）で実行されるかを明記しています。
 - **ツールに依存しない**：オープンな [Agent Skills](https://agentskills.io) 形式は、Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI などで動作します。
@@ -255,7 +255,7 @@ MJP-Paper-Skills/
    ./gradlew testSkills -Pmc=26.3   # MockBukkit を使うスキルの JUnit テストを実行
    ```
 
-6. 任意：プレイヤーがいないサーバーで動作を確認できる場合は、`verify/runtime/` に実機シナリオを追加する（`CLAUDE.md` を参照）。CI は実際の Paper サーバーで、シナリオが指定する場合は Folia で実行する。ローカルで実行するには（Minecraft EULA に同意することになります）：
+6. 任意：実際のゲームクライアントなしでサーバー上の動作を確認できる場合は（シミュレートしたオンラインプレイヤーを使えます）、`verify/runtime/` に実機シナリオを追加する（`CLAUDE.md` を参照）。CI は実際の Paper サーバーで、シナリオが指定する場合は Folia で実行する。ローカルで実行するには（Minecraft EULA に同意することになります）：
 
    ```bash
    cd verify && ./gradlew buildRuntimePlugins -Pmc=26.3 && cd ..

@@ -26,7 +26,7 @@ AI 编程工具经常在 Paper 插件上出现细微错误：过时或已混淆�
 ## 亮点
 
 - **经过编译验证**：CI 会在每次变更时，针对 Paper **1.21.11** 和 **26.3** 编译每个完整模板；版本专属的行会在行内标注。
-- **经过实机检查**：无需玩家在线即可检查行为的技能（世界、配方、物品组件、注册表、命令、存储、Folia 调度器）也会在真实的 Paper 服务器上运行，必要时另在 Folia 上运行；场景位于 [`verify/runtime/`](verify/runtime)。
+- **经过实机检查**：能在服务器上检查行为的技能（世界、配方、物品组件、注册表、命令、存储、GUI、记分板、生物 AI、Folia 调度器）也会在真实的 Paper 服务器上运行，必要时搭配模拟的在线玩家或真实的 MySQL / MariaDB 数据库，并另在 Folia 上运行；场景位于 [`verify/runtime/`](verify/runtime)。
 - **Mojang 官方名称**：NMS 代码使用 Paperweight userdev，以及 Minecraft 自 26.1 起以未混淆形式发布的名称。
 - **线程安全的设计**：每个技能都会说明每次调用在哪个线程执行（主线程、Netty IO 或异步）。
 - **不限工具**：开放的 [Agent Skills](https://agentskills.io) 格式可用于 Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI 等工具。
@@ -255,7 +255,7 @@ MJP-Paper-Skills/
    ./gradlew testSkills -Pmc=26.3   # 运行使用 MockBukkit 的技能的 JUnit 测试
    ```
 
-6. 可选：如果行为可以在没有玩家在线的服务器上检查，可在 `verify/runtime/` 添加实机场景（见 `CLAUDE.md`）。CI 会在真实的 Paper 服务器上运行，场景要求时改在 Folia 上运行。本地运行（会接受 Minecraft EULA）：
+6. 可选：如果行为无需真实的游戏客户端即可在服务器上检查（可使用模拟的在线玩家），可在 `verify/runtime/` 添加实机场景（见 `CLAUDE.md`）。CI 会在真实的 Paper 服务器上运行，场景要求时改在 Folia 上运行。本地运行（会接受 Minecraft EULA）：
 
    ```bash
    cd verify && ./gradlew buildRuntimePlugins -Pmc=26.3 && cd ..

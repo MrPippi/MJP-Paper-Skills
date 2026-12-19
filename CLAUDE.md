@@ -38,7 +38,8 @@ MJP-Paper-Skills/
 │   └── skills/                          ← Claude Code 執行時（48 個技能，與 Skills/ 同步）
 │       ├── skills-registry.yml          ← 與 Skills/ 相同
 │       ├── _shared/
-│       └── nms/
+│       ├── nms/
+│       └── paper/
 ├── Skills/                              ← Canonical source
 │   ├── skills-registry.yml              ← v7.12.0，48 個技能（paper-nms + paper-api）
 │   ├── _shared/
@@ -296,10 +297,10 @@ Paper API 技能（`Skills/paper/`）使用相同結構，差異：`name: paper-
 5. 將新條目加入 `Skills/skills-registry.yml` 與 `.claude/skills/skills-registry.yml`
 6. 若涉及新平台，建立 `Skills/<platform>/PLATFORM.md`
 7. 驗證觸發關鍵字無與既有技能衝突
-8. 在 `web/data/skills/<slug>.md` 新增網站頁面（frontmatter 的 `version`、`category` 與 registry 一致；只支援部分版本時加 `mcVersions`）、在 `web/data/skills/en/<slug>.md` 新增英文內文（只含內文、不含 frontmatter、不得有中文），在 8 份 README 目錄、本檔 Skills Index、`Skills/paper-api/PLATFORM.md` 技能清單各加一列，然後執行 `node scripts/sync-catalog.mjs` 更新各處技能數量與 registry 版本。網站測試的預期值直接讀 registry，不必手改；`web/tests/catalog.test.ts` 以 `--check` 檢查以上是否一致
+8. 在 `web/data/skills/<slug>.md` 新增網站頁面（frontmatter 的 `version`、`category`、`triggerKeywords` 與 registry 一致；只支援部分版本時加 `mcVersions`）、在 `web/data/skills/en/<slug>.md` 新增英文內文（只含內文、不含 frontmatter、不得有中文），在 8 份 README 目錄、本檔 Skills Index、`Skills/paper-api/PLATFORM.md` 技能清單各加一列，然後執行 `node scripts/sync-catalog.mjs` 更新各處技能數量與 registry 版本。網站測試的預期值直接讀 registry，不必手改；`web/tests/catalog.test.ts` 以 `--check` 檢查以上是否一致
 9. 範本對 1.21.11 與 26.3 實際編譯驗證：`node scripts/extract-skill-java.mjs <版本>` 後在 `verify/` 執行 `./gradlew compileSkills -Pmc=<版本>`（26.3 用 JDK 25、1.21.11 用 JDK 21；CI `skills-compile.yml` 也會跑）。只編譯含 `package` 的完整檔案；片段（以及 `docs/paper-nms/`）的 import 由 `./gradlew checkSnippetImports -Pmc=<版本>` 對同一 classpath 檢查類別是否存在（`com.example.*` 與 JDK 除外）；`SKILL.md` 與 `template.md` 合為一組，examples.md 的同名類別會覆蓋該組版本另成一組編譯。Paper API 技能不得 import NMS（抽取時檢查）。
    範本含 `import org.mockbukkit.` 的技能改對 `paper-api`＋MockBukkit 編譯（不用 dev bundle），其中的 JUnit 測試由 `./gradlew testSkills -Pmc=<版本>` 實際執行，有測試被跳過也算失敗；MockBukkit 版本寫在 `verify/build.gradle` 的 `targets`，升級 dev bundle 時一併確認
-   能在沒有玩家連線的伺服器上驗證的行為（世界、配方、物品元件、registry 等），可在 `verify/runtime/` 加實機情境：`scenarios.json` 加一筆（插件取自哪個抽出的範本組、哪些套件進 jar、是否加入 `support/` 的共用工具、伺服器啟動幾次、預期通過幾項檢查；`"server": "folia"` 改在 Folia 上執行；`requiresEnv` 列出需要的環境變數，本機沒設定就略過、CI 沒設定算失敗，例如 `mysql-pool` 的資料庫），在 `verify/runtime/plugins/<名稱>/` 放描述檔（`api-version: '${apiVersion}'`）與繼承 `com.example.probe.Probe` 的探測類別，並把技能路徑加進 `skills-runtime.yml` 的 `paths`（`sync-catalog --check` 會檢查）。本機執行：`./gradlew buildRuntimePlugins -Pmc=26.3` 後 `node scripts/runtime-check.mjs 26.3 --accept-eula`（會接受 Minecraft EULA）
+   不需真的遊戲客戶端就能在伺服器上驗證的行為（世界、配方、物品元件、registry、GUI、計分板、生物 AI、資料庫等；需要線上玩家時用 `support/client/` 的 `TestClient`），可在 `verify/runtime/` 加實機情境：`scenarios.json` 加一筆（插件取自哪個抽出的範本組、哪些套件進 jar、是否加入 `support/` 的共用工具、伺服器啟動幾次、預期通過幾項檢查；`"server": "folia"` 改在 Folia 上執行；`requiresEnv` 列出需要的環境變數，本機沒設定就略過、CI 沒設定算失敗，例如 `mysql-pool` 的資料庫），在 `verify/runtime/plugins/<名稱>/` 放描述檔（`api-version: '${apiVersion}'`）與繼承 `com.example.probe.Probe` 的探測類別，並把技能路徑加進 `skills-runtime.yml` 的 `paths`（`sync-catalog --check` 會檢查）。本機執行：`./gradlew buildRuntimePlugins -Pmc=26.3` 後 `node scripts/runtime-check.mjs 26.3 --accept-eula`（會接受 Minecraft EULA）
 
 ---
 
@@ -344,7 +345,7 @@ npm run build         # 靜態匯出至 web/out/（robots.txt / sitemap.xml 由 
 ### Minecraft 圖片素材
 
 - `web/public/mc/`：完整原版資源包（使用者提供，gitignored，不提交、不部署）
-- `web/public/art/`：網站實際使用的 13 個物品圖示與 5 張方塊貼圖（已提交，約 22 KB），由 `python web/scripts/mc-art.py` 從資源包擷取（需 Pillow；箱子正面、Creeper／Steve 臉從實體貼圖集裁切，橡樹葉以平原葉色上色）
+- `web/public/art/`：網站實際使用的 13 個物品圖示與 5 張方塊貼圖（已提交，約 8 KB），由 `python web/scripts/mc-art.py` 從資源包擷取（需 Pillow；箱子正面、Creeper／Steve 臉從實體貼圖集裁切，橡樹葉以平原葉色上色）
 - `web/config/mc-assets.ts`：`ITEM_ARTWORK`（圖示鍵 → PNG，缺的退回 `shared/ui/pixel-icons.ts` SVG）、`BLOCK_TEXTURES`（首頁地景）、`HERO_ARTWORK`（選用的場景截圖）；`tests/mc-assets.test.ts` 檢查檔案存在
 - PNG 圖示只用整數倍尺寸（16／32／48／96px，`h-4`／`h-8`／`h-12`／`h-24`），否則像素粗細不均；外框用 `.mc-slot`（物品欄格子凹陷效果）
 
@@ -352,7 +353,7 @@ npm run build         # 靜態匯出至 web/out/（robots.txt / sitemap.xml 由 
 
 - 用於 `font-pixel`、`.eyebrow`、徽章、數字、程式碼語言標籤；內文與程式碼不用
 - 字型格線為每 em 12 格：只用 **12／24／36／48px**（`text-[12px]`、`text-[24px]`…），其他尺寸會模糊
-- `shared/fonts/cubic-11-subset.woff2` 只含介面用字（約 630 字、28 KB），由 `python web/scripts/pixel-font.py <Cubic_11.ttf> <OFL.txt>` 產生（需 fonttools、brotli；原字型自 https://github.com/ACh-K/Cubic-11 下載）
+- `shared/fonts/cubic-11-subset.woff2` 只含介面用字（約 760 字、33 KB），由 `python web/scripts/pixel-font.py <Cubic_11.ttf> <OFL.txt>` 產生（需 fonttools、brotli；原字型自 https://github.com/ACh-K/Cubic-11 下載）
 - 修改 `shared/i18n/locales/`、技能 frontmatter 或文件標題後，若 `tests/pixel-font.test.ts` 失敗就重跑腳本；子集是衍生作品，`Cubic-11-OFL.txt` 必須一併保留
 
 ### 動態效果

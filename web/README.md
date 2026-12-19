@@ -24,7 +24,7 @@ MJP-Paper-Skills 官方網站，提供 Skills 瀏覽、搜尋與詳細頁功能�
 | `tsx` | 4.23.15 | 執行 TypeScript 測試（dev） |
 | `@types/node` / `@types/react` / `@types/react-dom` / `@types/hast` | 24.19.1 / 19.3.0 / 19.3.0 / 3.0.5 | 型別（dev） |
 
-`npm audit`：0 個漏洞（2026-11-23）。
+`npm audit`：0 個漏洞（2026-12-19）。
 
 ## 本機開發
 
@@ -57,7 +57,7 @@ npm run dev
 
 ## 新增 Skill
 
-1. 在 `data/skills/` 新增 `{skill-id}.md`，填入 YAML frontmatter（參考現有檔案）
+1. 在 `data/skills/` 新增 `{skill-id}.md`，填入 YAML frontmatter（參考現有檔案；`version`、`category`、`triggerKeywords` 須與 registry 一致）
 2. 在 `data/skills/en/{skill-id}.md` 新增英文內文（只含內文、不得有中文）
 3. 在儲存庫根目錄執行 `node scripts/sync-catalog.mjs` 更新各處技能數量（測試的預期值直接讀 `Skills/skills-registry.yml`，不必手改；`tests/catalog.test.ts` 會檢查網站頁、README 目錄與數量是否與 registry 一致）
 4. 若 `tests/pixel-font.test.ts` 回報缺字，執行 `python scripts/pixel-font.py <Cubic_11.ttf>` 重新產生像素字型子集

@@ -13,6 +13,7 @@ tags: [paper-api, brigadier, command, argument-type, tab-completion]
 triggerKeywords:
   - "Brigadier"
   - "指令補全"
+  - "tab completion"
   - "LifecycleEvents.COMMANDS"
   - "Commands.literal"
   - "自訂參數型別"
