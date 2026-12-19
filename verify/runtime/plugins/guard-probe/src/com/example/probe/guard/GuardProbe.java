@@ -18,6 +18,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Husk;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.SpawnCategory;
 import org.bukkit.entity.Zombie;
 
 import java.nio.file.Files;
@@ -93,6 +94,7 @@ public final class GuardProbe extends Probe {
         guards.installLoaded();
         world = getServer().getWorlds().get(0);
         world.setTime(18000);
+        world.setSpawnLimit(SpawnCategory.MONSTER, 0);       // a natural monster on the platform is a valid target for the guards
         Location spawn = world.getSpawnLocation();
         center = new Location(world, spawn.getBlockX() + 0.5, 200, spawn.getBlockZ() + 0.5);
         marker = getDataFolder().toPath().resolve("restarted");
@@ -122,11 +124,16 @@ public final class GuardProbe extends Probe {
 
         CountingGoal counting = new CountingGoal();
         goals.addGoal(guard, 0, counting);
-        later(5L, () -> {
+        int spawnTick = getServer().getCurrentTick();
+        waitFor(() -> counting.ticks > 0, 400, started -> {
+            // Counted in ticks of the mob: on a slow machine its chunk starts ticking entities later than the server ticks
+            log("the goal started " + (getServer().getCurrentTick() - spawnTick) + " server ticks after the spawn, chunk " + guard.getChunk().getLoadLevel());
+            int livedBefore = guard.getTicksLived();
             counting.ticks = 0;
-            later(40L, () -> {
-                log("goal tick() calls in 40 ticks: " + counting.ticks);
-                check("tick() runs every second tick", counting.ticks >= 19 && counting.ticks <= 21);
+            waitFor(() -> guard.getTicksLived() - livedBefore >= 40, 400, measured -> {
+                int lived = guard.getTicksLived() - livedBefore;
+                log("goal tick() calls in " + lived + " ticks of the mob: " + counting.ticks);
+                check("tick() runs every second tick", measured && Math.abs(counting.ticks - lived / 2) <= 1);
                 goals.removeGoal(guard, counting.getKey());
                 check("removing a running goal calls stop()", counting.stopped && !goals.hasGoal(guard, counting.getKey()));
                 check("the player next to the guard is ignored", guard.getTarget() == null && client.player().getHealth() == 20);
@@ -170,6 +177,7 @@ public final class GuardProbe extends Probe {
             Mob second = guards.spawn(center.clone().add(4, 0, 1), Husk.class);
             intruder.remove();
             later(40L, () -> {
+                log("targets: " + guard.getTarget() + ", " + second.getTarget() + "; mobs nearby: " + center.getNearbyEntitiesByType(Mob.class, 40));
                 check("the target is dropped with the monster, and guards do not fight each other",
                         guard.getTarget() == null && second.getTarget() == null);
                 second.remove();
