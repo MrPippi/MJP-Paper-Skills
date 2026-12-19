@@ -101,19 +101,19 @@ jobs:
           - mc: "26.3"
             java: "25"
             database: "mysql:8.4"
-            database-health: "mysqladmin ping -h 127.0.0.1 -uprobe -pprobe"
+            database-health: "mysqladmin ping -h 127.0.0.1 -uprobe -pthrowaway"
           - mc: "1.21.11"
             java: "21"
             database: "mariadb:11.4"
             database-health: "healthcheck.sh --connect --innodb_initialized"
-    # For paper-mysql-pool. Throwaway database that only this job can reach, so the password is no secret
+    # For paper-mysql-pool. Throwaway database that only this job can reach, so the password is no secret. It differs from the user name because the probe checks that it is never printed
     services:
       database:
         image: ${{ matrix.database }}
         env:
           MYSQL_DATABASE: probe
           MYSQL_USER: probe
-          MYSQL_PASSWORD: probe
+          MYSQL_PASSWORD: throwaway
           MYSQL_RANDOM_ROOT_PASSWORD: "yes"
         ports:
           - 3306:3306
@@ -163,7 +163,7 @@ jobs:
           PROBE_DB_PORT: "3306"
           PROBE_DB_NAME: probe
           PROBE_DB_USER: probe
-          PROBE_DB_PASSWORD: probe
+          PROBE_DB_PASSWORD: throwaway
         run: node scripts/runtime-check.mjs ${{ matrix.mc }} --accept-eula
 
       - name: Upload server logs
