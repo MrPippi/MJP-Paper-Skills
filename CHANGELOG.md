@@ -5,6 +5,10 @@
 
 ## [Unreleased]
 
+## [7.12.0] - 2026-12-19
+
+技能庫 registry 版本 `7.6.0` → `7.12.0`（7.7.0 paper-chat-renderer、7.8.0 paper-resource-pack／paper-proxy-messaging／paper-custom-advancements、7.9.0 paper-mockbukkit-testing、7.10.0 13 個技能的行為修正、7.11.0 升級依賴與其餘修正、7.12.0 paper-scoreboard／paper-mob-goals／paper-item-storage／paper-mysql-pool）。共 48 個技能（NMS 16、Paper API 32）。
+
 ### Added — 四個新技能（registry 7.12.0，共 48 個技能）
 
 - `paper-scoreboard`：每位玩家獨立的側邊欄、名牌前綴與 Tab 排序，純 Bukkit API。固定行＋`Score#customName`，內容沒變時不送任何封包；不碰主計分板，其他插件換掉玩家的計分板時停止更新而不是互搶
