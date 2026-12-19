@@ -26,7 +26,7 @@ Las herramientas de programación con IA suelen cometer errores sutiles en los p
 ## Aspectos destacados
 
 - **Verificado por compilación**: la CI compila cada plantilla completa contra Paper **1.21.11** y **26.3** en cada cambio; las líneas específicas de una versión están marcadas en el propio código.
-- **Verificado en servidor**: los skills cuyo comportamiento se puede comprobar sin jugadores conectados (mundos, recetas, componentes de objetos, registros, comandos, almacenamiento, el planificador de Folia) también se ejecutan en un servidor Paper real, y en Folia cuando importa; los escenarios están en [`verify/runtime/`](verify/runtime).
+- **Verificado en servidor**: los skills cuyo comportamiento se puede comprobar en un servidor (mundos, recetas, componentes de objetos, registros, comandos, almacenamiento, GUI, marcadores, IA de mobs, el planificador de Folia) también se ejecutan en un servidor Paper real, con un jugador conectado simulado o una base de datos MySQL / MariaDB real cuando hace falta, y en Folia cuando importa; los escenarios están en [`verify/runtime/`](verify/runtime).
 - **Nombres oficiales de Mojang**: el código NMS usa Paperweight userdev y los nombres que Minecraft distribuye sin ofuscar desde la 26.1.
 - **Seguro entre hilos por diseño**: cada skill indica en qué hilo se ejecuta cada llamada (principal, Netty IO o asíncrono).
 - **Independiente de la herramienta**: el formato abierto [Agent Skills](https://agentskills.io) funciona con Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI y más.
@@ -255,7 +255,7 @@ Las contribuciones son bienvenidas. Para añadir un skill:
    ./gradlew testSkills -Pmc=26.3   # ejecuta las pruebas JUnit de los skills que usan MockBukkit
    ```
 
-6. Opcional: si el comportamiento se puede comprobar en un servidor sin jugadores conectados, añade un escenario en `verify/runtime/` (consulta `CLAUDE.md`). La CI lo ejecuta en un servidor Paper real, o en Folia si el escenario lo pide. En local (esto acepta el EULA de Minecraft):
+6. Opcional: si el comportamiento se puede comprobar en un servidor sin un cliente de juego real (hay un jugador conectado simulado disponible), añade un escenario en `verify/runtime/` (consulta `CLAUDE.md`). La CI lo ejecuta en un servidor Paper real, o en Folia si el escenario lo pide. En local (esto acepta el EULA de Minecraft):
 
    ```bash
    cd verify && ./gradlew buildRuntimePlugins -Pmc=26.3 && cd ..

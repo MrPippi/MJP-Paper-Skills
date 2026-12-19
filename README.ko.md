@@ -26,7 +26,7 @@ AI 코딩 도구는 Paper 플러그인에서 미묘한 실수를 자주 합니�
 ## 주요 특징
 
 - **컴파일 검증 완료**: CI가 변경이 있을 때마다 완성된 모든 템플릿을 Paper **1.21.11**과 **26.3** 모두에서 컴파일합니다. 버전별로 다른 줄은 인라인으로 표시되어 있습니다.
-- **실서버 검증**: 플레이어 접속 없이 동작을 확인할 수 있는 스킬(월드, 레시피, 아이템 컴포넌트, 레지스트리, 명령어, 저장소, Folia 스케줄러)은 실제 Paper 서버에서도 실행하며, 필요한 경우 Folia에서도 실행합니다. 시나리오는 [`verify/runtime/`](verify/runtime)에 있습니다.
+- **실서버 검증**: 서버에서 동작을 확인할 수 있는 스킬(월드, 레시피, 아이템 컴포넌트, 레지스트리, 명령어, 저장소, GUI, 스코어보드, 몹 AI, Folia 스케줄러)은 실제 Paper 서버에서도 실행합니다. 필요한 경우 시뮬레이션된 온라인 플레이어나 실제 MySQL / MariaDB 데이터베이스를 사용하고, Folia에서도 실행합니다. 시나리오는 [`verify/runtime/`](verify/runtime)에 있습니다.
 - **공식 Mojang 이름**: NMS 코드는 Paperweight userdev와, 26.1부터 Minecraft가 난독화 없이 제공하는 이름을 사용합니다.
 - **스레드 안전 설계**: 각 스킬은 모든 호출이 어느 스레드(메인, Netty IO, 비동기)에서 실행되는지 명시합니다.
 - **도구에 종속되지 않음**: 개방형 [Agent Skills](https://agentskills.io) 형식은 Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI 등에서 동작합니다.
@@ -255,7 +255,7 @@ MJP-Paper-Skills/
    ./gradlew testSkills -Pmc=26.3   # MockBukkit을 사용하는 스킬의 JUnit 테스트 실행
    ```
 
-6. 선택 사항: 플레이어 접속 없이 서버에서 동작을 확인할 수 있다면 `verify/runtime/`에 실서버 시나리오를 추가합니다(`CLAUDE.md` 참고). CI는 실제 Paper 서버에서, 시나리오가 요구하면 Folia에서 실행합니다. 로컬 실행(Minecraft EULA에 동의하게 됩니다):
+6. 선택 사항: 실제 게임 클라이언트 없이 서버에서 동작을 확인할 수 있다면(시뮬레이션된 온라인 플레이어 사용 가능) `verify/runtime/`에 실서버 시나리오를 추가합니다(`CLAUDE.md` 참고). CI는 실제 Paper 서버에서, 시나리오가 요구하면 Folia에서 실행합니다. 로컬 실행(Minecraft EULA에 동의하게 됩니다):
 
    ```bash
    cd verify && ./gradlew buildRuntimePlugins -Pmc=26.3 && cd ..

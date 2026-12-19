@@ -7,7 +7,7 @@
  *
  * Rewritten (counts and version only): READMEs, CLAUDE.md, the site's locale strings and docs page.
  * Checked only (needs a human or agent, e.g. translations): skill folders, both registry copies,
- * web pages and their frontmatter, README catalog rows, the CLAUDE.md index, the skill list of every
+ * web pages and their frontmatter (including trigger keywords), README catalog rows, the CLAUDE.md index, the skill list of every
  * platform with `skill_list: true` and the runtime scenarios (verify/runtime/scenarios.json vs the registry and skills-runtime.yml paths).
  *
  * Platforms (skill folders, labels, counts) come from the registry's `platforms:` section.
@@ -162,6 +162,11 @@ for (const skill of registry.skills.filter(knownPlatform)) {
     if ([...pageVersions].sort().join() !== [...skill.mcVersions].sort().join()) {
       problems.push(`${skill.id}: web mcVersions [${pageVersions}] != registry mc_versions [${skill.mcVersions}]`);
     }
+    const pageKeywords = (data.triggerKeywords ?? []).map(String);
+    const notOnPage = skill.triggerKeywords.filter((k) => !pageKeywords.includes(k));
+    const notInRegistry = pageKeywords.filter((k) => !skill.triggerKeywords.includes(k));
+    if (notOnPage.length) problems.push(`${skill.id}: trigger keywords missing from web triggerKeywords: ${notOnPage.join(', ')}`);
+    if (notInRegistry.length) problems.push(`${skill.id}: trigger keywords missing from registry trigger_keywords: ${notInRegistry.join(', ')}`);
   }
   if (!fs.existsSync(path.join(REPO_ROOT, 'web', 'data', 'skills', 'en', `${skill.id}.md`))) {
     problems.push(`${skill.id}: web/data/skills/en/${skill.id}.md is missing`);

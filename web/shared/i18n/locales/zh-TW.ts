@@ -149,7 +149,7 @@ export const zhTW: Translations = {
       },
       {
         q: '支援哪些 Minecraft 版本？',
-        a: '所有範本都對 Paper 1.21.11 與 26.3 實際編譯驗證。NMS 技能透過 Paperweight userdev；Paper API 技能只需 paper-api。兩版寫法不同處以 // @1.21.11: 標註。唯一例外是 paper-world-clock，它用的 API 只有 26.3 有。不需玩家在線就能檢查行為的技能，CI 也會在真的 Paper 伺服器上執行，需要時也會在 Folia 上執行。',
+        a: '所有範本都對 Paper 1.21.11 與 26.3 實際編譯驗證。NMS 技能透過 Paperweight userdev；Paper API 技能只需 paper-api。兩版寫法不同處以 // @1.21.11: 標註。唯一例外是 paper-world-clock，它用的 API 只有 26.3 有。能在伺服器上檢查行為的技能，CI 也會在真的 Paper 伺服器上執行，需要時搭配模擬的線上玩家或真的資料庫，也會在 Folia 上執行。',
       },
       {
         q: '可以用在 Spigot 嗎？',

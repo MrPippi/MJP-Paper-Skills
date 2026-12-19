@@ -14,6 +14,7 @@ triggerKeywords:
   - "Discord 橋接"
   - "Discord bridge"
   - "Discord 聊天同步"
+  - "Discord chat sync"
   - "聊天互通"
   - "two-way chat"
   - "Discord webhook"

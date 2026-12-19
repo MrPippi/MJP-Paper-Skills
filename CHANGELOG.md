@@ -1,9 +1,19 @@
 # Changelog
 
-本檔記錄 MJP-Claude-Skills 的重要變更，格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
+本檔記錄 MJP-Paper-Skills（原名 MJP-Claude-Skills）的重要變更，格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
 技能庫版本以 `Skills/skills-registry.yml` 的 `version` 為準。
 
 ## [Unreleased]
+
+### Fixed — 文件與現況同步
+
+- 7 個技能的觸發關鍵字在 registry 與網站頁不一致，依 registry 找技能時會漏掉（例如 `nms-chunk-access` 的 `ChunkSection`、`paper-discord-bridge` 的 `Discord bot`）；已補齊兩邊，`sync-catalog --check` 改為一併比對
+- 8 種語言 README、網站常見問題與 `CLAUDE.md`：實機檢查已支援模擬的線上玩家與真的 MySQL／MariaDB，不再寫成只涵蓋「不需玩家在線」的行為
+- `CLAUDE.md`：目錄樹補上 `.claude/skills/paper/`，更正圖片與像素字型子集的大小
+
+### Security
+
+- 網站的間接依賴 `semver` 7.8.5 → 7.8.6（GHSA-rfgr-cjwv-66j6，中度 ReDoS）
 
 ## [7.12.0] - 2026-12-19
 

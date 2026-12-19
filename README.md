@@ -26,7 +26,7 @@ AI coding tools often get Paper plugins subtly wrong: outdated or obfuscated NMS
 ## Highlights
 
 - **Compile-verified**: CI compiles every complete template against both Paper **1.21.11** and **26.3** on each change; version-specific lines are marked inline.
-- **Runtime-checked**: skills whose behavior can be checked without a player online (worlds, recipes, item components, registries, commands, storage, the Folia scheduler) also run on a real Paper server, and on Folia where it matters; the scenarios live in [`verify/runtime/`](verify/runtime).
+- **Runtime-checked**: skills whose behavior can be checked on a server (worlds, recipes, item components, registries, commands, storage, GUIs, scoreboards, mob AI, the Folia scheduler) also run on a real Paper server, with a simulated online player or a real MySQL / MariaDB database where needed, and on Folia where it matters; the scenarios live in [`verify/runtime/`](verify/runtime).
 - **Official Mojang names**: NMS code uses Paperweight userdev and the names Minecraft ships unobfuscated since 26.1.
 - **Thread-safe by design**: each skill states which thread every call runs on (main, Netty IO or async).
 - **Tool-agnostic**: the open [Agent Skills](https://agentskills.io) format works with Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI and more.
@@ -255,7 +255,7 @@ Contributions are welcome. To add a skill:
    ./gradlew testSkills -Pmc=26.3   # runs the JUnit tests of skills that use MockBukkit
    ```
 
-6. Optional: if the behavior can be checked on a server with no player online, add a runtime scenario under `verify/runtime/` (see `CLAUDE.md`). CI runs it on a real Paper server, or on Folia when the scenario asks for it. Locally (this accepts the Minecraft EULA):
+6. Optional: if the behavior can be checked on a server without a real game client (a simulated online player is available), add a runtime scenario under `verify/runtime/` (see `CLAUDE.md`). CI runs it on a real Paper server, or on Folia when the scenario asks for it. Locally (this accepts the Minecraft EULA):
 
    ```bash
    cd verify && ./gradlew buildRuntimePlugins -Pmc=26.3 && cd ..
