@@ -41,6 +41,9 @@ dependencies {
 
     // SQLite: contains JNI native libraries, do not shade; have the server download it via libraries: in plugin.yml instead
     compileOnly 'org.xerial:sqlite-jdbc:3.55.0.0'
+
+    // MySQL / MariaDB pool, also through libraries:. The MySQL driver itself ships with Paper
+    compileOnly 'com.zaxxer:HikariCP:7.1.0'
 }
 
 java {
@@ -134,8 +137,10 @@ The templates target Paper's single main thread. `paper-folia-scheduler` and `pa
 | `paper-chest-gui` | paper-ui | InventoryHolder chest GUI |
 | `paper-menu-type-gui` | paper-ui | Portable vanilla menus with MenuType |
 | `paper-sqlite-repository` | paper-data | SQLite Repository + schema migration + single writer thread |
+| `paper-mysql-pool` | paper-data | HikariCP pool for MySQL / MariaDB, transactions, migrations, cross-server lock |
 | `paper-config-lang` | paper-data | Immutable config object + MiniMessage language files |
 | `paper-datapack-bundling` | paper-data | Data packs bundled in the plugin jar |
+| `paper-item-storage` | paper-data | Item bytes in a database, player vaults, backpacks; no lost or duplicated items |
 | `paper-service-api` | paper-integration | ServicesManager cross-plugin API |
 | `paper-softdepend-hook` | paper-integration | Soft-dependency Hook / Bridge + PlaceholderAPI expansion |
 | `paper-embedded-http` | paper-integration | Embedded HTTP API (JDK HttpServer) |
@@ -153,8 +158,10 @@ The templates target Paper's single main thread. `paper-folia-scheduler` and `pa
 | `paper-world-clock` | paper-world | Per-world clock control (26.3 only) |
 | `paper-folia-scheduler` | paper-threading | Paper and Folia scheduling with region, entity, global and async schedulers |
 | `paper-display-entities` | paper-display | TextDisplay / ItemDisplay holograms and animations, one copy guaranteed |
+| `paper-scoreboard` | paper-display | Per-player sidebars, name tag prefixes, tab order; only changed lines are sent |
 | `paper-chat-renderer` | paper-chat | Chat formats with AsyncChatEvent and ChatRenderer: channels, ignore, mutes, safe player colors |
 | `paper-resource-pack` | paper-network | Resource packs sent during configuration and loaded before join, stable UUIDs, enforced required packs |
 | `paper-proxy-messaging` | paper-integration | BungeeCord / Velocity plugin messaging: Connect, PlayerCount, GetServers, Forward with timeouts |
 | `paper-custom-advancements` | paper-gameplay | Custom advancements in a bundled data pack, awarded from Java, one JSON for both versions |
+| `paper-mob-goals` | paper-gameplay | Mob Goal API: custom AI re-applied after restarts, removed on disable |
 | `paper-mockbukkit-testing` | paper-testing | JUnit tests with MockBukkit: loaded plugin, commands, GUI clicks, ticks, guard against skipped tests |

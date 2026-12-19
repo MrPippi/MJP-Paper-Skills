@@ -86,8 +86,11 @@ public final class TestClient {
         return connection.isConnected();
     }
 
+    /** Leaves at once, with PlayerQuitEvent. The server ticks only connections of its listener, so this one is closed by hand. */
     public void quit() {
         handle.connection.disconnect(net.kyori.adventure.text.Component.text("probe done"));
+        ((EmbeddedChannel) connection.channel).runPendingTasks();
+        connection.handleDisconnection();
     }
 
     /** Packets of one type received since the last {@link #clear()}. */

@@ -16,7 +16,7 @@ Extend an NMS Mob class and override `registerGoals()` to add custom `Pathfinder
 ### Related Skills
 
 - Bots that need a player appearance and real-player behavior (crits, shield blocking, knockback) → [`nms-fake-player`](../nms-fake-player/SKILL.md)
-- If a mob only needs adjusted attributes or AI goals, try the Paper API first (`Mob#getPathfinder`, `Attribute`) before NMS
+- If a mob only needs adjusted attributes or AI goals, try the Paper API first before NMS: `paper-mob-goals` adds and removes goals without an entity class, `Attribute` covers attributes
 
 ## NMS Version Requirements
 

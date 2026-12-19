@@ -1,5 +1,5 @@
-version: "7.11.0"
-updated: "2026-12-18"
+version: "7.12.0"
+updated: "2026-12-19"
 description: "MJP-Paper-Skills — Minecraft Paper Agent Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
 
 skills:
@@ -1744,6 +1744,184 @@ skills:
       - "測試指令"
       - "測試排程器"
       - "測試被跳過"
+
+  - id: paper-scoreboard
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-display
+    description: "每位玩家獨立的側邊欄、名牌前綴與 Tab 排序，純 Bukkit API：固定行＋customName 不閃爍、只送有變的行、不寫進 scoreboard.dat / Per-player sidebars, name tag prefixes and tab order with the plain Bukkit API: fixed lines that never flicker, only changed lines are sent, nothing saved to scoreboard.dat"
+    skill_file: paper/paper-scoreboard/SKILL.md
+    examples_file: paper/paper-scoreboard/examples.md
+    inputs:
+      - name: title_and_lines
+        description: "側邊欄標題與內容（Component）"
+        required: true
+      - name: ranks
+        description: "身分組：排序、前綴、名字顏色"
+        required: false
+      - name: refresh_ticks
+        description: "重新計算內容的間隔"
+        required: false
+    outputs:
+      - name: "PlayerBoard.java"
+        description: "單一玩家的計分板：逐行比對、身分組隊伍"
+      - name: "Boards.java"
+        description: "進服建立、離線清除、定時更新"
+      - name: "Rank.java"
+        description: "身分組的排序、前綴與顏色"
+      - name: "ScoreboardPlugin.java"
+        description: "組裝"
+    tags: [paper-api, scoreboard, sidebar, tablist]
+    trigger_keywords:
+      - "側邊欄"
+      - "Bukkit 計分板"
+      - "個人計分板"
+      - "per-player scoreboard"
+      - "計分板閃爍"
+      - "名牌前綴"
+      - "nametag"
+      - "tab 排序"
+      - "NumberFormat"
+      - "Score customName"
+
+  - id: paper-mob-goals
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-gameplay
+    description: "Mob Goal API 自訂生物 AI，不用 NMS：加入與移除行為目標、尋路、目標選擇，重啟或跨世界後以 PDC 標記補回，插件停用時移除 / Custom mob AI with the Mob Goal API, no NMS: add and remove goals, pathfinding and target selection, re-applied from a PDC tag after restarts and world changes, removed on disable"
+    skill_file: paper/paper-mob-goals/SKILL.md
+    examples_file: paper/paper-mob-goals/examples.md
+    inputs:
+      - name: mob_type
+        description: "使用行為目標的生物（不可為 Brain 生物）"
+        required: true
+      - name: behavior
+        description: "該做與不該做的事"
+        required: true
+      - name: radius
+        description: "離崗位多遠"
+        required: false
+    outputs:
+      - name: "ReturnToPostGoal.java"
+        description: "MOVE 目標：重試尋路、逾時傳送"
+      - name: "AttackMonstersGoal.java"
+        description: "TARGET 目標：間隔搜尋敵人"
+      - name: "GuardGoals.java"
+        description: "安裝與移除一隻生物的目標"
+      - name: "Guards.java"
+        description: "生成守衛、實體加入世界時補回目標"
+      - name: "GuardPlugin.java"
+        description: "組裝"
+    tags: [paper-api, entity, ai, pathfinding]
+    trigger_keywords:
+      - "生物 AI"
+      - "Mob Goal API"
+      - "MobGoals"
+      - "GoalKey"
+      - "VanillaGoal"
+      - "尋路"
+      - "守衛"
+      - "跟隨玩家"
+      - "mob AI without NMS"
+
+  - id: paper-item-storage
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-data
+    description: "物品序列化與個人倉庫：serializeItemsAsBytes 存進資料庫、跨版本升級、共用介面防複製、存檔失敗重試、資料損壞時拒絕開啟 / Item serialization and player vaults: serializeItemsAsBytes into a database, upgraded across versions, one shared inventory against duplication, failed writes retried, damaged data refused"
+    skill_file: paper/paper-item-storage/SKILL.md
+    examples_file: paper/paper-item-storage/examples.md
+    inputs:
+      - name: base_package
+        description: "插件根 package"
+        required: true
+      - name: size
+        description: "每個倉庫的格數（9 的倍數，最多 54）"
+        required: false
+      - name: allowed
+        description: "哪些物品可以放進去"
+        required: false
+      - name: store
+        description: "儲存位置，預設 SQLite"
+        required: false
+    outputs:
+      - name: "ItemCodec.java"
+        description: "物品陣列與位元組互轉，讀不出來時丟例外"
+      - name: "VaultStore.java"
+        description: "儲存介面"
+      - name: "SqliteVaultStore.java"
+        description: "SQLite 實作"
+      - name: "VaultSaver.java"
+        description: "單一儲存執行緒、未存物品保留與重試"
+      - name: "VaultMenu.java"
+        description: "一個倉庫唯一的介面"
+      - name: "VaultService.java"
+        description: "開啟、關閉、自動存檔"
+      - name: "VaultPlugin.java"
+        description: "組裝與 /vault"
+    tags: [paper-api, itemstack, serialization, vault, backpack]
+    trigger_keywords:
+      - "物品序列化"
+      - "ItemStack 存資料庫"
+      - "serializeAsBytes"
+      - "serializeItemsAsBytes"
+      - "item serialization"
+      - "個人倉庫"
+      - "player vault"
+      - "背包插件"
+      - "backpack"
+      - "物品複製漏洞"
+      - "BukkitObjectOutputStream"
+
+  - id: paper-mysql-pool
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-data
+    description: "MySQL／MariaDB 連線池（HikariCP）：死結自動重試的交易、多台伺服器同時啟動也安全的遷移、不互相覆蓋的餘額更新、跨伺服器玩家資料鎖 / MySQL and MariaDB connection pool (HikariCP): transactions retried after deadlocks, migrations that are safe when several servers start at once, balance updates that do not overwrite each other, a cross-server player data lock"
+    skill_file: paper/paper-mysql-pool/SKILL.md
+    examples_file: paper/paper-mysql-pool/examples.md
+    inputs:
+      - name: base_package
+        description: "插件根 package"
+        required: true
+      - name: tables
+        description: "資料表（只往後加的遷移步驟）"
+        required: true
+      - name: pool_size
+        description: "每台 Minecraft 伺服器的連線數"
+        required: false
+      - name: password_variable
+        description: "覆蓋設定檔密碼的環境變數"
+        required: false
+    outputs:
+      - name: "DatabaseConfig.java"
+        description: "驗證過的連線設定"
+      - name: "Database.java"
+        description: "連線池、執行緒、交易與關閉"
+      - name: "Migrations.java"
+        description: "在資料庫鎖內執行的遷移"
+      - name: "Uuids.java"
+        description: "UUID 與 BINARY(16) 互轉"
+      - name: "CoinRepository.java"
+        description: "餘額、存提款、轉帳"
+      - name: "CoinsPlugin.java"
+        description: "組裝與 /coins"
+    tags: [paper-api, mysql, mariadb, hikaricp, cross-server]
+    trigger_keywords:
+      - "MySQL"
+      - "MariaDB"
+      - "HikariCP"
+      - "連線池"
+      - "connection pool"
+      - "跨服資料"
+      - "cross-server data"
+      - "玩家資料同步"
+      - "No suitable driver"
+      - "Communications link failure"
 
 platforms:
   # Each platform is one folder of skills plus the tooling that checks them. The scripts

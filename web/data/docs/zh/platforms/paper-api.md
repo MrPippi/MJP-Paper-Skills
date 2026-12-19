@@ -41,6 +41,9 @@ dependencies {
 
     // SQLite：含 JNI 原生函式庫，不要 shade；改在 plugin.yml 的 libraries: 由伺服器下載
     compileOnly 'org.xerial:sqlite-jdbc:3.55.0.0'
+
+    // MySQL／MariaDB 連線池，同樣用 libraries:。MySQL 驅動程式由 Paper 內附
+    compileOnly 'com.zaxxer:HikariCP:7.1.0'
 }
 
 java {
@@ -134,8 +137,10 @@ Paper 自 2024-12-13 硬分叉後不再引入新的 Spigot API，因此 Spigot �
 | `paper-chest-gui` | paper-ui | InventoryHolder 箱子 GUI |
 | `paper-menu-type-gui` | paper-ui | 以 MenuType 開啟可攜式原版介面 |
 | `paper-sqlite-repository` | paper-data | SQLite Repository + schema 遷移 + 單一寫入執行緒 |
+| `paper-mysql-pool` | paper-data | MySQL／MariaDB 的 HikariCP 連線池、交易、遷移、跨服鎖 |
 | `paper-config-lang` | paper-data | 不可變設定物件 + MiniMessage 語言檔 |
 | `paper-datapack-bundling` | paper-data | 插件 jar 內附資料包 |
+| `paper-item-storage` | paper-data | 物品位元組存資料庫、個人倉庫、背包，不遺失不複製 |
 | `paper-service-api` | paper-integration | ServicesManager 跨插件 API |
 | `paper-softdepend-hook` | paper-integration | 軟依賴 Hook／Bridge + PlaceholderAPI expansion |
 | `paper-embedded-http` | paper-integration | 內嵌 HTTP API（JDK HttpServer） |
@@ -151,3 +156,12 @@ Paper 自 2024-12-13 硬分叉後不再引入新的 Spigot API，因此 Spigot �
 | `paper-brigadier-command` | paper-command | Brigadier 指令（LifecycleEvents.COMMANDS） |
 | `paper-disposable-world` | paper-world | 拋棄式世界／競技場重置 |
 | `paper-world-clock` | paper-world | 每個世界的時鐘控制（僅 26.3） |
+| `paper-folia-scheduler` | paper-threading | Paper 與 Folia 共用排程：區域、實體、全域、非同步排程器 |
+| `paper-display-entities` | paper-display | TextDisplay／ItemDisplay 全息字與動畫，保證只有一份 |
+| `paper-scoreboard` | paper-display | 每位玩家獨立的側邊欄、名牌前綴、Tab 排序，只送有變的行 |
+| `paper-chat-renderer` | paper-chat | AsyncChatEvent 與 ChatRenderer 聊天格式：頻道、忽略名單、禁言、玩家顏色標籤限制 |
+| `paper-resource-pack` | paper-network | 設定階段送出並在進入世界前載入的資源包、固定 UUID、強制資源包 |
+| `paper-proxy-messaging` | paper-integration | BungeeCord／Velocity plugin messaging：傳送、人數、伺服器清單、轉發與逾時 |
+| `paper-custom-advancements` | paper-gameplay | 內附資料包的自訂進度，由 Java 授予，兩版同一份 JSON |
+| `paper-mob-goals` | paper-gameplay | Mob Goal API：重啟後補回、停用時移除的自訂 AI |
+| `paper-mockbukkit-testing` | paper-testing | JUnit＋MockBukkit 測試：載入插件、指令、GUI 點擊、tick，防止測試被跳過 |

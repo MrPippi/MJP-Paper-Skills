@@ -5,6 +5,19 @@
 
 ## [Unreleased]
 
+### Added — 四個新技能（registry 7.12.0，共 48 個技能）
+
+- `paper-scoreboard`：每位玩家獨立的側邊欄、名牌前綴與 Tab 排序，純 Bukkit API。固定行＋`Score#customName`，內容沒變時不送任何封包；不碰主計分板，其他插件換掉玩家的計分板時停止更新而不是互搶
+- `paper-mob-goals`：以 Mob Goal API 做守衛與護衛。行為目標在重啟與跨世界後會消失，改由 PDC 標記在 `EntityAddToWorldEvent` 補回；附兩版實測的「沒有行為目標的生物」清單
+- `paper-item-storage`：`serializeItemsAsBytes` 的個人倉庫與背包。資料讀不出來時拒絕開啟而不是顯示空倉庫、同一倉庫只有一個介面、寫入失敗留在記憶體重試、停用時直接存檔；1.21.11 寫出的物品在 26.3 實測可讀
+- `paper-mysql-pool`：HikariCP 連線池，含死結重試、以資料庫鎖保護的遷移、跨伺服器玩家資料鎖
+
+實機檢查：
+
+- 新增情境 `scoreboard`（27 項）、`mob-goals`（17 項）、`item-storage`（21 項）、`mysql-pool`（24 項），兩版都執行
+- `skills-runtime.yml` 加入資料庫服務：26.3 配 MySQL 8.4、1.21.11 配 MariaDB 11.4。情境可用 `requiresEnv` 宣告需要的環境變數；本機沒設定時略過，CI 沒設定時失敗
+- `TestClient.quit()` 現在會走完離線流程並觸發 `PlayerQuitEvent`
+
 ### Changed — 升級依賴與全部技能的中低程度修正（registry 7.11.0）
 
 依賴（兩版皆重新編譯）：

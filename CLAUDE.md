@@ -18,7 +18,7 @@ MJP-Paper-Skills (Minecraft Paper Agent Skills) 是一套 Paper 插件開發的 
 執行時目錄：**`.claude/skills/`**（Claude Code 專用）
 規範來源：**`Skills/`**（authoritative source，與 `.claude/skills/` 內容相同）
 
-Web app（`web/`）保留供文件瀏覽；`web/data/skills/` 含全部 44 個技能頁面。
+Web app（`web/`）保留供文件瀏覽；`web/data/skills/` 含全部 48 個技能頁面。
 
 ### Repository Layout
 
@@ -35,12 +35,12 @@ MJP-Paper-Skills/
 │   ├── skills-canary.yml                ← 每週一：有更新的 Paper dev bundle（新 build 或下一版 beta）時先編譯一次，不擋 PR
 │   └── skills-runtime.yml               ← 在真的 Paper（部分情境另跑 Folia）伺服器上跑 verify/runtime/ 的情境（改到涵蓋的技能時、每週一），不擋 PR
 ├── .claude/
-│   └── skills/                          ← Claude Code 執行時（44 個技能，與 Skills/ 同步）
+│   └── skills/                          ← Claude Code 執行時（48 個技能，與 Skills/ 同步）
 │       ├── skills-registry.yml          ← 與 Skills/ 相同
 │       ├── _shared/
 │       └── nms/
 ├── Skills/                              ← Canonical source
-│   ├── skills-registry.yml              ← v7.11.0，44 個技能（paper-nms + paper-api）
+│   ├── skills-registry.yml              ← v7.12.0，48 個技能（paper-nms + paper-api）
 │   ├── _shared/
 │   │   ├── nms-threading.md
 │   │   ├── nms-obfuscation.md
@@ -68,7 +68,7 @@ MJP-Paper-Skills/
 │       ├── network.md                   ← Netty pipeline 結構與執行緒模型
 │       └── bukkit-nms-bridge.md         ← Bukkit ↔ NMS 橋接轉換表
 └── web/                                 ← Next.js 文件站
-    └── data/skills/                     ← 44 個技能 .md（已完整）
+    └── data/skills/                     ← 48 個技能 .md（已完整）
 ```
 
 ---
@@ -110,7 +110,7 @@ MJP-Paper-Skills/
 
 ## Skills Index
 
-所有技能以 `Skills/skills-registry.yml`（v7.11.0）為準（共 44 個：NMS 16 個、Paper API 28 個）。✅ = 已同步至 `.claude/skills/`。
+所有技能以 `Skills/skills-registry.yml`（v7.12.0）為準（共 48 個：NMS 16 個、Paper API 32 個）。✅ = 已同步至 `.claude/skills/`。
 
 **NMS 技能**（`platform: paper-nms`，`Skills/nms/`）
 
@@ -141,8 +141,10 @@ MJP-Paper-Skills/
 | `paper-chest-gui` | paper-ui | InventoryHolder 箱子 GUI（分頁、點擊防護、onDisable 關閉） | ✅ |
 | `paper-menu-type-gui` | paper-ui | MenuType 可攜式原版工作台、鐵砧、交易介面（方塊實體類介面的暫存陷阱） | ✅ |
 | `paper-sqlite-repository` | paper-data | SQLite Repository、user_version 遷移、單一寫入執行緒 | ✅ |
+| `paper-mysql-pool` | paper-data | HikariCP 連線池（MySQL／MariaDB）：死結重試、多伺服器安全遷移、跨服玩家資料鎖；CI 以真的資料庫執行 | ✅ |
 | `paper-config-lang` | paper-data | 不可變設定物件、config-version、MiniMessage 語言檔 | ✅ |
 | `paper-datapack-bundling` | paper-data | 插件 jar 內附資料包（DATAPACK_DISCOVERY、自動啟用、pack.mcmeta 版本範圍） | ✅ |
+| `paper-item-storage` | paper-data | 物品序列化與個人倉庫／背包：共用介面防複製、存檔失敗重試、資料損壞時拒絕開啟 | ✅ |
 | `paper-service-api` | paper-integration | ServicesManager 跨插件 API（只加不改、容忍版本落差） | ✅ |
 | `paper-softdepend-hook` | paper-integration | 軟依賴 Hook／Bridge、Vault、PlaceholderAPI expansion | ✅ |
 | `paper-embedded-http` | paper-integration | 內嵌 JDK HttpServer JSON API（127.0.0.1、限流、快照） | ✅ |
@@ -160,10 +162,12 @@ MJP-Paper-Skills/
 | `paper-world-clock` | paper-world | 26.3 世界時鐘：每個世界暫停、流速、時間鎖定（僅 26.3） | ✅ |
 | `paper-folia-scheduler` | paper-threading | Paper／Folia 共用排程：區域、實體（retired）、全域、非同步排程器，folia-supported、teleportAsync | ✅ |
 | `paper-display-entities` | paper-display | Display 實體全息字與插值動畫：非持久化＋區塊載入重建、PDC 清除重複、單一玩家可見 | ✅ |
+| `paper-scoreboard` | paper-display | 每位玩家獨立的側邊欄、名牌前綴、Tab 排序：固定行＋customName、只送有變的行、不搶其他插件的計分板 | ✅ |
 | `paper-chat-renderer` | paper-chat | AsyncChatEvent＋ChatRenderer 聊天格式：每位觀看者渲染、頻道／忽略名單、禁言、玩家顏色標籤限制 | ✅ |
 | `paper-resource-pack` | paper-network | 伺服器資源包：設定階段送出並等載入完成、固定 UUID 與 SHA-1、強制資源包自行中斷連線 | ✅ |
 | `paper-proxy-messaging` | paper-integration | BungeeCord／Velocity plugin messaging：傳送、人數、伺服器清單、Forward，需線上玩家、逾時配對 | ✅ |
 | `paper-custom-advancements` | paper-gameplay | 內附資料包的自訂進度：不帶條件的觸發、Java 授予、進度條，兩版同一份 JSON | ✅ |
+| `paper-mob-goals` | paper-gameplay | Mob Goal API 自訂生物 AI：PDC 標記在重啟／跨世界後補回、停用時移除、Brain 生物清單 | ✅ |
 | `paper-mockbukkit-testing` | paper-testing | JUnit＋MockBukkit 測試插件：載入、指令、GUI 點擊、tick、權限，未實作 API 不再靜默跳過；範例測試在 CI 實際執行 | ✅ |
 
 ---
@@ -277,7 +281,7 @@ description: "中英雙語描述（含 NMS Paperweight 要求）"
 ## Fallback
 ```
 
-**長範本拆檔**：`SKILL.md` 目標 800 行以內。完整範本過長時，`## Code Template` 只留「先讀 `template.md`」的指示與檔案索引表（檔名、套件、職責），完整程式碼放同目錄的 `template.md`（不含 frontmatter，標題 `# <Skill Title> — Code Template`，每個檔案一個 `##` 段落）。`template.md` 與 `SKILL.md` 是同一個技能、同一組編譯；不可放進 `references/`（那是腳本產生的資料夾）。規則、陷阱說明等非檔案小節留在 `SKILL.md` 的索引表之後。已拆分：`paper-discord-bridge`、`paper-economy-ledger`、`paper-combat-tag`、`paper-disposable-world`、`paper-packetevents-filter`、`paper-softdepend-hook`、`paper-client-side-effects`、`paper-chest-gui`、`paper-safe-teleport`、`paper-embedded-http`、`paper-sqlite-repository`。
+**長範本拆檔**：`SKILL.md` 目標 800 行以內。完整範本過長時，`## Code Template` 只留「先讀 `template.md`」的指示與檔案索引表（檔名、套件、職責），完整程式碼放同目錄的 `template.md`（不含 frontmatter，標題 `# <Skill Title> — Code Template`，每個檔案一個 `##` 段落）。`template.md` 與 `SKILL.md` 是同一個技能、同一組編譯；不可放進 `references/`（那是腳本產生的資料夾）。規則、陷阱說明等非檔案小節留在 `SKILL.md` 的索引表之後。已拆分：`paper-discord-bridge`、`paper-economy-ledger`、`paper-combat-tag`、`paper-disposable-world`、`paper-packetevents-filter`、`paper-softdepend-hook`、`paper-client-side-effects`、`paper-chest-gui`、`paper-safe-teleport`、`paper-embedded-http`、`paper-sqlite-repository`、`paper-item-storage`、`paper-mysql-pool`。
 
 技能內文（SKILL.md、examples.md、`PLATFORM.md`、`_shared/`）一律英文，包含程式碼註解與字串；frontmatter `description` 與 registry 維持中英雙語。
 
@@ -295,13 +299,13 @@ Paper API 技能（`Skills/paper/`）使用相同結構，差異：`name: paper-
 8. 在 `web/data/skills/<slug>.md` 新增網站頁面（frontmatter 的 `version`、`category` 與 registry 一致；只支援部分版本時加 `mcVersions`）、在 `web/data/skills/en/<slug>.md` 新增英文內文（只含內文、不含 frontmatter、不得有中文），在 8 份 README 目錄、本檔 Skills Index、`Skills/paper-api/PLATFORM.md` 技能清單各加一列，然後執行 `node scripts/sync-catalog.mjs` 更新各處技能數量與 registry 版本。網站測試的預期值直接讀 registry，不必手改；`web/tests/catalog.test.ts` 以 `--check` 檢查以上是否一致
 9. 範本對 1.21.11 與 26.3 實際編譯驗證：`node scripts/extract-skill-java.mjs <版本>` 後在 `verify/` 執行 `./gradlew compileSkills -Pmc=<版本>`（26.3 用 JDK 25、1.21.11 用 JDK 21；CI `skills-compile.yml` 也會跑）。只編譯含 `package` 的完整檔案；片段（以及 `docs/paper-nms/`）的 import 由 `./gradlew checkSnippetImports -Pmc=<版本>` 對同一 classpath 檢查類別是否存在（`com.example.*` 與 JDK 除外）；`SKILL.md` 與 `template.md` 合為一組，examples.md 的同名類別會覆蓋該組版本另成一組編譯。Paper API 技能不得 import NMS（抽取時檢查）。
    範本含 `import org.mockbukkit.` 的技能改對 `paper-api`＋MockBukkit 編譯（不用 dev bundle），其中的 JUnit 測試由 `./gradlew testSkills -Pmc=<版本>` 實際執行，有測試被跳過也算失敗；MockBukkit 版本寫在 `verify/build.gradle` 的 `targets`，升級 dev bundle 時一併確認
-   能在沒有玩家連線的伺服器上驗證的行為（世界、配方、物品元件、registry 等），可在 `verify/runtime/` 加實機情境：`scenarios.json` 加一筆（插件取自哪個抽出的範本組、哪些套件進 jar、是否加入 `support/` 的共用工具、伺服器啟動幾次、預期通過幾項檢查；`"server": "folia"` 改在 Folia 上執行），在 `verify/runtime/plugins/<名稱>/` 放描述檔（`api-version: '${apiVersion}'`）與繼承 `com.example.probe.Probe` 的探測類別，並把技能路徑加進 `skills-runtime.yml` 的 `paths`（`sync-catalog --check` 會檢查）。本機執行：`./gradlew buildRuntimePlugins -Pmc=26.3` 後 `node scripts/runtime-check.mjs 26.3 --accept-eula`（會接受 Minecraft EULA）
+   能在沒有玩家連線的伺服器上驗證的行為（世界、配方、物品元件、registry 等），可在 `verify/runtime/` 加實機情境：`scenarios.json` 加一筆（插件取自哪個抽出的範本組、哪些套件進 jar、是否加入 `support/` 的共用工具、伺服器啟動幾次、預期通過幾項檢查；`"server": "folia"` 改在 Folia 上執行；`requiresEnv` 列出需要的環境變數，本機沒設定就略過、CI 沒設定算失敗，例如 `mysql-pool` 的資料庫），在 `verify/runtime/plugins/<名稱>/` 放描述檔（`api-version: '${apiVersion}'`）與繼承 `com.example.probe.Probe` 的探測類別，並把技能路徑加進 `skills-runtime.yml` 的 `paths`（`sync-catalog --check` 會檢查）。本機執行：`./gradlew buildRuntimePlugins -Pmc=26.3` 後 `node scripts/runtime-check.mjs 26.3 --accept-eula`（會接受 Minecraft EULA）
 
 ---
 
 ## Web App (`web/`)
 
-Next.js 16 靜態匯出至 `web/out/`。`web/data/skills/` 含全部 44 個技能（每個一個 `.md`）。
+Next.js 16 靜態匯出至 `web/out/`。`web/data/skills/` 含全部 48 個技能（每個一個 `.md`）。
 
 ```bash
 cd web

@@ -11,6 +11,8 @@
  * verify/build.gradle; scenarios with "server": "folia" run on the latest Folia build instead. Each scenario in verify/runtime/scenarios.json gets a fresh server, started
  * `starts` times; it passes when every start reaches DONE, no CHECK fails, no probe or plugin
  * error is logged, and the passed checks total `checks`. Logs: verify/build/runtime/<mc>/<scenario>/.
+ * Scenarios with `requiresEnv` (for example a database) are skipped when one of those variables is not set;
+ * on GitHub Actions that is an error, so CI cannot skip them unnoticed.
  * Set JAVA (or JAVA_HOME) to pick the JDK: 25 for 26.3, 21 for 1.21.11.
  */
 import fs from 'node:fs';
@@ -21,6 +23,8 @@ import { downloadPaper, newServerDir, pinnedBundle, preparePaper, runServer, ser
 const START_TIMEOUT_MS = 5 * 60 * 1000;
 const CHECK_LINE = /\[PROBE\] CHECK (OK|FAIL)\s+(.*)$/;
 const DONE_LINE = /\[PROBE\] DONE\b/;
+/** Everything a probe logs, without the server's line prefix. */
+const PROBE_LINE = /\[PROBE\] .*$/;
 /** Probe exceptions and plugins that fail to load, bootstrap or enable. */
 const ERROR_LINE = /\[PROBE\] FAILED|Error occurred while (?:enabling|loading)|Could not load plugin|Failed to (?:load|run) (?:plugin|bootstrap)/i;
 
@@ -45,7 +49,21 @@ function loadScenarios(mc, only) {
   if (!scenarios.length) throw new Error(`No runtime scenario targets Minecraft ${mc}`);
   const badServer = scenarios.find((s) => !SERVER_PROJECTS.includes(serverOf(s)));
   if (badServer) throw new Error(`${badServer.id}: unknown server "${badServer.server}" (expected ${SERVER_PROJECTS.join(' or ')})`);
-  return scenarios;
+  return withEnvironment(scenarios);
+}
+
+/** Leaves out scenarios whose environment variables are missing (see the header). */
+function withEnvironment(scenarios) {
+  const missingEnv = (s) => (s.requiresEnv ?? []).filter((name) => !process.env[name]);
+  const skipped = scenarios.filter((s) => missingEnv(s).length);
+  for (const s of skipped) {
+    const message = `${s.id}: not set: ${missingEnv(s).join(', ')}`;
+    if (process.env.GITHUB_ACTIONS) throw new Error(message);
+    console.log(`SKIP  ${message}`);
+  }
+  const runnable = scenarios.filter((s) => !skipped.includes(s));
+  if (!runnable.length) throw new Error('Nothing to run: every selected scenario was skipped');
+  return runnable;
 }
 
 function serverOf(scenario) {
@@ -77,8 +95,11 @@ function pluginJars(mc, scenario) {
 function evaluateStart(run) {
   const checks = [];
   const errors = [];
+  const probeLog = [];
   let done = false;
   for (const line of run.lines) {
+    const probe = line.match(PROBE_LINE);
+    if (probe) probeLog.push(probe[0]);
     const check = line.match(CHECK_LINE);
     if (check) checks.push({ ok: check[1] === 'OK', what: check[2].trim() });
     if (DONE_LINE.test(line)) done = true;
@@ -86,7 +107,7 @@ function evaluateStart(run) {
   }
   if (run.timedOut) errors.push(`server did not stop within ${START_TIMEOUT_MS / 1000} s`);
   else if (!done) errors.push(`server exited (code ${run.code}) before the probe logged DONE`);
-  return { checks, errors, finished: done && !run.timedOut };
+  return { checks, errors, probeLog, finished: done && !run.timedOut };
 }
 
 async function runScenario(mc, scenario, server, java) {
@@ -94,17 +115,19 @@ async function runScenario(mc, scenario, server, java) {
   newServerDir(server.baseDir, server.jar, dir, pluginJars(mc, scenario));
   const checks = [];
   const errors = [];
+  const probeLog = [];
   for (let start = 1; start <= scenario.starts; start++) {
     const log = path.join(dir, `start-${start}.log`);
     const result = evaluateStart(await runServer(dir, java, log, START_TIMEOUT_MS));
     checks.push(...result.checks);
+    probeLog.push(...result.probeLog.map((line) => `start ${start}: ${line}`));
     errors.push(...result.errors.map((e) => `start ${start}: ${e}`));
     if (!result.finished) break;   // later starts build on this one
   }
   const passed = checks.filter((c) => c.ok).length;
   const failed = checks.filter((c) => !c.ok).map((c) => c.what);
   if (passed !== scenario.checks) errors.push(`${passed} checks passed, expected ${scenario.checks}`);
-  return { scenario, passed, failed, errors, ok: failed.length === 0 && errors.length === 0, dir };
+  return { scenario, passed, failed, errors, probeLog, ok: failed.length === 0 && errors.length === 0, dir };
 }
 
 function report(mc, results) {
@@ -115,7 +138,7 @@ function report(mc, results) {
     lines.push(`${r.ok ? 'PASS' : 'FAIL'}  ${r.scenario.id}${on} (${r.scenario.skills.join(', ')}): ${r.passed}/${r.scenario.checks} checks`);
     for (const f of r.failed) lines.push(`      failed check: ${f}`);
     for (const e of r.errors) lines.push(`      ${e}`);
-    if (!r.ok) lines.push(`      logs: ${path.relative(REPO_ROOT, r.dir)}`);
+    if (!r.ok) lines.push(...r.probeLog.map((line) => `      | ${line}`), `      logs: ${path.relative(REPO_ROOT, r.dir)}`);
   }
   console.log(lines.join('\n'));
 

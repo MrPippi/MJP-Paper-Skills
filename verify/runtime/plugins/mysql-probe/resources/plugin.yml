@@ -1,0 +1,6 @@
+name: MysqlProbe
+version: '1.0'
+main: com.example.probe.mysql.MysqlProbe
+api-version: '${apiVersion}'
+libraries:
+  - com.zaxxer:HikariCP:7.1.0

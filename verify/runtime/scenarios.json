@@ -28,6 +28,10 @@
     "economy": { "templates": "paper/paper-economy-ledger/skill", "include": ["com/example/economy"] },
     "economy-probe": { "templates": "paper/paper-economy-ledger/examples", "include": ["com/example/economy/trade", "com/example/probe"] },
     "teleport-probe": { "templates": "paper/paper-safe-teleport/examples", "support": ["client"], "include": ["com/example/teleport", "com/example/probe"] },
+    "scoreboard-probe": { "templates": "paper/paper-scoreboard/examples", "support": ["client"], "include": ["com/example/board", "com/example/probe"] },
+    "guard-probe": { "templates": "paper/paper-mob-goals/examples", "support": ["client"], "include": ["com/example/guard", "com/example/probe"] },
+    "vault-probe": { "templates": "paper/paper-item-storage/examples", "support": ["client"], "include": ["com/example/vault", "com/example/probe"] },
+    "mysql-probe": { "templates": "paper/paper-mysql-pool/examples", "include": ["com/example/coins", "com/example/probe"] },
     "nms-probe": { "templates": ["nms/nms-custom-entity/skill", "nms/nms-attribute-modifier/skill", "nms/nms-nbt-manipulation/skill", "nms/nms-scoreboard/skill", "nms/nms-packet-interceptor/skill", "nms/nms-fake-player/skill", "nms/nms-boss-event/examples", "nms/nms-block-entity/skill"], "support": ["client"], "include": ["com/example/entities", "com/example/rpg", "com/example/nbt", "com/example/display", "com/example/network", "com/example/bot", "com/example/block", "com/example/probe"] }
   },
   "scenarios": [
@@ -176,6 +180,39 @@
       "plugins": ["teleport-probe"],
       "starts": 1,
       "checks": 9
+    },
+    {
+      "id": "scoreboard",
+      "skills": ["paper-scoreboard"],
+      "mc": ["26.3", "1.21.11"],
+      "plugins": ["scoreboard-probe"],
+      "starts": 1,
+      "checks": 27
+    },
+    {
+      "id": "mob-goals",
+      "skills": ["paper-mob-goals"],
+      "mc": ["26.3", "1.21.11"],
+      "plugins": ["guard-probe"],
+      "starts": 2,
+      "checks": 17
+    },
+    {
+      "id": "item-storage",
+      "skills": ["paper-item-storage"],
+      "mc": ["26.3", "1.21.11"],
+      "plugins": ["vault-probe"],
+      "starts": 2,
+      "checks": 21
+    },
+    {
+      "id": "mysql-pool",
+      "skills": ["paper-mysql-pool"],
+      "mc": ["26.3", "1.21.11"],
+      "plugins": ["mysql-probe"],
+      "requiresEnv": ["PROBE_DB_HOST", "PROBE_DB_PORT", "PROBE_DB_NAME", "PROBE_DB_USER", "PROBE_DB_PASSWORD"],
+      "starts": 1,
+      "checks": 24
     },
     {
       "id": "nms-templates",

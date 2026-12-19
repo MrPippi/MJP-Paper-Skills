@@ -8,7 +8,7 @@ NMS de baixo nível com os nomes oficiais da Mojang e Paper API pura, para qualq
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-44-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
@@ -30,7 +30,7 @@ Ferramentas de programação com IA costumam errar detalhes em plugins do Paper:
 - **Nomes oficiais da Mojang**: o código NMS usa o Paperweight userdev e os nomes que o Minecraft distribui sem ofuscação desde a 26.1.
 - **Seguro entre threads por design**: cada skill informa em qual thread cada chamada é executada (principal, Netty IO ou assíncrona).
 - **Independente de ferramenta**: o formato aberto [Agent Skills](https://agentskills.io) funciona com Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI e outras.
-- **Duas trilhas**: 16 skills de NMS para trabalho de baixo nível e 28 skills de Paper API que precisam apenas do `paper-api`.
+- **Duas trilhas**: 16 skills de NMS para trabalho de baixo nível e 32 skills de Paper API que precisam apenas do `paper-api`.
 - **Documentação legível**: cada skill também é publicada no [site de documentação](https://mrpippi.github.io/MJP-Paper-Skills), em inglês e chinês tradicional.
 
 ## Conteúdo
@@ -119,7 +119,7 @@ Descreva a funcionalidade em linguagem natural. A ferramenta compara o seu pedid
 
 ## Catálogo de skills
 
-44 skills, todas com compilação verificada contra o Paper 1.21.11 e 26.3. Explore-as com filtros e modelos completos no [site de documentação](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills); o índice legível por máquina é [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
+48 skills, todas com compilação verificada contra o Paper 1.21.11 e 26.3. Explore-as com filtros e modelos completos no [site de documentação](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills); o índice legível por máquina é [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
 
 ### NMS (16 skills, exige Paperweight userdev)
 
@@ -142,7 +142,7 @@ Descreva a funcionalidade em linguagem natural. A ferramenta compara o seu pedid
 | Ponte | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | Acesso ao NMS por reflexão, sem Paperweight |
 | Ponte | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | Padrão Adapter para suporte a NMS em várias versões |
 
-### Paper API (28 skills, exige apenas `paper-api`)
+### Paper API (32 skills, exige apenas `paper-api`)
 
 | Categoria | Skill | O que faz |
 |----------|-------|--------------|
@@ -150,8 +150,10 @@ Descreva a funcionalidade em linguagem natural. A ferramenta compara o seu pedid
 | Interface | [`paper-chest-gui`](Skills/paper/paper-chest-gui/SKILL.md) | GUIs de baú com InventoryHolder, paginação e proteção contra cliques |
 | Interface | [`paper-menu-type-gui`](Skills/paper/paper-menu-type-gui/SKILL.md) | Bancadas vanilla portáteis e telas de comércio com MenuType |
 | Dados | [`paper-sqlite-repository`](Skills/paper/paper-sqlite-repository/SKILL.md) | Repositório SQLite com migrações via `user_version` e uma única thread de escrita |
+| Dados | [`paper-mysql-pool`](Skills/paper/paper-mysql-pool/SKILL.md) | Pool de MySQL/MariaDB com HikariCP: transações e migrações seguras, dados de jogadores entre servidores |
 | Dados | [`paper-config-lang`](Skills/paper/paper-config-lang/SKILL.md) | Objetos de configuração imutáveis, versionamento de configuração e arquivos de idioma com MiniMessage |
 | Dados | [`paper-datapack-bundling`](Skills/paper/paper-datapack-bundling/SKILL.md) | Data packs dentro do jar do plugin, ativados por um bootstrapper |
+| Dados | [`paper-item-storage`](Skills/paper/paper-item-storage/SKILL.md) | Serialização de itens, cofres e mochilas sem perder nem duplicar itens |
 | Integração | [`paper-service-api`](Skills/paper/paper-service-api/SKILL.md) | APIs entre plugins por meio do ServicesManager |
 | Integração | [`paper-softdepend-hook`](Skills/paper/paper-softdepend-hook/SKILL.md) | Hooks de dependências opcionais para Vault e PlaceholderAPI |
 | Integração | [`paper-embedded-http`](Skills/paper/paper-embedded-http/SKILL.md) | API HTTP JSON embutida, vinculada ao localhost, com limitação de taxa |
@@ -169,10 +171,12 @@ Descreva a funcionalidade em linguagem natural. A ferramenta compara o seu pedid
 | Mundo | [`paper-world-clock`](Skills/paper/paper-world-clock/SKILL.md) | Pausa, velocidade e bloqueio do relógio por mundo (somente 26.3) |
 | Threads | [`paper-folia-scheduler`](Skills/paper/paper-folia-scheduler/SKILL.md) | Agendamento comum a Paper e Folia: agendadores de região, entidade, global e assíncrono |
 | Exibição | [`paper-display-entities`](Skills/paper/paper-display-entities/SKILL.md) | Hologramas e itens animados com TextDisplay e ItemDisplay, sempre uma única cópia |
+| Exibição | [`paper-scoreboard`](Skills/paper/paper-scoreboard/SKILL.md) | Barras laterais por jogador, prefixos de nome e ordem do tab, sem piscar e sem NMS |
 | Chat | [`paper-chat-renderer`](Skills/paper/paper-chat-renderer/SKILL.md) | Formato de chat com AsyncChatEvent e ChatRenderer por espectador: canais, listas de ignorados, silenciamentos, cores seguras para jogadores |
 | Rede | [`paper-resource-pack`](Skills/paper/paper-resource-pack/SKILL.md) | Pacotes de recursos enviados na fase de configuração e carregados antes de entrar; pacotes obrigatórios aplicados |
 | Integração | [`paper-proxy-messaging`](Skills/paper/paper-proxy-messaging/SKILL.md) | Mensagens de plugin com BungeeCord / Velocity: enviar jogadores, contagens, lista de servidores, Forward |
 | Jogabilidade | [`paper-custom-advancements`](Skills/paper/paper-custom-advancements/SKILL.md) | Abas de conquistas próprias em um datapack embutido, concedidas pelo Java, um JSON para as duas versões |
+| Jogabilidade | [`paper-mob-goals`](Skills/paper/paper-mob-goals/SKILL.md) | IA de mobs com a Mob Goal API: guardas e escoltas que sobrevivem a reinícios |
 | Testes | [`paper-mockbukkit-testing`](Skills/paper/paper-mockbukkit-testing/SKILL.md) | Testes JUnit com MockBukkit, sem servidor: entradas, comandos, cliques em GUI, ticks e proteção contra testes ignorados em silêncio |
 
 ---
@@ -218,12 +222,12 @@ Os modelos canônicos de `build.gradle` e `paper-plugin.yml` estão nos dois arq
 MJP-Paper-Skills/
 ├── .claude/skills/           # Pasta de skills pronta para copiar (espelha Skills/, exceto as pastas PLATFORM)
 ├── Skills/                   # Fontes canônicas das skills
-│   ├── skills-registry.yml   # Índice das 44 skills (paper-nms + paper-api)
+│   ├── skills-registry.yml   # Índice das 48 skills (paper-nms + paper-api)
 │   ├── _shared/              # Regras de threads e nomenclatura compartilhadas por todas as skills
 │   ├── paper-nms/PLATFORM.md # Modelos de build.gradle / paper-plugin.yml para NMS, tabela de versões
 │   ├── paper-api/PLATFORM.md # Configuração de build da Paper API, coordenadas das dependências opcionais
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/ (16 skills de NMS)
-│   └── paper/<skill-id>/     # SKILL.md (+ template.md para modelos longos) + examples.md + references/ (28 skills de Paper API)
+│   └── paper/<skill-id>/     # SKILL.md (+ template.md para modelos longos) + examples.md + references/ (32 skills de Paper API)
 ├── scripts/                  # sincronização de references/, extração de modelos, sincronização do catálogo, verificações em servidor, canary do dev bundle
 ├── verify/                   # Projeto Gradle que compila os modelos extraídos para cada versão
 │   └── runtime/              # Cenários em servidor real: plugins de sondagem e verificações esperadas por skill
