@@ -1,0 +1,4 @@
+name: ScoreboardProbe
+version: '1.0'
+main: com.example.probe.scoreboard.ScoreboardProbe
+api-version: '${apiVersion}'

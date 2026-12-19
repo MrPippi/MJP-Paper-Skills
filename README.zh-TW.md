@@ -8,7 +8,7 @@
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-44-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
@@ -30,7 +30,7 @@ AI 程式設計工具常在 Paper 插件上出現細微錯誤：過時或已混�
 - **Mojang 官方名稱**：NMS 程式碼使用 Paperweight userdev，以及 Minecraft 自 26.1 起以未混淆形式發行的名稱。
 - **執行緒安全的設計**：每個技能都會說明每次呼叫是在哪個執行緒執行（主執行緒、Netty IO 或非同步）。
 - **不限工具**：開放的 [Agent Skills](https://agentskills.io) 格式可搭配 Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI 等工具。
-- **兩條路線**：16 個處理底層工作的 NMS 技能，以及 28 個只需 `paper-api` 的 Paper API 技能。
+- **兩條路線**：16 個處理底層工作的 NMS 技能，以及 32 個只需 `paper-api` 的 Paper API 技能。
 - **易讀的文件**：每個技能也發布於[文件網站](https://mrpippi.github.io/MJP-Paper-Skills)，提供英文與繁體中文版本。
 
 ## 目錄
@@ -119,7 +119,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## 技能目錄
 
-共 44 個技能，皆已針對 Paper 1.21.11 與 26.3 編譯驗證。可在[文件網站](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)依條件篩選並查看完整範本；機器可讀的索引為 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)。
+共 48 個技能，皆已針對 Paper 1.21.11 與 26.3 編譯驗證。可在[文件網站](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)依條件篩選並查看完整範本；機器可讀的索引為 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)。
 
 ### NMS（16 個技能，需要 Paperweight userdev）
 
@@ -142,7 +142,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 橋接 | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | 不依賴 Paperweight、以反射存取 NMS |
 | 橋接 | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | 支援多版本 NMS 的 Adapter 模式 |
 
-### Paper API（28 個技能，只需 `paper-api`）
+### Paper API（32 個技能，只需 `paper-api`）
 
 | 類別 | 技能 | 功能 |
 |----------|-------|--------------|
@@ -150,8 +150,10 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 介面 | [`paper-chest-gui`](Skills/paper/paper-chest-gui/SKILL.md) | 具備分頁與點擊防護的 InventoryHolder 箱子 GUI |
 | 介面 | [`paper-menu-type-gui`](Skills/paper/paper-menu-type-gui/SKILL.md) | 以 MenuType 開啟可攜式原版工作台與交易介面 |
 | 資料 | [`paper-sqlite-repository`](Skills/paper/paper-sqlite-repository/SKILL.md) | 具備 `user_version` 遷移與單一寫入執行緒的 SQLite Repository |
+| 資料 | [`paper-mysql-pool`](Skills/paper/paper-mysql-pool/SKILL.md) | HikariCP 的 MySQL／MariaDB 連線池：安全的交易、遷移與跨服玩家資料 |
 | 資料 | [`paper-config-lang`](Skills/paper/paper-config-lang/SKILL.md) | 不可變設定物件、設定檔版本管理與 MiniMessage 語言檔 |
 | 資料 | [`paper-datapack-bundling`](Skills/paper/paper-datapack-bundling/SKILL.md) | 資料包放在插件 jar 內，由 bootstrapper 啟用 |
+| 資料 | [`paper-item-storage`](Skills/paper/paper-item-storage/SKILL.md) | 物品序列化、個人倉庫與背包，不遺失也不複製物品 |
 | 整合 | [`paper-service-api`](Skills/paper/paper-service-api/SKILL.md) | 透過 ServicesManager 提供跨插件 API |
 | 整合 | [`paper-softdepend-hook`](Skills/paper/paper-softdepend-hook/SKILL.md) | Vault 與 PlaceholderAPI 的軟依賴 Hook |
 | 整合 | [`paper-embedded-http`](Skills/paper/paper-embedded-http/SKILL.md) | 綁定 localhost、附限流的內嵌 JSON HTTP API |
@@ -169,10 +171,12 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 世界 | [`paper-world-clock`](Skills/paper/paper-world-clock/SKILL.md) | 每個世界獨立的時鐘暫停、流速與時間鎖定（僅 26.3） |
 | 執行緒 | [`paper-folia-scheduler`](Skills/paper/paper-folia-scheduler/SKILL.md) | Paper 與 Folia 共用的排程：區域、實體、全域與非同步排程器 |
 | 顯示 | [`paper-display-entities`](Skills/paper/paper-display-entities/SKILL.md) | 以 TextDisplay、ItemDisplay 做全息字與動畫展示，保證只有一份 |
+| 顯示 | [`paper-scoreboard`](Skills/paper/paper-scoreboard/SKILL.md) | 每位玩家獨立的側邊欄、名牌前綴與 Tab 排序，不閃爍、不用 NMS |
 | 聊天 | [`paper-chat-renderer`](Skills/paper/paper-chat-renderer/SKILL.md) | 以 AsyncChatEvent 與每位觀看者的 ChatRenderer 做聊天格式：頻道、忽略名單、禁言、安全的玩家顏色 |
 | 網路 | [`paper-resource-pack`](Skills/paper/paper-resource-pack/SKILL.md) | 在設定階段送出資源包並等載入完成才進服，強制資源包自行中斷連線 |
 | 整合 | [`paper-proxy-messaging`](Skills/paper/paper-proxy-messaging/SKILL.md) | BungeeCord／Velocity plugin messaging：傳送玩家、人數、伺服器清單、跨伺服器 Forward |
 | 玩法 | [`paper-custom-advancements`](Skills/paper/paper-custom-advancements/SKILL.md) | 內附資料包的自訂進度分頁，由 Java 授予，兩版同一份 JSON |
+| 玩法 | [`paper-mob-goals`](Skills/paper/paper-mob-goals/SKILL.md) | 以 Mob Goal API 自訂生物 AI：重啟後仍在的守衛與護衛 |
 | 測試 | [`paper-mockbukkit-testing`](Skills/paper/paper-mockbukkit-testing/SKILL.md) | 用 JUnit 與 MockBukkit 測試插件，不必開伺服器：進服、指令、GUI 點擊、tick，並防止測試被靜默跳過 |
 
 ---
@@ -218,12 +222,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 MJP-Paper-Skills/
 ├── .claude/skills/           # 可直接複製的技能資料夾（鏡像 Skills/，PLATFORM 資料夾除外）
 ├── Skills/                   # 技能的規範來源
-│   ├── skills-registry.yml   # 全部 44 個技能的索引（paper-nms + paper-api）
+│   ├── skills-registry.yml   # 全部 48 個技能的索引（paper-nms + paper-api）
 │   ├── _shared/              # 所有技能共用的執行緒與命名規則
 │   ├── paper-nms/PLATFORM.md # NMS build.gradle / paper-plugin.yml 範本、版本對照表
 │   ├── paper-api/PLATFORM.md # Paper API 建置設定、軟依賴座標
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/（16 個 NMS 技能）
-│   └── paper/<skill-id>/     # SKILL.md（長範本另有 template.md）+ examples.md + references/（28 個 Paper API 技能）
+│   └── paper/<skill-id>/     # SKILL.md（長範本另有 template.md）+ examples.md + references/（32 個 Paper API 技能）
 ├── scripts/                  # references/ 同步、範本擷取、目錄同步、實機檢查、dev bundle canary
 ├── verify/                   # 為各版本編譯所擷取範本的 Gradle 專案
 │   └── runtime/              # 實機情境：各技能的探測插件與預期檢查項目

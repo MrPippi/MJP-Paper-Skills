@@ -133,9 +133,12 @@ if (fs.readFileSync(claudeCopy, 'utf8').replace(/\r\n/g, '\n') !== fs.readFileSy
 
 const readmes = Object.fromEntries(README_FILES.map((f) => [f, fs.readFileSync(path.join(REPO_ROOT, f), 'utf8')]));
 const claudeMd = fs.readFileSync(path.join(REPO_ROOT, 'CLAUDE.md'), 'utf8');
-/** platform_file text of every platform that lists its skills (skill_list: true). */
+/** Files that list the skills of a platform with skill_list: true: its platform_file and the site's Chinese version of it. */
 const skillLists = new Map(
-  platforms.filter((p) => p.skillList).map((p) => [p.id, fs.readFileSync(path.join(REPO_ROOT, skillsPath(p.platformFile)), 'utf8')]),
+  platforms.filter((p) => p.skillList).map((p) => [
+    p.id,
+    [skillsPath(p.platformFile), `web/data/docs/zh/platforms/${p.id}.md`].map((file) => ({ file, text: fs.readFileSync(path.join(REPO_ROOT, file), 'utf8') })),
+  ]),
 );
 
 for (const skill of registry.skills.filter(knownPlatform)) {
@@ -167,8 +170,9 @@ for (const skill of registry.skills.filter(knownPlatform)) {
     if (!text.includes(`(Skills/${group}/${skill.id}/SKILL.md)`)) problems.push(`${file}: no catalog row for ${skill.id}`);
   }
   if (!claudeMd.includes(`| \`${skill.id}\` |`)) problems.push(`CLAUDE.md: no Skills Index row for ${skill.id}`);
-  const skillList = skillLists.get(platform.id);
-  if (skillList !== undefined && !skillList.includes(`| \`${skill.id}\` |`)) problems.push(`${skillsPath(platform.platformFile)}: no skill list row for ${skill.id}`);
+  for (const { file, text } of skillLists.get(platform.id) ?? []) {
+    if (!text.includes(`| \`${skill.id}\` |`)) problems.push(`${file}: no skill list row for ${skill.id}`);
+  }
 }
 
 // Runtime scenarios (verify/runtime/scenarios.json) name real skills on versions they support,

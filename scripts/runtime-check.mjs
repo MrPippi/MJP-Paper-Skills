@@ -11,6 +11,8 @@
  * verify/build.gradle; scenarios with "server": "folia" run on the latest Folia build instead. Each scenario in verify/runtime/scenarios.json gets a fresh server, started
  * `starts` times; it passes when every start reaches DONE, no CHECK fails, no probe or plugin
  * error is logged, and the passed checks total `checks`. Logs: verify/build/runtime/<mc>/<scenario>/.
+ * Scenarios with `requiresEnv` (for example a database) are skipped when one of those variables is not set;
+ * on GitHub Actions that is an error, so CI cannot skip them unnoticed.
  * Set JAVA (or JAVA_HOME) to pick the JDK: 25 for 26.3, 21 for 1.21.11.
  */
 import fs from 'node:fs';
@@ -45,7 +47,21 @@ function loadScenarios(mc, only) {
   if (!scenarios.length) throw new Error(`No runtime scenario targets Minecraft ${mc}`);
   const badServer = scenarios.find((s) => !SERVER_PROJECTS.includes(serverOf(s)));
   if (badServer) throw new Error(`${badServer.id}: unknown server "${badServer.server}" (expected ${SERVER_PROJECTS.join(' or ')})`);
-  return scenarios;
+  return withEnvironment(scenarios);
+}
+
+/** Leaves out scenarios whose environment variables are missing (see the header). */
+function withEnvironment(scenarios) {
+  const missingEnv = (s) => (s.requiresEnv ?? []).filter((name) => !process.env[name]);
+  const skipped = scenarios.filter((s) => missingEnv(s).length);
+  for (const s of skipped) {
+    const message = `${s.id}: not set: ${missingEnv(s).join(', ')}`;
+    if (process.env.GITHUB_ACTIONS) throw new Error(message);
+    console.log(`SKIP  ${message}`);
+  }
+  const runnable = scenarios.filter((s) => !skipped.includes(s));
+  if (!runnable.length) throw new Error('Nothing to run: every selected scenario was skipped');
+  return runnable;
 }
 
 function serverOf(scenario) {

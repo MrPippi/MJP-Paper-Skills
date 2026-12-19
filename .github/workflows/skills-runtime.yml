@@ -25,6 +25,10 @@ on:
       - "Skills/paper/paper-chest-gui/**"
       - "Skills/paper/paper-economy-ledger/**"
       - "Skills/paper/paper-safe-teleport/**"
+      - "Skills/paper/paper-scoreboard/**"
+      - "Skills/paper/paper-mob-goals/**"
+      - "Skills/paper/paper-item-storage/**"
+      - "Skills/paper/paper-mysql-pool/**"
       - "Skills/nms/nms-custom-entity/**"
       - "Skills/nms/nms-block-entity/**"
       - "Skills/nms/nms-packet-interceptor/**"
@@ -57,6 +61,10 @@ on:
       - "Skills/paper/paper-chest-gui/**"
       - "Skills/paper/paper-economy-ledger/**"
       - "Skills/paper/paper-safe-teleport/**"
+      - "Skills/paper/paper-scoreboard/**"
+      - "Skills/paper/paper-mob-goals/**"
+      - "Skills/paper/paper-item-storage/**"
+      - "Skills/paper/paper-mysql-pool/**"
       - "Skills/nms/nms-custom-entity/**"
       - "Skills/nms/nms-block-entity/**"
       - "Skills/nms/nms-packet-interceptor/**"
@@ -92,8 +100,28 @@ jobs:
         include:
           - mc: "26.3"
             java: "25"
+            database: "mysql:8.4"
+            database-health: "mysqladmin ping -h 127.0.0.1 -uprobe -pprobe"
           - mc: "1.21.11"
             java: "21"
+            database: "mariadb:11.4"
+            database-health: "healthcheck.sh --connect --innodb_initialized"
+    # For paper-mysql-pool. Throwaway database that only this job can reach, so the password is no secret
+    services:
+      database:
+        image: ${{ matrix.database }}
+        env:
+          MYSQL_DATABASE: probe
+          MYSQL_USER: probe
+          MYSQL_PASSWORD: probe
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "${{ matrix.database-health }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 24
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -130,6 +158,12 @@ jobs:
         run: ./gradlew buildRuntimePlugins -Pmc=${{ matrix.mc }}
 
       - name: Run on Paper
+        env:
+          PROBE_DB_HOST: 127.0.0.1
+          PROBE_DB_PORT: "3306"
+          PROBE_DB_NAME: probe
+          PROBE_DB_USER: probe
+          PROBE_DB_PASSWORD: probe
         run: node scripts/runtime-check.mjs ${{ matrix.mc }} --accept-eula
 
       - name: Upload server logs

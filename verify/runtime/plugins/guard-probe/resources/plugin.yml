@@ -1,0 +1,4 @@
+name: GuardProbe
+version: '1.0'
+main: com.example.probe.guard.GuardProbe
+api-version: '${apiVersion}'

@@ -1,0 +1,4 @@
+name: VaultProbe
+version: '1.0'
+main: com.example.probe.vault.VaultProbe
+api-version: '${apiVersion}'

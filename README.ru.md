@@ -8,7 +8,7 @@
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-44-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
@@ -30,7 +30,7 @@
 - **Официальные названия Mojang**: код NMS использует Paperweight userdev и названия, с которыми Minecraft поставляется без обфускации начиная с 26.1.
 - **Потокобезопасность по умолчанию**: каждый навык указывает, в каком потоке выполняется каждый вызов (основной, Netty IO или асинхронный).
 - **Не привязано к инструменту**: открытый формат [Agent Skills](https://agentskills.io) работает с Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI и другими.
-- **Два направления**: 16 навыков NMS для низкоуровневой работы и 28 навыков Paper API, которым нужен только `paper-api`.
+- **Два направления**: 16 навыков NMS для низкоуровневой работы и 32 навыков Paper API, которым нужен только `paper-api`.
 - **Удобная документация**: каждый навык также опубликован на [сайте документации](https://mrpippi.github.io/MJP-Paper-Skills) на английском и традиционном китайском.
 
 ## Содержание
@@ -119,7 +119,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## Каталог навыков
 
-44 навыков, все с проверенной компиляцией на Paper 1.21.11 и 26.3. Просматривайте их с фильтрами и полными шаблонами на [сайте документации](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills); машиночитаемый индекс — [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
+48 навыков, все с проверенной компиляцией на Paper 1.21.11 и 26.3. Просматривайте их с фильтрами и полными шаблонами на [сайте документации](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills); машиночитаемый индекс — [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
 
 ### NMS (16 навыков, требуется Paperweight userdev)
 
@@ -142,7 +142,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | Мост | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | Доступ к NMS через рефлексию без Paperweight |
 | Мост | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | Паттерн Adapter для поддержки NMS нескольких версий |
 
-### Paper API (28 навыков, требуется только `paper-api`)
+### Paper API (32 навыков, требуется только `paper-api`)
 
 | Категория | Навык | Что делает |
 |----------|-------|--------------|
@@ -150,8 +150,10 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | Интерфейс | [`paper-chest-gui`](Skills/paper/paper-chest-gui/SKILL.md) | GUI-сундуки на InventoryHolder с постраничной навигацией и защитой от кликов |
 | Интерфейс | [`paper-menu-type-gui`](Skills/paper/paper-menu-type-gui/SKILL.md) | Переносные ванильные верстаки и окна торговли через MenuType |
 | Данные | [`paper-sqlite-repository`](Skills/paper/paper-sqlite-repository/SKILL.md) | Репозиторий SQLite с миграциями через `user_version` и единственным потоком записи |
+| Данные | [`paper-mysql-pool`](Skills/paper/paper-mysql-pool/SKILL.md) | Пул MySQL/MariaDB на HikariCP: безопасные транзакции и миграции, данные игроков между серверами |
 | Данные | [`paper-config-lang`](Skills/paper/paper-config-lang/SKILL.md) | Неизменяемые объекты конфигурации, версионирование конфигурации и языковые файлы на MiniMessage |
 | Данные | [`paper-datapack-bundling`](Skills/paper/paper-datapack-bundling/SKILL.md) | Датапаки внутри jar плагина, включаемые из бутстрапа |
+| Данные | [`paper-item-storage`](Skills/paper/paper-item-storage/SKILL.md) | Сериализация предметов, личные хранилища и рюкзаки без потерь и дублирования |
 | Интеграция | [`paper-service-api`](Skills/paper/paper-service-api/SKILL.md) | API между плагинами через ServicesManager |
 | Интеграция | [`paper-softdepend-hook`](Skills/paper/paper-softdepend-hook/SKILL.md) | Хуки мягких зависимостей для Vault и PlaceholderAPI |
 | Интеграция | [`paper-embedded-http`](Skills/paper/paper-embedded-http/SKILL.md) | Встроенный JSON HTTP API, привязанный к localhost, с ограничением частоты запросов |
@@ -169,10 +171,12 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | Мир | [`paper-world-clock`](Skills/paper/paper-world-clock/SKILL.md) | Пауза, скорость и блокировка часов для каждого мира (только 26.3) |
 | Потоки | [`paper-folia-scheduler`](Skills/paper/paper-folia-scheduler/SKILL.md) | Общее планирование для Paper и Folia: планировщики региона, сущности, глобальный и асинхронный |
 | Отображение | [`paper-display-entities`](Skills/paper/paper-display-entities/SKILL.md) | Голограммы и анимированные предметы на TextDisplay и ItemDisplay, всегда ровно одна копия |
+| Отображение | [`paper-scoreboard`](Skills/paper/paper-scoreboard/SKILL.md) | Боковая панель для каждого игрока, префиксы имён и порядок в Tab без мерцания и NMS |
 | Чат | [`paper-chat-renderer`](Skills/paper/paper-chat-renderer/SKILL.md) | Формат чата через AsyncChatEvent и ChatRenderer для каждого зрителя: каналы, игнор-листы, муты, безопасные цвета игроков |
 | Сеть | [`paper-resource-pack`](Skills/paper/paper-resource-pack/SKILL.md) | Ресурспаки на этапе конфигурации, загрузка до входа игрока, обязательные паки с отключением |
 | Интеграция | [`paper-proxy-messaging`](Skills/paper/paper-proxy-messaging/SKILL.md) | Сообщения плагинов BungeeCord / Velocity: перенос игроков, онлайн, список серверов, Forward |
 | Геймплей | [`paper-custom-advancements`](Skills/paper/paper-custom-advancements/SKILL.md) | Свои вкладки достижений во встроенном датапаке, выдача из Java, один JSON для обеих версий |
+| Геймплей | [`paper-mob-goals`](Skills/paper/paper-mob-goals/SKILL.md) | ИИ мобов через Mob Goal API: стражи и сопровождение, которые переживают перезапуск |
 | Тестирование | [`paper-mockbukkit-testing`](Skills/paper/paper-mockbukkit-testing/SKILL.md) | Тесты JUnit с MockBukkit без сервера: вход игроков, команды, клики в GUI, тики, защита от незаметно пропущенных тестов |
 
 ---
@@ -218,12 +222,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 MJP-Paper-Skills/
 ├── .claude/skills/           # Готовая для копирования папка навыков (зеркало Skills/, кроме папок PLATFORM)
 ├── Skills/                   # Канонические исходники навыков
-│   ├── skills-registry.yml   # Индекс всех 44 навыков (paper-nms + paper-api)
+│   ├── skills-registry.yml   # Индекс всех 48 навыков (paper-nms + paper-api)
 │   ├── _shared/              # Правила работы с потоками и именования, общие для всех навыков
 │   ├── paper-nms/PLATFORM.md # Шаблоны build.gradle / paper-plugin.yml для NMS, таблица версий
 │   ├── paper-api/PLATFORM.md # Настройка сборки Paper API, координаты мягких зависимостей
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/ (16 навыков NMS)
-│   └── paper/<skill-id>/     # SKILL.md (+ template.md для длинных шаблонов) + examples.md + references/ (28 навыков Paper API)
+│   └── paper/<skill-id>/     # SKILL.md (+ template.md для длинных шаблонов) + examples.md + references/ (32 навыков Paper API)
 ├── scripts/                  # синхронизация references/, извлечение шаблонов, синхронизация каталога, проверки на сервере, canary для dev bundle
 ├── verify/                   # Gradle-проект, компилирующий извлечённые шаблоны для каждой версии
 │   └── runtime/              # Сценарии на настоящем сервере: проб-плагины и ожидаемые проверки для каждого навыка

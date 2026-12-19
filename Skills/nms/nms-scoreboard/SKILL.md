@@ -15,7 +15,7 @@ Operate the sidebar scoreboard, tablist display names, and player prefix/suffix 
 
 ### Alternatives
 
-The Paper API covers sidebars too: per-player scoreboards (`Player#setScoreboard`), `Objective#displayName(Component)`, `Objective#numberFormat`, `Score#customName(Component)`, and `Score#numberFormat`. Prefer it unless you want packet-only boards that leave no server-side state.
+The Paper API covers sidebars too: per-player scoreboards (`Player#setScoreboard`), `Objective#displayName(Component)`, `Objective#numberFormat`, `Score#customName(Component)`, and `Score#numberFormat`. `paper-scoreboard` is a complete template for that. Prefer it unless you want packet-only boards that leave no server-side state.
 
 ## NMS Version Requirements
 

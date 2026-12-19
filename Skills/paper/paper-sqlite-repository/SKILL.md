@@ -18,7 +18,7 @@ A small, reliable SQLite persistence skeleton for Paper plugins:
 - **Bukkit-free Repository interface**: domain types use only JDK types and the implementation uses only `PreparedStatement`, so it can be unit-tested directly with `jdbc:sqlite::memory:` without MockBukkit.
 - **write-behind**: the main thread only changes memory and marks entries dirty; a single thread writes them in batches. The scheduler is already shut down during `onDisable`, so the final flush must be synchronous.
 
-The example domain of this skill is the player home.
+The example domain of this skill is the player home. For data shared by several servers use `paper-mysql-pool`; for item stacks see `paper-item-storage`.
 
 ## Paper Version Requirements
 
