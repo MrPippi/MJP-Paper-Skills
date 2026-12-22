@@ -28,6 +28,14 @@ export function pinnedBundle(mc) {
   return match[1];
 }
 
+/** The Java release verify/build.gradle compiles `mc` with, e.g. 25. */
+export function pinnedJava(mc) {
+  const gradle = fs.readFileSync(path.join(REPO_ROOT, 'verify', 'build.gradle'), 'utf8');
+  const match = gradle.match(new RegExp(`'${mc.replace(/\./g, '\\.')}'\\s*:\\s*\\[[^\\]]*java:\\s*(\\d+)`));
+  if (!match) throw new Error(`verify/build.gradle has no Java version for Minecraft ${mc}`);
+  return match[1];
+}
+
 /**
  * The server build to test: Paper matches the dev bundle (26.3.build.277-stable → build 258; a SNAPSHOT → the
  * latest build); Folia has no dev bundle of its own here, so it uses its latest build for `mc`.

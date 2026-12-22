@@ -21,7 +21,9 @@
 
 ---
 
-AI 编程工具经常在 Paper 插件上出现细微错误：过时或已混淆的 NMS 名称、在 Netty 或异步线程中调用 Bukkit、跨版本变动的 API。MJP-Paper-Skills 为你的代理提供一套经过审核的做法。每个技能都是一份 `SKILL.md`，包含代码模板、构建配置、线程规则与失败回退，代理会在编写代码前先读取。
+MJP-Paper-Skills 为 AI 编程工具提供一套经过审核的 Paper 插件做法：当前的 NMS 名称、正确的线程，以及各版本的 API 差异。较小的模型受益最多。在我们自己的小规模评测中，Claude Haiku 5.5 有技能时 18 次通过 14 次，没有技能时通过 7 次；Claude Sonnet 5.6 两种情况几乎都通过（有技能 14/15，没有技能 15/15），因此使用这个级别的模型时，请把技能当作经过检查的参考代码。方法与限制见 [`eval/`](eval/RESULTS.md)。
+
+每个技能都是一份 `SKILL.md`，包含代码模板、构建配置、线程规则与失败回退，代理会在编写代码前先读取。
 
 ## 亮点
 
@@ -231,6 +233,7 @@ MJP-Paper-Skills/
 ├── scripts/                  # references/ 同步、模板提取、目录同步、实机检查、dev bundle canary
 ├── verify/                   # 为各版本编译所提取模板的 Gradle 项目
 │   └── runtime/              # 实机场景：各技能的探测插件与预期检查项
+├── eval/                     # 评测：同样的题目，有技能与没有技能的结果对比
 ├── docs/paper-nms/           # NMS API 速查表
 ├── web/                      # Next.js 文档站（静态导出至 GitHub Pages）
 ├── CHANGELOG.md

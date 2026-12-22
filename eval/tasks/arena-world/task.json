@@ -1,0 +1,9 @@
+{
+  "id": "arena-world",
+  "skill": "paper-disposable-world",
+  "build": "paper-api",
+  "server": "paper",
+  "starts": 2,
+  "checks": 8,
+  "prompt": "Add disposable arena worlds for minigame matches. `public org.bukkit.World createArena(String name)` creates and loads a new empty void world (no terrain, no structures, no mob spawning) and returns it. `public void deleteArena(String name)` unloads it and permanently deletes all of its data from disk; it may finish asynchronously within a few seconds. Arenas are temporary: none may still exist, loaded or on disk, after a server restart, even if the server stopped before they were deleted. Both methods go on the main plugin class (automated tests call them)."
+}

@@ -1,0 +1,93 @@
+# Skill evaluation (eval/README.md): an AI agent writes each eval task with and without the skills, and the
+# same compile, static and runtime checks grade both. Manual only: every run uses the Claude plan behind
+# CLAUDE_CODE_OAUTH_TOKEN (18 agent runs per repeat of all tasks).
+#
+# Running the test servers accepts the Minecraft EULA (https://aka.ms/MinecraftEULA)
+# on the repository owner's behalf; that is what --accept-eula below does.
+name: Skills eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: "Task ids, comma-separated (empty = all)"
+        required: false
+        default: ""
+      repeat:
+        description: "Runs per task and condition"
+        required: false
+        default: "1"
+      model:
+        description: "Claude model alias or id"
+        required: false
+        default: "sonnet"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skills-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    name: Evaluate skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Cache Paper server
+        uses: actions/cache@v6
+        with:
+          path: |
+            verify/build/runtime/26.3/downloads
+            verify/build/runtime/26.3/base
+            verify/build/runtime/26.3/folia-downloads
+            verify/build/runtime/26.3/folia-base
+          key: paper-server-26.3-${{ hashFiles('verify/build.gradle') }}
+
+      - name: Generate plugins
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          TASKS: ${{ inputs.tasks }}
+          REPEAT: ${{ inputs.repeat }}
+          MODEL: ${{ inputs.model }}
+        run: node scripts/eval-generate.mjs --out verify/build/eval/ci ${TASKS:+--tasks "$TASKS"} --repeat "$REPEAT" --model "$MODEL"
+
+      - name: Grade plugins
+        if: always()
+        run: node scripts/eval-score.mjs verify/build/eval/ci --accept-eula
+
+      # Without the transcripts: artifacts of a public repository can be downloaded, and those may hold account details
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: skills-eval
+          path: |
+            verify/build/eval/ci/summary.md
+            verify/build/eval/ci/results.json
+            verify/build/eval/ci/gradle-*.log
+            verify/build/eval/ci/*/*/meta.json
+            verify/build/eval/ci/*/*/src/
+            verify/build/eval/ci/*/*/*.log
+          retention-days: 30

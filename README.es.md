@@ -21,7 +21,9 @@ NMS de bajo nivel con los nombres oficiales de Mojang y Paper API puro, para cua
 
 ---
 
-Las herramientas de programación con IA suelen cometer errores sutiles en los plugins de Paper: nombres de NMS obsoletos u ofuscados, llamadas a Bukkit desde Netty o desde hilos asíncronos, APIs que cambiaron entre versiones. MJP-Paper-Skills le da a tu agente una guía contrastada en su lugar. Cada skill es un `SKILL.md` con una plantilla de código, la configuración de compilación, las reglas de hilos y las alternativas de respaldo que el agente lee antes de escribir código.
+MJP-Paper-Skills da a las herramientas de programación con IA una guía contrastada para plugins de Paper: nombres de NMS actuales, los hilos correctos y las diferencias de API entre versiones. Los modelos más pequeños son los que más ganan. En nuestra propia evaluación, de tamaño reducido, Claude Haiku 5.5 superó 14 de 18 ejecuciones con los skills y 7 de 18 sin ellos; Claude Sonnet 5.6 superó casi todo en ambos casos (14 de 15 con ellos, 15 de 15 sin ellos), así que con un modelo de ese nivel conviene usar los skills como código de referencia comprobado. Método y límites: [`eval/`](eval/RESULTS.md).
+
+Cada skill es un `SKILL.md` con una plantilla de código, la configuración de compilación, las reglas de hilos y las alternativas de respaldo que el agente lee antes de escribir código.
 
 ## Aspectos destacados
 
@@ -231,6 +233,7 @@ MJP-Paper-Skills/
 ├── scripts/                  # sincronización de references/, extracción de plantillas, sincronización del catálogo, comprobaciones en servidor, canary del dev bundle
 ├── verify/                   # Proyecto Gradle que compila las plantillas extraídas para cada versión
 │   └── runtime/              # Escenarios en servidor real: plugins de sondeo y comprobaciones esperadas por skill
+├── eval/                     # Evaluación: las mismas tareas con y sin los skills, y los resultados
 ├── docs/paper-nms/           # Referencia rápida de la API de NMS
 ├── web/                      # Sitio de documentación en Next.js (exportación estática a GitHub Pages)
 ├── CHANGELOG.md

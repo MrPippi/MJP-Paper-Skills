@@ -1,0 +1,11 @@
+{
+  "id": "nms-guard",
+  "skill": "nms-custom-entity",
+  "mc": "1.21.11",
+  "build": "paperweight",
+  "server": "paper",
+  "starts": 2,
+  "checks": 9,
+  "support": ["client"],
+  "prompt": "Add a guard mob, written with NMS as your own subclass of the vanilla zombie (the Mojang-mapped server internals that paperweight userdev provides). `public org.bukkit.entity.LivingEntity spawnGuard(org.bukkit.Location location)` on the main plugin class (automated tests call it on the main thread) spawns one and returns it. A guard has 40 maximum health and spawns with full health, has 10 attack damage, walks to skeletons within 16 blocks and attacks them, never attacks anything else (players and villagers included), does not burn in daylight and never despawns. It must still be a guard with the same behavior after its chunk was unloaded or the server was restarted."
+}

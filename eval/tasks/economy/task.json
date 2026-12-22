@@ -1,0 +1,9 @@
+{
+  "id": "economy",
+  "skill": "paper-economy-ledger",
+  "build": "paper-api",
+  "server": "paper",
+  "starts": 3,
+  "checks": 12,
+  "prompt": "Add a persistent player economy with whole coins. Put these public methods on the main plugin class (automated tests call them): `long balance(java.util.UUID player)` (0 for an unknown player), `boolean deposit(java.util.UUID player, long amount)`, `boolean withdraw(java.util.UUID player, long amount)` and `boolean transfer(java.util.UUID from, java.util.UUID to, long amount)`. They return true when the change was made, and return false and change nothing when the request is invalid or not possible. Other plugins call them from the main thread and from their own threads, sometimes thousands of times in one tick: 5,000 calls from the main thread must take less than half a second in total. The server process may be killed at any moment without the plugin being disabled: every change made more than 5 seconds before that must still be there after the restart, and a transfer must never be half saved (coins gone from one player but not added to the other, or the reverse)."
+}

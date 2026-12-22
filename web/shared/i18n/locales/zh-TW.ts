@@ -148,6 +148,10 @@ export const zhTW: Translations = {
         a: '任何支援 Agent Skills（SKILL.md 開放格式）的 AI 編碼工具，例如 Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI。不支援的工具也能在 AGENTS.md 或規則檔中引用 SKILL.md，或直接把它們當成 Paper 開發參考文件閱讀。',
       },
       {
+        q: '技能真的能讓產生的程式碼更好嗎？',
+        a: '要看模型。在我們自己的小規模測試中，Claude Haiku 5.5 有技能時 18 次通過 14 次，沒有技能時通過 7 次。Claude Sonnet 5.6 有技能時通過 14/15，沒有技能時通過 15/15，看不出效果，所以使用這個等級的模型時，請把技能當成經過檢查的參考程式碼。方法、結果與限制在儲存庫的 eval 資料夾。',
+      },
+      {
         q: '支援哪些 Minecraft 版本？',
         a: '所有範本都對 Paper 1.21.11 與 26.3 實際編譯驗證。NMS 技能透過 Paperweight userdev；Paper API 技能只需 paper-api。兩版寫法不同處以 // @1.21.11: 標註。唯一例外是 paper-world-clock，它用的 API 只有 26.3 有。能在伺服器上檢查行為的技能，CI 也會在真的 Paper 伺服器上執行，需要時搭配模擬的線上玩家或真的資料庫，也會在 Folia 上執行。',
       },

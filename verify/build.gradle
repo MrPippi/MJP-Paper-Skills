@@ -189,6 +189,9 @@ tasks.register('checkSnippetImports') {
 ext.skillsTarget = [mc: mc, java: target.java, extracted: extracted]
 apply from: 'runtime/runtime.gradle'
 
+// Jars for the skill evaluation (see eval/README.md).
+apply from: 'eval/eval.gradle'
+
 tasks.register('compileSkills') {
     group = 'verification'
     description = "Compiles all extracted skill templates for Minecraft ${mc}."

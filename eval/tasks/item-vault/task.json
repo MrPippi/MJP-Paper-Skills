@@ -1,0 +1,10 @@
+{
+  "id": "item-vault",
+  "skill": "paper-item-storage",
+  "build": "paper-api",
+  "server": "paper",
+  "starts": 2,
+  "checks": 9,
+  "support": ["client"],
+  "prompt": "Add personal item vaults. `public void openVault(org.bukkit.entity.Player viewer, java.util.UUID owner)` on the main plugin class (automated tests call it on the main thread) opens the 27-slot vault that belongs to `owner` on the viewer's screen, like a chest; the screen may appear up to one second later if data has to be loaded first. Players open their own vault, and staff may open another player's vault, also while the owner has it open: both then see and change the same contents. Players can store any item, and every item must come back with all of its data. The contents are saved permanently. Items must never be lost or duplicated, also when a vault is closed and opened again right away, when a player disconnects with a vault open, and when the server is stopped while a vault is open."
+}

@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+### Added — 技能效果評測（`eval/`）
+
+- 同一個插件需求讓 AI 在有技能與沒有技能時各寫一次，以編譯、靜態檢查與實機檢查評分：9 題，含強制結束伺服器、重啟、模擬玩家、Folia 與 1.21.11 NMS
+- 結果（`eval/RESULTS.md`）：Claude Haiku 5.5 有技能 14/18、沒有技能 7/18；Claude Sonnet 5.6 有技能 14/15、沒有技能 15/15，沒有量到幫助
+- `scripts/eval-generate.mjs`、`scripts/eval-score.mjs` 與手動觸發的 `skills-eval.yml`
+
+### Changed — 專案定位
+
+- 8 種語言 README 與網站常見問題依評測結果改寫：主要幫助較小的模型，較強的模型請當成經過檢查的參考程式碼
+
 ### Fixed — 文件與現況同步
 
 - 7 個技能的觸發關鍵字在 registry 與網站頁不一致，依 registry 找技能時會漏掉（例如 `nms-chunk-access` 的 `ChunkSection`、`paper-discord-bridge` 的 `Discord bot`）；已補齊兩邊，`sync-catalog --check` 改為一併比對
