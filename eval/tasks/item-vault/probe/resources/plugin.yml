@@ -1,0 +1,6 @@
+name: EvalProbe
+version: '1.0'
+main: com.example.evalprobe.ItemVaultProbe
+api-version: '${apiVersion}'
+folia-supported: true
+softdepend: [EvalPlugin]

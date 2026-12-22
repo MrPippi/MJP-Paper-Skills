@@ -21,7 +21,9 @@ English · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) ·
 
 ---
 
-AI coding tools often get Paper plugins subtly wrong: outdated or obfuscated NMS names, Bukkit calls from Netty or async threads, APIs that changed between versions. MJP-Paper-Skills gives your agent a vetted playbook instead. Each skill is a `SKILL.md` with a code template, build setup, threading rules and fallbacks that the agent reads before it writes code.
+MJP-Paper-Skills gives AI coding tools a vetted playbook for Paper plugins: current NMS names, correct threads, and the API differences between versions. Smaller models gain the most. In our own small evaluation, Claude Haiku 5.5 passed 14 of 18 runs with the skills and 7 of 18 without; Claude Sonnet 5.6 passed almost everything either way (14 of 15 with, 15 of 15 without), so with a model of that level, treat the skills as checked reference code. Method and limits: [`eval/`](eval/RESULTS.md).
+
+Each skill is a `SKILL.md` with a code template, build setup, threading rules and fallbacks that the agent reads before it writes code.
 
 ## Highlights
 
@@ -231,6 +233,7 @@ MJP-Paper-Skills/
 ├── scripts/                  # references/ sync, template extraction, catalog sync, runtime checks, dev bundle canary
 ├── verify/                   # Gradle project that compiles the extracted templates for each version
 │   └── runtime/              # Real-server scenarios: probe plugins and expected checks per skill
+├── eval/                     # Evaluation: the same tasks with and without the skills, and the results
 ├── docs/paper-nms/           # NMS API quick reference
 ├── web/                      # Next.js documentation site (static export to GitHub Pages)
 ├── CHANGELOG.md

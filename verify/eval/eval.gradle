@@ -1,0 +1,83 @@
+// Builds the jars for the skill evaluation (applied from verify/build.gradle; see eval/README.md).
+//
+//   ./gradlew buildEvalPlugins -Pmc=26.3 -PevalRun=<run dir from scripts/eval-generate.mjs> --continue
+//
+// Every <run>/<task>/<condition>-<n>/src/main (the code an agent wrote) compiles on its own against the same
+// classpath as compileSkills and becomes <run>/jars/<task>-<condition>-<n>.jar. A unit that does not compile
+// simply has no jar (run with --continue so the others still build); scripts/eval-score.mjs records that.
+// Each task's probe (eval/tasks/<task>/probe/ + eval/probe-support + runtime/probe + the runtime/support
+// folders the task lists) becomes <run>/jars/probe-<task>.jar.
+
+def evalRunPath = providers.gradleProperty('evalRun').orNull
+def evalJarTasks = []
+
+if (evalRunPath) {
+    def evalRun = file(evalRunPath)
+    def tasksDir = file('../eval/tasks')
+    def jarsDir = new File(evalRun, 'jars')
+    def mc = skillsTarget.mc
+    // only the tasks for this Minecraft version (a task without `mc` is a 26.3 task)
+    def taskDirs = (evalRun.listFiles() ?: []).findAll {
+        def definition = new File(tasksDir, "${it.name}/task.json")
+        it.isDirectory() && definition.exists() && (new groovy.json.JsonSlurper().parse(definition).mc ?: '26.3') == mc
+    }
+    def camel = { String s -> s.split(/[^A-Za-z0-9]+/).findAll { it }.collect { it.capitalize() }.join() }
+
+    taskDirs.each { File taskDir ->
+        def taskId = taskDir.name
+        def task = new groovy.json.JsonSlurper().parse(new File(tasksDir, "${taskId}/task.json"))
+
+        // the probe for this task
+        def probeName = 'evalProbe' + camel(taskId)
+        def probeSet = sourceSets.create(probeName) {
+            java.srcDirs = [file("../eval/tasks/${taskId}/probe/src"), file('../eval/probe-support'), file('runtime/probe')] +
+                    (task.support ?: []).collect { file("runtime/support/${it}") }
+            resources.srcDirs = [file("../eval/tasks/${taskId}/probe/resources")]
+            compileClasspath += sourceSets.main.compileClasspath
+        }
+        tasks.named(probeSet.compileJavaTaskName) {
+            options.encoding = 'UTF-8'
+            options.release.set(skillsTarget.java)
+        }
+        tasks.named(probeSet.processResourcesTaskName) {
+            inputs.property('apiVersion', mc)
+            filesMatching('*plugin.yml') { expand(apiVersion: mc) }
+        }
+        evalJarTasks << tasks.register("${probeName}Jar", Jar) {
+            archiveFileName = "probe-${taskId}.jar"
+            destinationDirectory = jarsDir
+            manifest.attributes('paperweight-mappings-namespace': 'mojang')
+            from(probeSet.output)
+        }
+
+        // one jar per generated unit
+        (taskDir.listFiles() ?: []).findAll { new File(it, 'src/main').isDirectory() }.each { File unit ->
+            def unitName = 'eval' + camel("${taskId}-${unit.name}")
+            def set = sourceSets.create(unitName) {
+                java.srcDirs = [new File(unit, 'src/main/java')]
+                resources.srcDirs = [new File(unit, 'src/main/resources')]
+                compileClasspath += sourceSets.main.compileClasspath
+            }
+            tasks.named(set.compileJavaTaskName) {
+                options.encoding = 'UTF-8'
+                options.release.set(skillsTarget.java)
+            }
+            evalJarTasks << tasks.register("${unitName}Jar", Jar) {
+                archiveFileName = "${taskId}-${unit.name}.jar"
+                destinationDirectory = jarsDir
+                manifest.attributes('paperweight-mappings-namespace': 'mojang')
+                from(set.output)
+            }
+        }
+    }
+}
+
+tasks.register('buildEvalPlugins') {
+    group = 'verification'
+    description = 'Builds the plugin jars of a skill evaluation run (-PevalRun=<dir>).'
+    dependsOn evalJarTasks
+    doFirst {
+        if (!evalRunPath) throw new GradleException('Pass -PevalRun=<run dir> (see eval/README.md).')
+        if (evalJarTasks.isEmpty()) throw new GradleException("No eval units found in ${evalRunPath}.")
+    }
+}

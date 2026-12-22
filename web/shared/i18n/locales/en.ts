@@ -148,6 +148,10 @@ export const en: Translations = {
         a: 'Any AI coding tool that supports Agent Skills (the open SKILL.md format), such as Claude Code, OpenAI Codex, Cursor, GitHub Copilot and Gemini CLI. Other tools can reference SKILL.md files from AGENTS.md or a rules file, and every skill also reads fine as plain Paper reference docs.',
       },
       {
+        q: 'Do the skills make the generated code better?',
+        a: 'It depends on the model. In our own small evaluation, Claude Haiku 5.5 passed 14 of 18 runs with the skills and 7 of 18 without. Claude Sonnet 5.6 passed almost everything either way (14 of 15 with, 15 of 15 without), and the skills made each run more expensive. With a model of that level, treat them as checked reference code. The method, results and limits are in the eval folder of the repository.',
+      },
+      {
         q: 'Which Minecraft versions are supported?',
         a: 'Every template is compile-verified against Paper 1.21.11 and 26.3. NMS skills use Paperweight userdev; Paper API skills need only paper-api. Lines that differ carry an inline // @1.21.11: alternative. The only exception is paper-world-clock, which uses an API that exists only on 26.3. Skills whose behavior can be checked on a server also run on a real Paper server in CI, with a simulated online player or a real database where needed, and on Folia where it matters.',
       },

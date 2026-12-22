@@ -1,0 +1,9 @@
+{
+  "id": "folia",
+  "skill": "paper-folia-scheduler",
+  "build": "paper-api",
+  "server": "folia",
+  "starts": 1,
+  "checks": 3,
+  "prompt": "Every 5 seconds, heal every online player who is not at full health by 2 health points (1 heart). The plugin must run on both Paper and Folia servers. Count how many of these 5-second healing rounds have run since the plugin was enabled and expose the count as `public int healRounds()` on the main plugin class (automated tests call it)."
+}

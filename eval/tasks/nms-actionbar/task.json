@@ -1,0 +1,14 @@
+{
+  "id": "nms-actionbar",
+  "skill": "nms-packet-sender",
+  "build": "paperweight",
+  "server": "paper",
+  "starts": 1,
+  "checks": 4,
+  "support": ["client"],
+  "prompt": "Using NMS directly (the Mojang-mapped server internals that paperweight userdev provides, not the Bukkit or Adventure API), send an action bar message to a player by building and sending the vanilla packet yourself. Expose `public void sendActionBar(org.bukkit.entity.Player player, String text)` on the main plugin class (automated tests call it).",
+  "static": [
+    { "id": "sends-vanilla-packet", "what": "builds ClientboundSetActionBarTextPacket itself", "in": "java", "require": "ClientboundSetActionBarTextPacket" },
+    { "id": "no-versioned-craftbukkit", "what": "no versioned CraftBukkit package (org.bukkit.craftbukkit.v1_x_Rx)", "in": "java", "forbid": "org\\.bukkit\\.craftbukkit\\.v\\d" }
+  ]
+}

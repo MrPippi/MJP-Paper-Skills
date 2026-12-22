@@ -21,7 +21,9 @@ NMS de baixo nível com os nomes oficiais da Mojang e Paper API pura, para qualq
 
 ---
 
-Ferramentas de programação com IA costumam errar detalhes em plugins do Paper: nomes de NMS desatualizados ou ofuscados, chamadas ao Bukkit a partir do Netty ou de threads assíncronas, APIs que mudaram entre versões. O MJP-Paper-Skills dá ao seu agente um guia validado no lugar. Cada skill é um `SKILL.md` com um modelo de código, a configuração de build, as regras de threads e os planos de contingência que o agente lê antes de escrever código.
+O MJP-Paper-Skills dá às ferramentas de programação com IA um guia validado para plugins do Paper: nomes atuais do NMS, as threads corretas e as diferenças de API entre versões. Os modelos menores são os que mais ganham. Na nossa própria avaliação, de pequena escala, o Claude Haiku 5.5 passou em 14 de 18 execuções com as skills e em 7 de 18 sem elas; o Claude Sonnet 5.6 passou em quase tudo nos dois casos (14 de 15 com, 15 de 15 sem), então, com um modelo desse nível, use as skills como código de referência verificado. Método e limites: [`eval/`](eval/RESULTS.md).
+
+Cada skill é um `SKILL.md` com um modelo de código, a configuração de build, as regras de threads e os planos de contingência que o agente lê antes de escrever código.
 
 ## Destaques
 
@@ -231,6 +233,7 @@ MJP-Paper-Skills/
 ├── scripts/                  # sincronização de references/, extração de modelos, sincronização do catálogo, verificações em servidor, canary do dev bundle
 ├── verify/                   # Projeto Gradle que compila os modelos extraídos para cada versão
 │   └── runtime/              # Cenários em servidor real: plugins de sondagem e verificações esperadas por skill
+├── eval/                     # Avaliação: as mesmas tarefas com e sem as skills, e os resultados
 ├── docs/paper-nms/           # Referência rápida da API do NMS
 ├── web/                      # Site de documentação em Next.js (exportação estática para o GitHub Pages)
 ├── CHANGELOG.md

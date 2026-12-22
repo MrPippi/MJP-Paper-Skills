@@ -1,0 +1,9 @@
+{
+  "id": "enchantment",
+  "skill": "paper-registry-events",
+  "build": "paper-api",
+  "server": "paper",
+  "starts": 1,
+  "checks": 7,
+  "prompt": "Add a new enchantment with key `evalplugin:lifesteal`. It has a maximum level of 3, can only be put on swords (not on bows or other items), cannot be combined with Smite, and players can get it from the enchanting table. When a player hits a living entity with a sword that has it, heal the player by 1 health point per enchantment level."
+}

@@ -33,6 +33,7 @@ MJP-Paper-Skills/
 │   ├── ci.yml                           ← PR：tsc + test + build（不部署）
 │   ├── skills-compile.yml               ← 範本對 26.3／1.21.11 編譯＋片段 import 檢查＋MockBukkit 測試（改到 Skills/、verify/、docs/paper-nms/ 時）
 │   ├── skills-canary.yml                ← 每週一：有更新的 Paper dev bundle（新 build 或下一版 beta）時先編譯一次，不擋 PR
+│   ├── skills-eval.yml                  ← 手動觸發：跑 eval/ 評測（使用 Claude 訂閱額度）
 │   └── skills-runtime.yml               ← 在真的 Paper（部分情境另跑 Folia）伺服器上跑 verify/runtime/ 的情境（改到涵蓋的技能時、每週一），不擋 PR
 ├── .claude/
 │   └── skills/                          ← Claude Code 執行時（48 個技能，與 Skills/ 同步）
@@ -58,10 +59,14 @@ MJP-Paper-Skills/
 │   ├── sync-catalog.mjs                 ← 依 registry 改寫各處技能數量／版本；--check 檢查網站頁、README 目錄、Skills Index
 │   ├── canary-bundle.mjs                ← 找出 Paper 最新 dev bundle（skills-canary.yml 用）
 │   ├── runtime-check.mjs                ← 下載 Paper／Folia 伺服器、跑 verify/runtime/ 情境並判讀結果（需 --accept-eula）
-│   └── lib/                             ← registry.mjs（不依賴 YAML 套件的 registry 讀取）、paper-server.mjs（下載與啟動伺服器）
+│   ├── eval-generate.mjs                ← 評測第 1 步：讓 AI 在有／無技能下各寫一次 eval/tasks/ 的題目
+│   ├── eval-score.mjs                   ← 評測第 2 步：編譯、靜態檢查、實機檢查並產生報告
+│   └── lib/                             ← registry.mjs（不依賴 YAML 套件的 registry 讀取）、paper-server.mjs（下載與啟動伺服器）、probe-log.mjs（判讀探測結果）、eval.mjs（評測題目與評分）
 ├── verify/                              ← Gradle 專案：對指定版本 dev bundle 編譯抽出的範本
+│   ├── eval/                            ← 評測插件與檢查插件的建置（eval.gradle）
 │   ├── mockbukkit/                      ← MockBukkit 測試用的資源（<技能 ID>/plugin.yml）
 │   └── runtime/                         ← 實機檢查：scenarios.json（情境）、probe/（Probe 基底類別）、support/（共用測試工具，client/ 為沒有網路的線上玩家 TestClient）、plugins/<名稱>/（探測插件與描述檔）
+├── eval/                                ← 技能效果評測：README.md（方法）、RESULTS.md（結果）、tasks/（題目與檢查）、workspace/（給 AI 的空白專案）
 ├── docs/
 │   └── paper-nms/                       ← NMS API 速查表（深度參考資料）
 │       ├── packets.md                   ← Clientbound/Serverbound 封包目錄

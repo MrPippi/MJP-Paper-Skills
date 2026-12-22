@@ -1,0 +1,9 @@
+{
+  "id": "recipes",
+  "skill": "paper-custom-recipes",
+  "build": "paper-api",
+  "server": "paper",
+  "starts": 1,
+  "checks": 7,
+  "prompt": "Add two custom crafting recipes. (1) A shaped recipe with key `evalplugin:trident` that crafts a trident: top row empty, prismarine shard, prismarine shard; middle row empty, blaze rod, prismarine shard; bottom row blaze rod, empty, empty. (2) A shapeless recipe with key `evalplugin:infused_bread` that turns 1 glow berries + 1 wheat into 2 bread. Both recipes must keep working for the whole time the server runs."
+}

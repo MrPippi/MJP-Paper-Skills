@@ -1,0 +1,9 @@
+{
+  "id": "food-item",
+  "skill": "paper-data-components",
+  "build": "paper-api",
+  "server": "paper",
+  "starts": 1,
+  "checks": 9,
+  "prompt": "Add a custom food item called \"Healing Apple\" (based on an apple). Eating it restores 4 hunger points and 2.4 saturation, takes 0.8 seconds, and works even when the player is not hungry. Other code must be able to tell a real Healing Apple from any other item, including an ordinary apple that a player renamed to \"Healing Apple\" in an anvil. Add these two public methods to the main plugin class (automated tests call them): `public org.bukkit.inventory.ItemStack createHealingApple()` and `public boolean isHealingApple(org.bukkit.inventory.ItemStack item)`."
+}
