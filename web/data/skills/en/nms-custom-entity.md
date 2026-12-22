@@ -66,6 +66,7 @@ public void onEntitiesLoad(EntitiesLoadEvent event) {   // it is saved as a plai
 
 ## Common Mistakes
 
+- To stop daylight burning, override `isSunBurnTick()` in the subclass and return `false`; `setShouldBurnInDay(false)` has no effect on 1.21.11 and 26.3
 - Nobody calls a static `createAttributes()` on the subclass, so those attributes never apply: use `getAttribute(...).setBaseValue(...)` in the constructor, then `setHealth(getMaxHealth())`
 - When the follow goal has a higher priority than the melee goal, both need `MOVE` and the entity only walks along, never attacks
 - The custom class is not saved: mark the entity in its PDC, swap it back in `EntitiesLoadEvent`, and handle already loaded chunks in `onEnable`

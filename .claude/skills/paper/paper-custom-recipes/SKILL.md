@@ -374,6 +374,7 @@ src/main/java/com/example/recipes/
 | Custom ingredients | `ExactChoice` compares the whole item; for "any item with my PDC id" check the ingredient in `PrepareItemCraftEvent` instead |
 | Keep enchantments on upgrade | `TransmuteRecipe` copies the input's components to the result; a shaped recipe would produce a fresh item |
 | Brewing input | The bottom slots match the `input` choice; an `ExactChoice` of an Awkward Potion only accepts that exact potion |
+| Recipe book tab | Crafting recipes: `CraftingBookCategory` has only `BUILDING`, `REDSTONE`, `EQUIPMENT` and `MISC`; food crafted in a grid uses `MISC`. `FOOD` exists only in `CookingBookCategory` (furnace, smoker, campfire: `FOOD`, `BLOCKS`, `MISC`) |
 | Recipe book | `discoverRecipes(keys)` on join; crafting works without it, the book just hides undiscovered recipes |
 | Cleanup | Remove every key on disable; a recipe left behind after the plugin is gone keeps producing items |
 | `/minecraft:reload` | Drops plugin recipes (crafting and brewing) and rebuilds from data packs; re-register in `ServerResourcesReloadedEvent` (`registerAll` and `Brewing#register` are idempotent) |

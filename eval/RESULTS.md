@@ -33,7 +33,8 @@ Runs of 2026-12-22 with Claude Code 2.1.355 and registry 7.12.0. How the tasks w
 
 ## Where the skills fell short
 
-Five runs failed although the agent had read the matching skill:
+Five runs failed although the agent had read the matching skill. All five skills were corrected afterwards
+(registry 7.12.1); the results above are from before that and have not been repeated:
 
 | Skill | What the code got wrong |
 |---|---|

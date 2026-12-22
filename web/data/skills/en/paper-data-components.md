@@ -51,6 +51,7 @@ item.unsetData(DataComponentTypes.FOOD);         // removes FOOD even though the
 
 ## Rules
 
+- `ItemStack#getPersistentDataContainer()` returns a read-only `PersistentDataContainerView`; write with `editPersistentDataContainer`
 - Recognize custom items by a PDC id, never by name, lore or model
 - Food needs both `FOOD` and `CONSUMABLE`
 - Use `ITEM_NAME` for the item's own name (not italic); `CUSTOM_NAME` is what anvils set

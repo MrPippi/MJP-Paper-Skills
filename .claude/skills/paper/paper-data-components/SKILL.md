@@ -105,6 +105,7 @@ public final class ItemIds {
         if (item == null || item.isEmpty()) {
             return null;
         }
+        // read-only PersistentDataContainerView, not a PersistentDataContainer; write through editPersistentDataContainer
         return item.getPersistentDataContainer().get(key, PersistentDataType.STRING);
     }
 
@@ -315,6 +316,7 @@ src/main/java/com/example/items/
 | Error | Cause | Fix |
 |------|------|------|
 | Custom food cannot be eaten | Only `FOOD` was set, or `CONSUMABLE` was unset | Set both `FOOD` and `CONSUMABLE` |
+| `PersistentDataContainerView cannot be converted to PersistentDataContainer` | `ItemStack#getPersistentDataContainer()` returns a read-only view | Read from it directly or declare the variable as `io.papermc.paper.persistence.PersistentDataContainerView`; write with `item.editPersistentDataContainer(pdc -> ...)` |
 | Item name is italic | `CUSTOM_NAME` (or `displayName` in meta) was used | Use `ITEM_NAME` for the base name |
 | `setData` changes vanish | An old `ItemMeta` instance was written back with `setItemMeta` after `setData` | Finish meta edits before `setData`; do not hold meta instances |
 | `resetData` did not remove the food from an apple | `resetData` restores the prototype, and apples have `FOOD` by default | Use `unsetData` to remove a prototype component |

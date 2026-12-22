@@ -60,6 +60,7 @@ target.damage(level, DamageSource.builder(bleed).withCausingEntity(attacker).wit
 - Bootstrap never throws: every handler catches and records problems, and `onEnable` reports them; there is no Bukkit server during `bootstrap()`
 - Keep every key in `ContentKeys` and never rename one after release (items and worlds store keys)
 - Implement enchantment effects in listeners, and skip your own follow-up damage to avoid loops
+- For swords only, use `ItemTypeTagKeys.SWORDS` (there is no `ENCHANTABLE_SWORD`); a tag that does not exist makes the registration fail
 - A custom `messageId` needs a `death.attack.<messageId>` translation from a resource pack
 - Runtime-verified on Paper 26.3 and 1.21.11: entries registered, tags still present after `/minecraft:reload`; Bleed dealt the full 6.0 to a zombie in full diamond armor, while the mob_attack control dealt 1.2
 

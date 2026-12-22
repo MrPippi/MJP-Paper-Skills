@@ -4,7 +4,7 @@ title: Paper Disposable World
 titleZh: 拋棄式世界與競技場重置
 description: Throw-away Paper worlds and resettable arenas - void generator, serial naming with a stale-data guard, async template copy with atomic rename, safe unload and delete, the 26.x dimensions storage layout, a pre-generated pool, and a budgeted in-place reset with residual-entity sweep.
 descriptionZh: 拋棄式世界與可重置競技場：虛空生成器、流水號命名與殘留資料守衛、非同步複製模板（暫存後原子改名）、安全卸載與刪除、26.x dimensions 存檔路徑、預產生池，以及預算式就地還原與殘留實體清掃。
-version: "1.2.0"
+version: "1.2.1"
 status: active
 category: paper-world
 categoryLabel: Paper 世界
@@ -25,7 +25,7 @@ triggerKeywords:
   - "暫時世界"
   - "temporary world"
   - "複製世界資料夾"
-updatedAt: "2026-12-18"
+updatedAt: "2026-12-22"
 githubPath: Skills/paper/paper-disposable-world/SKILL.md
 featured: false
 ---
@@ -92,6 +92,8 @@ cells.putIfAbsent(ChangeRecorder.key(block), block.getBlockData());   // 自行�
 block.setBlockData(original, false);          // 還原期間 ChangeRecorder 對該世界暫停記錄
 sweeper.sweepAll(world);   // 掉落物、箭、TNT 礦車、水晶等殘留實體
 ```
+
+> 26.x 主世界的 `getWorldPath()` 本身就是 `<主世界>/dimensions/minecraft/overworld`，不可在後面再接 `dimensions/minecraft`，否則刪除時找不到資料夾。
 
 ---
 

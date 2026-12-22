@@ -54,6 +54,7 @@ public void onResourcesReloaded(ServerResourcesReloadedEvent event) {
 
 - Recipe keys stay `<plugin>:<name>`; recipe books store them
 - Remove every key on disable; `discoverRecipes` on join so recipes appear in the recipe book
+- Crafting recipe categories are only `BUILDING`, `REDSTONE`, `EQUIPMENT` and `MISC`; food uses `MISC`. `FOOD` exists only in `CookingBookCategory` (furnaces)
 - `/minecraft:reload` rebuilds the recipe list from data packs and **drops plugin recipes** (crafting and brewing, observed on Paper 26.3); re-register in `ServerResourcesReloadedEvent`
 - Runtime-verified on Paper 26.3 and 1.21.11: the trident accepts a blaze rod handle, the transmute upgrade keeps Sharpness III and the custom name, a real brewing stand turned Awkward Potions + glow berries into Regeneration, and recipes return after reload
 

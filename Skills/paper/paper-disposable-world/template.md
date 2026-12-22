@@ -207,7 +207,9 @@ public final class WorldFolders {
 
     /**
      * Parent folder of every world's data folder: on 26.x the main world's {@code dimensions/minecraft} folder, on 1.21.11
-     * the world container. Call after the default worlds are loaded (any time from a normal {@code onEnable}).
+     * the world container. The main world's own {@code getWorldPath()} is already inside that folder
+     * ({@code <main world>/dimensions/minecraft/overworld}), so go up from it and never append {@code dimensions/minecraft}
+     * to it. Call after the default worlds are loaded (any time from a normal {@code onEnable}).
      */
     public static Path dataRoot(Server server) {
         Path main = server.getWorlds().get(0).getWorldPath().toAbsolutePath().normalize();

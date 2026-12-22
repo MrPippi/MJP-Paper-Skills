@@ -4,7 +4,7 @@ title: NMS Custom Entity
 titleZh: NMS 自定義實體
 description: Extend NMS Mob classes and override registerGoals() to add custom PathfinderGoal AI behavior for bosses, NPCs, or guards.
 descriptionZh: 繼承 NMS Mob 類別並覆寫 registerGoals()，加入自訂 PathfinderGoal 實現 Boss、NPC 或守衛的 AI 行為。
-version: "1.1.1"
+version: "1.1.2"
 status: active
 category: nms-entity
 categoryLabel: NMS 實體
@@ -18,7 +18,7 @@ triggerKeywords:
   - "自訂 mob"
   - "custom mob"
   - "entity goal"
-updatedAt: "2026-12-18"
+updatedAt: "2026-12-22"
 githubPath: Skills/nms/nms-custom-entity/SKILL.md
 featured: true
 ---
@@ -91,6 +91,7 @@ public void onEntitiesLoad(EntitiesLoadEvent event) {   // 存檔時是一般殭
 
 ## 常見錯誤
 
+- 不想在日照下燃燒：在子類別覆寫 `isSunBurnTick()` 回傳 `false`；`setShouldBurnInDay(false)` 在 1.21.11 與 26.3 沒有作用
 - 子類別的靜態 `createAttributes()` 沒有人會呼叫，屬性不會生效：在建構子用 `getAttribute(...).setBaseValue(...)`，再 `setHealth(getMaxHealth())`
 - 跟隨目標的優先序高於近戰時，兩者都需要 `MOVE`，實體只會跟著走、不會攻擊
 - 自定義類別不會存檔：以 PDC 標記，在 `EntitiesLoadEvent` 換回，並在 `onEnable` 處理已載入的區塊
