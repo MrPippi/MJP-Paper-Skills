@@ -1,5 +1,5 @@
-version: "7.12.0"
-updated: "2026-12-19"
+version: "7.12.1"
+updated: "2026-12-22"
 description: "MJP-Paper-Skills — Minecraft Paper Agent Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
 
 skills:
@@ -80,7 +80,7 @@ skills:
       - "packet listener"
 
   - id: nms-custom-entity
-    version: "1.1.1"
+    version: "1.1.2"
     status: active
     platform: paper-nms
     category: nms-entity
@@ -847,7 +847,7 @@ skills:
       - "pause_screen_additions"
 
   - id: paper-disposable-world
-    version: "1.2.0"
+    version: "1.2.1"
     status: active
     platform: paper-api
     category: paper-world
@@ -1254,7 +1254,7 @@ skills:
       - "SQLite 持久化"
 
   - id: paper-registry-events
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-gameplay
@@ -1295,7 +1295,7 @@ skills:
       - "LifecycleEvents.TAGS"
 
   - id: paper-data-components
-    version: "1.0.1"
+    version: "1.0.2"
     status: active
     platform: paper-api
     category: paper-gameplay
@@ -1334,7 +1334,7 @@ skills:
       - "matchesWithoutData"
 
   - id: paper-custom-recipes
-    version: "1.0.0"
+    version: "1.0.1"
     status: active
     platform: paper-api
     category: paper-gameplay

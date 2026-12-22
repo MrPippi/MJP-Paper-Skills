@@ -220,7 +220,7 @@
       "mc": ["26.3", "1.21.11"],
       "plugins": ["nms-probe"],
       "starts": 2,
-      "checks": 23
+      "checks": 24
     }
   ]
 }

@@ -364,6 +364,7 @@ src/main/resources/
 |------|------|
 | New entry vs. change | `compose()` adds entries; `entryAdd()` + `filter(key)` changes an existing one. `entryAdd` without a filter runs for every entry in the registry |
 | Supported vs. primary items | `supportedItems` = where the enchantment may exist (anvil, `/enchant`); `primaryItems` = where the enchanting table offers it. Both take tags from `event.getOrCreateTag(...)` |
+| Item tags to choose from | Swords only: `ItemTypeTagKeys.SWORDS`; swords and axes: `ENCHANTABLE_SHARP_WEAPON`; also `AXES`, `PICKAXES`, `ENCHANTABLE_BOW`, `ENCHANTABLE_MINING`, `ENCHANTABLE_ARMOR`... There is no `ENCHANTABLE_SWORD`. Use the constants, not a tag name built from a string |
 | Enchanting table / villagers / loot | Membership in `#in_enchanting_table`, `#tradeable`, `#non_treasure` / `#treasure`, `#on_random_loot`; add with `LifecycleEvents.TAGS.postFlatten(RegistryKey.ENCHANTMENT)` |
 | Damage type behavior | Armor, shields, knockback, fire immunity are tags (`DamageTypeTagKeys.BYPASSES_ARMOR`, `NO_KNOCKBACK`...); scaling and death message come from the builder |
 | Custom death message | `messageId("example.bleed")` → the client looks up `death.attack.example.bleed`; without a resource pack entry the raw key is shown |
@@ -377,6 +378,7 @@ src/main/resources/
 |------|------|------|
 | Plugin does not load, no `onEnable` | An exception escaped `bootstrap()` or a handler | Wrap every handler body like `guarded(...)`; report from `onEnable` |
 | `bootstrapper` ignored / handlers never run | Declared in `plugin.yml`, or the plugin is not a Paper plugin | Use `paper-plugin.yml` with `bootstrapper:` |
+| `IllegalStateException: Missing tag TagKey[minecraft:item / ...]` during bootstrap, the enchantment is not registered | The tag passed to `getOrCreateTag` does not exist (for example `minecraft:enchantable/sword`) | Use a constant from `ItemTypeTagKeys`, e.g. `SWORDS` |
 | Lookup returns `null` in `onEnable` | The handler failed, or the key namespace/path differs from the registered one | Share keys through `ContentKeys`; check the bootstrap problems logged at enable |
 | Enchantment exists (`/enchant` works) but never appears in the enchanting table | Not in `#in_enchanting_table`, or the item is not in `primaryItems` | Add the tag in `postFlatten`; check `primaryItems` |
 | Tag change gone after `/minecraft:reload` | Tags were changed outside the `TAGS` lifecycle event | Only change tags in `LifecycleEvents.TAGS`; it re-runs on every reload |

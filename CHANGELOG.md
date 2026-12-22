@@ -21,6 +21,14 @@
 - 8 種語言 README、網站常見問題與 `CLAUDE.md`：實機檢查已支援模擬的線上玩家與真的 MySQL／MariaDB，不再寫成只涵蓋「不需玩家在線」的行為
 - `CLAUDE.md`：目錄樹補上 `.claude/skills/paper/`，更正圖片與像素字型子集的大小
 
+### Fixed — 評測找到的 5 個技能缺口（registry 7.12.1）
+
+- `paper-custom-recipes` 1.0.1：合成配方的分類沒有 `FOOD`，食物用 `MISC`
+- `paper-data-components` 1.0.2：`ItemStack#getPersistentDataContainer()` 回傳唯讀的 `PersistentDataContainerView`
+- `paper-registry-events` 1.0.1：只限劍用 `ItemTypeTagKeys.SWORDS`；不存在的標籤會讓附魔註冊失敗
+- `paper-disposable-world` 1.2.1：26.x 主世界的 `getWorldPath()` 已在 `dimensions/minecraft/` 底下，不可再接一次
+- `nms-custom-entity` 1.1.2：日照燃燒要覆寫 `isSunBurnTick()`；`setShouldBurnInDay(false)` 在 1.21.11 與 26.3 沒有作用（實機檢查對照）
+
 ### Security
 
 - 網站的間接依賴 `semver` 7.8.5 → 7.8.6（GHSA-rfgr-cjwv-66j6，中度 ReDoS）

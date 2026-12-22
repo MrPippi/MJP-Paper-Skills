@@ -4,7 +4,7 @@ title: Paper Registry Events
 titleZh: Paper 註冊表事件
 description: Paper registry events - add custom enchantments and damage types from a PluginBootstrap, change vanilla entries with entryAdd, extend tags with LifecycleEvents.TAGS, and look everything up at runtime with RegistryAccess.
 descriptionZh: Paper 註冊表事件：在 PluginBootstrap 新增自訂附魔與傷害類型、用 entryAdd 修改原版項目、用 LifecycleEvents.TAGS 加入標籤，並在執行期以 RegistryAccess 取回。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-gameplay
 categoryLabel: Paper 玩法
@@ -19,7 +19,7 @@ triggerKeywords:
   - "registry modification"
   - "EnchantmentRegistryEntry"
   - "LifecycleEvents.TAGS"
-updatedAt: "2026-11-23"
+updatedAt: "2026-12-22"
 githubPath: Skills/paper/paper-registry-events/SKILL.md
 featured: false
 ---
@@ -86,6 +86,7 @@ target.damage(level, DamageSource.builder(bleed).withCausingEntity(attacker).wit
 - bootstrap 絕不拋例外：每個處理器都 catch、記錄，`onEnable` 再回報；`bootstrap()` 階段沒有 Bukkit 伺服器
 - 所有 key 集中在 `ContentKeys`，發佈後不可改名（物品與世界會存 key）
 - 附魔效果用監聽器實作；監聽器要略過自己的後續傷害，避免無限循環
+- 只限劍用 `ItemTypeTagKeys.SWORDS`（沒有 `ENCHANTABLE_SWORD`）；傳入不存在的標籤會讓附魔註冊失敗
 - 自訂 `messageId` 的死亡訊息需要資源包提供 `death.attack.<messageId>` 翻譯
 - 實機驗證（Paper 26.3、1.21.11）：附魔與傷害類型註冊成功、標籤在 `/minecraft:reload` 後仍在；流血對全套鑽石裝僵屍造成完整 6.0 傷害，對照組 mob_attack 只有 1.2
 

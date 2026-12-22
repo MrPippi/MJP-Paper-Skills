@@ -62,6 +62,8 @@ block.setBlockData(original, false);          // ChangeRecorder is paused for th
 sweeper.sweepAll(world);   // Leftover entities: dropped items, arrows, TNT minecarts, crystals, etc.
 ```
 
+> On 26.x the main world's `getWorldPath()` is itself `<main world>/dimensions/minecraft/overworld`: never append `dimensions/minecraft` to it, or deletions look for a folder that does not exist.
+
 ---
 
 ## Thread Safety

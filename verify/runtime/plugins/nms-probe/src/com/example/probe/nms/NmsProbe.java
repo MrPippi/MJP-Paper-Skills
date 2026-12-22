@@ -22,6 +22,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -29,6 +31,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
+import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
@@ -84,7 +87,7 @@ public final class NmsProbe extends Probe implements Listener {
                 log("custom zombies after restart " + zombies.size());
                 check("custom zombie is still the custom class after a restart", zombies.size() == 1
                         && ((CraftEntity) zombies.getFirst()).getHandle() instanceof CustomZombie);
-                finish();
+                daylight();
             });
             return;
         }
@@ -92,6 +95,45 @@ public final class NmsProbe extends Probe implements Listener {
         Files.writeString(marker, "x");
         generator(generators);
         zombie();
+    }
+
+    /** The fix the skill documents for mobs that burn in daylight, next to the API flag that does not help. */
+    private void daylight() {
+        world.setStorm(false);
+        world.setTime(6000L);
+        ServerLevel level = ((CraftWorld) world).getHandle();
+        TestClient.join(spawn, "Sunbather");                    // mobs far from every player hardly tick
+        CustomZombie plain = spawned(3);
+        CustomZombie flagged = spawned(8);
+        ((Zombie) flagged.getBukkitEntity()).setShouldBurnInDay(false);
+        @SuppressWarnings("unchecked")                               // the constant's class differs between the versions
+        var type = (EntityType<? extends net.minecraft.world.entity.monster.zombie.Zombie>) plain.getType();
+        CustomZombie overridden = new CustomZombie(type, level) {
+            @Override
+            public boolean isSunBurnTick() {
+                return false;
+            }
+        };
+        Location at = inSpawnChunk(12);
+        overridden.snapTo(at.getX(), at.getY(), at.getZ(), 0F, 0F);
+        overridden.setPersistenceRequired();
+        level.addFreshEntity(overridden);
+        later(200L, () -> {
+            log("fire ticks at noon: plain=" + plain.getRemainingFireTicks() + " setShouldBurnInDay(false)=" + flagged.getRemainingFireTicks()
+                    + " isSunBurnTick override=" + overridden.getRemainingFireTicks());
+            check("overriding isSunBurnTick stops the daylight burning", plain.getRemainingFireTicks() > 0
+                    && overridden.isAlive() && overridden.getRemainingFireTicks() <= 0);
+            finish();
+        });
+    }
+
+    private CustomZombie spawned(int x) {
+        return (CustomZombie) ((CraftEntity) EntitySpawner.spawnCustomZombie(inSpawnChunk(x))).getHandle();
+    }
+
+    /** In the chunk that has the plugin ticket; its neighbors do not tick entities by themselves. */
+    private Location inSpawnChunk(int x) {
+        return new Location(world, (spawn.getBlockX() >> 4 << 4) + x + 0.5, spawn.getY(), (spawn.getBlockZ() >> 4 << 4) + 12.5);
     }
 
     private void generator(CustomBlockEntities generators) {

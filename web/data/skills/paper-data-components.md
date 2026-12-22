@@ -4,7 +4,7 @@ title: Paper Data Components
 titleZh: Paper 資料元件
 description: Paper data component API - build and read item components without NMS (food, consumable effects, weapon stats, glider, equippable, tooltip, cooldown), set vs unset vs reset against the prototype, PDC item ids and matchesWithoutData comparisons.
 descriptionZh: Paper Data Component API：不用 NMS 讀寫物品元件（食物、可食用效果、武器屬性、滑翔、裝備、提示框、冷卻），分清 set／unset／reset 與原型預設值，用 PDC 標記自訂物品並以 matchesWithoutData 比對。
-version: "1.0.1"
+version: "1.0.2"
 status: active
 category: paper-gameplay
 categoryLabel: Paper 玩法
@@ -19,7 +19,7 @@ triggerKeywords:
   - "自訂食物"
   - "自訂武器"
   - "matchesWithoutData"
-updatedAt: "2026-12-18"
+updatedAt: "2026-12-22"
 githubPath: Skills/paper/paper-data-components/SKILL.md
 featured: false
 ---
@@ -77,6 +77,7 @@ item.unsetData(DataComponentTypes.FOOD);         // 連原型的 FOOD 也移除
 
 ## 規則
 
+- `ItemStack#getPersistentDataContainer()` 回傳唯讀的 `PersistentDataContainerView`，寫入要用 `editPersistentDataContainer`
 - 自訂物品一律用 PDC id 識別，不用名稱、說明或模型
 - 食物要同時設定 `FOOD` 與 `CONSUMABLE`
 - 物品本身的名稱用 `ITEM_NAME`（不是斜體）；`CUSTOM_NAME` 是鐵砧改名用的

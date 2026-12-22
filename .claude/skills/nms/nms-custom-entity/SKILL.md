@@ -309,6 +309,7 @@ src/main/java/com/example/
 | Entity disappears when no player is near | Not marked persistent | `zombie.setPersistenceRequired()` |
 | Custom AI is gone after a chunk reload or restart | The entity is saved as its vanilla type and loaded as the vanilla class | Register `CustomEntityReloader` and call `reloadAll` in `onEnable` |
 | Attributes have no effect | A static `createAttributes()` on the subclass is never called; attributes belong to the `EntityType` | Set the base values in the constructor, then `setHealth(getMaxHealth())` |
+| Zombie subclass burns in daylight | Vanilla burns every type in `#minecraft:burn_in_daylight` when `Mob#isSunBurnTick()` is true. `Zombie#setShouldBurnInDay(false)` does not prevent it on 1.21.11 and 26.3: nothing in the burn check reads that flag | Override it in the subclass: `@Override public boolean isSunBurnTick() { return false; }`, or cancel the plain `EntityCombustEvent` (not its `ByBlock` / `ByEntity` subclasses) |
 | Client shows a blank entity | Entity type does not exist on the client | Extend a vanilla type (such as `Zombie`) instead of creating a new `EntityType` |
 | `NullPointerException` in `registerGoals` | It uses a field of the subclass; the superclass constructor calls it before those are assigned | Add that goal in the constructor, after `super(...)` |
 | Vanilla goals still run | `super.registerGoals()` was called, or goals were added from outside | Do not call `super`, or clear first: `goalSelector.removeAllGoals(g -> true)` |

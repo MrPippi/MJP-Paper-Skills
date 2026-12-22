@@ -4,7 +4,7 @@ title: Paper Custom Recipes
 titleZh: Paper 自訂配方
 description: Paper custom recipes - shaped and shapeless crafting, ItemTypeChoice alternatives, TransmuteRecipe upgrades that keep enchantments, 26.3 BrewingRecipe (PotionMix on 1.21.11), batch registration with one resync and re-registration after /minecraft:reload.
 descriptionZh: Paper 自訂配方：有形狀／無形狀合成、ItemTypeChoice 多材料、TransmuteRecipe 升級保留附魔、26.3 BrewingRecipe（1.21.11 用 PotionMix）、批次註冊只同步一次，以及 /minecraft:reload 後重新註冊。
-version: "1.0.0"
+version: "1.0.1"
 status: active
 category: paper-gameplay
 categoryLabel: Paper 玩法
@@ -18,7 +18,7 @@ triggerKeywords:
   - "釀造配方"
   - "BrewingRecipe"
   - "addRecipes"
-updatedAt: "2026-11-23"
+updatedAt: "2026-12-22"
 githubPath: Skills/paper/paper-custom-recipes/SKILL.md
 featured: false
 ---
@@ -79,6 +79,7 @@ public void onResourcesReloaded(ServerResourcesReloadedEvent event) {
 
 - 配方 key 固定為 `<插件>:<名稱>`，玩家的配方書會記住 key
 - 停用時移除所有 key；加入時 `discoverRecipes` 才會出現在配方書
+- 合成配方的分類只有 `BUILDING`、`REDSTONE`、`EQUIPMENT`、`MISC`，食物用 `MISC`；`FOOD` 只在熔爐類的 `CookingBookCategory`
 - `/minecraft:reload` 會從資料包重建配方清單並**清掉插件配方**（合成與釀造皆然，Paper 26.3 實測），必須在 `ServerResourcesReloadedEvent` 重新註冊
 - 實機驗證（Paper 26.3、1.21.11）：三叉戟可用烈焰棒當握柄、Transmute 升級保留鋒利 III 與自訂名稱、真實釀造台把粗製藥水＋螢光莓釀成再生藥水、reload 後配方恢復
 
