@@ -35,6 +35,7 @@ import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.SpawnCategory;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -64,6 +65,7 @@ public final class NmsProbe extends Probe implements Listener {
     protected void start() throws Exception {
         getServer().getPluginManager().registerEvents(this, this);
         world = getServer().getWorlds().get(0);
+        world.setSpawnLimit(SpawnCategory.MONSTER, 0);       // at night, natural monsters can hurt the custom zombie before the restart
         world.setTime(18000L);
         spawn = world.getSpawnLocation().add(0.5, 0, 0.5);
         world.addPluginChunkTicket(spawn.getBlockX() >> 4, spawn.getBlockZ() >> 4, this);
@@ -82,12 +84,7 @@ public final class NmsProbe extends Probe implements Listener {
                 check("custom block keeps its class, owner and contents after a restart",
                         restored.filter(be -> be.getOwnerName().equals("Steve")).isPresent() && contents() == 3);
                 check("custom block still ticks after a restart", restored.filter(be -> be.getStoredEnergy() > 520).isPresent());
-                List<Zombie> zombies = world.getEntitiesByClass(Zombie.class).stream()
-                        .filter(z -> z.getPersistentDataContainer().has(new NamespacedKey("myplugin", "custom_entity"))).toList();
-                log("custom zombies after restart " + zombies.size());
-                check("custom zombie is still the custom class after a restart", zombies.size() == 1
-                        && ((CraftEntity) zombies.getFirst()).getHandle() instanceof CustomZombie);
-                daylight();
+                zombieAfterRestart(10);
             });
             return;
         }
@@ -95,6 +92,20 @@ public final class NmsProbe extends Probe implements Listener {
         Files.writeString(marker, "x");
         generator(generators);
         zombie();
+    }
+
+    /** Entities load separately from their chunk, on another thread: a slow machine gets a few more tries. */
+    private void zombieAfterRestart(int tries) {
+        List<Zombie> zombies = world.getEntitiesByClass(Zombie.class).stream()
+                .filter(z -> z.getPersistentDataContainer().has(new NamespacedKey("myplugin", "custom_entity"))).toList();
+        if (zombies.isEmpty() && tries > 0) {
+            later(20L, () -> zombieAfterRestart(tries - 1));
+            return;
+        }
+        log("custom zombies after restart " + zombies.size());
+        check("custom zombie is still the custom class after a restart", zombies.size() == 1
+                && ((CraftEntity) zombies.getFirst()).getHandle() instanceof CustomZombie);
+        daylight();
     }
 
     /** The fix the skill documents for mobs that burn in daylight, next to the API flag that does not help. */
@@ -158,7 +169,7 @@ public final class NmsProbe extends Probe implements Listener {
             check("custom zombie attacks the player it follows", attackers.contains(zombie.getUniqueId()));
             nbt(zombie, victim);
             victim.quit();
-            attributes();
+            attributes(zombie);
         });
     }
 
@@ -182,7 +193,7 @@ public final class NmsProbe extends Probe implements Listener {
         check("merging NBT into a player is rejected", rejected);
     }
 
-    private void attributes() {
+    private void attributes(LivingEntity zombie) {
         TestClient client = TestClient.join(spawn, "Buffed");
         AttributeUtil.addModifier(client.player(), Attributes.MOVEMENT_SPEED, ModifierBuilder.multiplyBase("probe", "speed_buff", 0.5));
         check("buff applies", AttributeUtil.getMovementSpeed(client.player()) > AttributeUtil.getBaseValue(client.player(), Attributes.MOVEMENT_SPEED));
@@ -207,11 +218,11 @@ public final class NmsProbe extends Probe implements Listener {
             log("boss bar packets " + packets);
             check("countdown boss bar is shown, updated and removed", packets >= 4);
             client.quit();
-            network();
+            network(zombie);
         });
     }
 
-    private void network() {
+    private void network(LivingEntity zombie) {
         TestClient client = TestClient.join(spawn, "Filtered");
         List<Class<?>> seen = new ArrayList<>();
         InterceptorManager manager = new InterceptorManager(getLogger(), PacketFilter.PASS, (player, packet) -> {
@@ -232,7 +243,7 @@ public final class NmsProbe extends Probe implements Listener {
                 manager.uninjectAll(getServer().getOnlinePlayers());
                 check("handlers are removed", client.channel().pipeline().get("myplugin_interceptor") == null);
                 cancelled(client);
-                bots();
+                bots(zombie);
             });
         });
     }
@@ -248,7 +259,7 @@ public final class NmsProbe extends Probe implements Listener {
         manager.uninject(client.player());
     }
 
-    private void bots() {
+    private void bots(LivingEntity zombie) {
         TestClient client = TestClient.join(spawn, "Viewer");
         BotService bots = new BotService(this);
         bots.spawn(spawn.clone().add(0, 0, 3), "LongPlayerName16_Bot", client.player());
@@ -257,6 +268,8 @@ public final class NmsProbe extends Probe implements Listener {
             check("a bot named after a 16-character player spawns", BotNames.forPlayer("LongPlayerName16").equals("LongPlayerNa_Bot")
                     && bots.spawn(spawn, BotNames.forPlayer("LongPlayerName16"), client.player()).isPresent() && client.connected());
             bots.shutdown();
+            log("custom zombie before the restart: alive=" + zombie.isValid() + " health=" + zombie.getHealth() + " last damage="
+                    + (zombie.getLastDamageCause() == null ? "none" : zombie.getLastDamageCause().getDamageSource()));
             finish();
         });
     }
