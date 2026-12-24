@@ -72,7 +72,7 @@ MJP Skills даёт ИИ-инструментам для программиро�
 | Установить для всех ваших проектов (напр. `~/.claude/skills/`) | добавьте `-g` к любой команде `add` |
 | Проверить обновления | `npx skills check` |
 | Обновить установленные навыки | `npx skills update` |
-| Установить опубликованную версию | `npx skills add MrPippi/MJP-Skills@v7.12.1 --skill paper-dialog-ui` |
+| Установить опубликованную версию | `npx skills add MrPippi/MJP-Skills@v7.13.0 --skill paper-dialog-ui` |
 | Удалить навык | `npx skills remove paper-dialog-ui` |
 
 Навыки не обновляются автоматически. `npx skills check` сравнивает Git-коммит из `skills-lock.json` с последним коммитом этого репозитория (а не номер версии), поэтому любой новый коммит в `main` считается обновлением. Чтобы использовать проверенную версию, устанавливайте из тега [релиза](https://github.com/MrPippi/MJP-Skills/releases).
