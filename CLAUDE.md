@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 MJP-Paper-Skills (Minecraft Paper Agent Skills) 是一套 Paper 插件開發的 Agent Skills 集合（開放的 `SKILL.md` 格式；目標使用者是任何 AI 編碼工具：Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI 等，不限 Claude），分兩個平台：
 
-> 專案原名 MJP-Claude-Skills，2026-10-09 改名。撰寫 README、網站文案時不要假設讀者使用 Claude Code；`.claude/skills/` 只是現成可複製的 Skills 資料夾。
+> 專案原名 MJP-Claude-Skills，2026-10-09 改名。給人看的名稱一律寫 **MJP Skills**（MJP = Minecraft Java Plugin）；`MJP-Paper-Skills` 只用在 repo 名稱、網址與安裝指令。撰寫 README、網站文案時不要假設讀者使用 Claude Code；`.claude/skills/` 只是現成可複製的 Skills 資料夾。
 
 - **NMS 技能**（`Skills/nms/`）：Paper NMS（net.minecraft.server）底層開發，需 Paperweight userdev
 - **Paper API 技能**（`Skills/paper/`）：純 Paper API（`paper-api` compileOnly），涵蓋 Dialog、SQLite、跨插件 API、軟依賴、封包過濾等插件集常見模式

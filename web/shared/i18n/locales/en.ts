@@ -63,7 +63,7 @@ export const en: Translations = {
   },
   docs: {
     overviewLabel: 'Docs',
-    overviewTitle: 'MJP Paper Skills docs',
+    overviewTitle: 'MJP Skills docs',
     overviewDescription: 'Installation, platform build setup, threading and naming concepts, all 48 skills, and the NMS API reference.',
     sections: { start: 'Get started', platforms: 'Platforms', concepts: 'Concepts', skills: 'Skills', reference: 'Reference' },
     sectionDescriptions: {

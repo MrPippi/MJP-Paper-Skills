@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { SITE_SHORT_NAME } from '@/config/site';
 import { getAllSkills, getSkillBySlug, SkillDetail } from '@/features/skills';
 
 interface Props {
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: skill.titleZh,
     description: skill.descriptionZh,
-    openGraph: { title: `${skill.titleZh} | MJP-Paper-Skills`, description: skill.descriptionZh },
+    openGraph: { title: `${skill.titleZh} | ${SITE_SHORT_NAME}`, description: skill.descriptionZh },
   };
 }
 
