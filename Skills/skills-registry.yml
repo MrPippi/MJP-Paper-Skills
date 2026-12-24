@@ -1,6 +1,6 @@
 version: "7.12.1"
 updated: "2026-12-22"
-description: "MJP-Paper-Skills — Minecraft Paper Agent Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
+description: "MJP Skills — Minecraft Java Plugin Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
 
 skills:
   - id: nms-packet-sender

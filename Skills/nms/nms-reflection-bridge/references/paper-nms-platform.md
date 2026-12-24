@@ -234,7 +234,7 @@ Each `SKILL.md` states its Spigot status in its version section. `nms-reflection
 | `nms-reflection-bridge` | Reflection without Paperweight |
 | `nms-version-adapter` | Multi-version adapter pattern |
 
-For common needs that do not require NMS (Dialog, SQLite, cross-plugin API, packet filtering, etc.), see [`Skills/paper-api/PLATFORM.md`](https://github.com/MrPippi/MJP-Paper-Skills/blob/main/Skills/paper-api/PLATFORM.md).
+For common needs that do not require NMS (Dialog, SQLite, cross-plugin API, packet filtering, etc.), see [`Skills/paper-api/PLATFORM.md`](https://github.com/MrPippi/MJP-Skills/blob/main/Skills/paper-api/PLATFORM.md).
 
 ---
 

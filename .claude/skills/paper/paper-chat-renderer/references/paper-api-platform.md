@@ -3,7 +3,7 @@
 # Paper API Platform / Paper API 平台
 
 Skills under `Skills/paper/` use only the **Paper API** (`paper-api` compileOnly); they need no Paperweight and never touch `net.minecraft` / `org.bukkit.craftbukkit`.
-When NMS is needed, use the skills in `Skills/nms/` and [`Skills/paper-nms/PLATFORM.md`](https://github.com/MrPippi/MJP-Paper-Skills/blob/main/Skills/paper-nms/PLATFORM.md) instead.
+When NMS is needed, use the skills in `Skills/nms/` and [`Skills/paper-nms/PLATFORM.md`](https://github.com/MrPippi/MJP-Skills/blob/main/Skills/paper-nms/PLATFORM.md) instead.
 
 - **MC versions**: **1.21.11** and **26.3** (both compile-verified; templates default to 26.3, differences are marked with an end-of-line `// @1.21.11:`; a block for one version only starts with `// @only <version>`)
 - **Java**: 1.21.11 → 21; 26.3 → 25

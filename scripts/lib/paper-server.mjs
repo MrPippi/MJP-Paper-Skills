@@ -16,7 +16,7 @@ const FILL_API = 'https://fill.papermc.io/v3/projects';
 /** Server software a scenario can run on (fill.papermc.io project ids). */
 export const SERVER_PROJECTS = ['paper', 'folia'];
 /** PaperMC asks API clients to identify themselves; no personal data. */
-const USER_AGENT = 'mjp-paper-skills-runtime-check/1.0 (+https://github.com/MrPippi/MJP-Paper-Skills)';
+const USER_AGENT = 'mjp-skills-runtime-check/1.0 (+https://github.com/MrPippi/MJP-Skills)';
 const PREPARED_DIRS = ['libraries', 'versions', 'cache'];
 
 /** The dev bundle verify/build.gradle pins for `mc`, e.g. 26.3.build.277-stable. */

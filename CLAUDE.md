@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What is This Repository
 
-MJP-Paper-Skills (Minecraft Paper Agent Skills) 是一套 Paper 插件開發的 Agent Skills 集合（開放的 `SKILL.md` 格式；目標使用者是任何 AI 編碼工具：Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI 等，不限 Claude），分兩個平台：
+MJP Skills（Minecraft Java Plugin Skills）是一套 Paper 插件開發的 Agent Skills 集合（開放的 `SKILL.md` 格式；目標使用者是任何 AI 編碼工具：Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI 等，不限 Claude），分兩個平台：
 
-> 專案原名 MJP-Claude-Skills，2026-10-09 改名。給人看的名稱一律寫 **MJP Skills**（MJP = Minecraft Java Plugin）；`MJP-Paper-Skills` 只用在 repo 名稱、網址與安裝指令。撰寫 README、網站文案時不要假設讀者使用 Claude Code；`.claude/skills/` 只是現成可複製的 Skills 資料夾。
+> 專案原名 MJP-Claude-Skills，2026-10-09 改為 MJP-Paper-Skills，2026-12-24 改為 MJP-Skills。給人看的名稱寫 **MJP Skills**（MJP = Minecraft Java Plugin）；`MJP-Skills` 用在 repo 名稱、網址與安裝指令。撰寫 README、網站文案時不要假設讀者使用 Claude Code；`.claude/skills/` 只是現成可複製的 Skills 資料夾。
 
 - **NMS 技能**（`Skills/nms/`）：Paper NMS（net.minecraft.server）底層開發，需 Paperweight userdev
 - **Paper API 技能**（`Skills/paper/`）：純 Paper API（`paper-api` compileOnly），涵蓋 Dialog、SQLite、跨插件 API、軟依賴、封包過濾等插件集常見模式
@@ -23,7 +23,7 @@ Web app（`web/`）保留供文件瀏覽；`web/data/skills/` 含全部 48 個�
 ### Repository Layout
 
 ```
-MJP-Paper-Skills/
+MJP-Skills/
 ├── CLAUDE.md                            ← 本檔（Claude Code 入口）
 ├── README.md                            ← 英文 README（翻譯來源）
 ├── README.{zh-TW,zh-CN,ja,ko,es,pt-BR,ru}.md ← 多語 README（修改 README.md 時同步更新）
@@ -397,7 +397,7 @@ npm run build         # 靜態匯出至 web/out/（robots.txt / sitemap.xml 由 
 
 1. **雙路徑同步**：`Skills/nms/`、`Skills/paper/`、`Skills/_shared/` 與 `.claude/skills/` 下對應目錄內容必須相同（`diff -rq Skills .claude/skills` 只應顯示 `Only in Skills: paper-api` 與 `Only in Skills: paper-nms`）。`skills-registry.yml` 兩份同理。
 
-2. **技能自給自足**：使用者可用 `npx skills add MrPippi/MJP-Paper-Skills --skill <id>` 單獨安裝技能，只會複製該技能資料夾。各技能需要的 `PLATFORM.md` 與 `_shared/*.md` 由 `scripts/sync-skill-references.mjs` 複製到 `<skill>/references/`（產生檔，不可手改）。修改 `Skills/paper-*/PLATFORM.md` 或 `Skills/_shared/` 後必須重跑腳本；`web/tests/skill-references.test.ts` 會以 `--check` 檢查。
+2. **技能自給自足**：使用者可用 `npx skills add MrPippi/MJP-Skills --skill <id>` 單獨安裝技能，只會複製該技能資料夾。各技能需要的 `PLATFORM.md` 與 `_shared/*.md` 由 `scripts/sync-skill-references.mjs` 複製到 `<skill>/references/`（產生檔，不可手改）。修改 `Skills/paper-*/PLATFORM.md` 或 `Skills/_shared/` 後必須重跑腳本；`web/tests/skill-references.test.ts` 會以 `--check` 檢查。
 
 3. **MC 版本**：所有技能範本必須同時對 Paper **1.21.11** 與 **26.3** 編譯驗證（CI `skills-compile.yml` 自動檢查）。預設寫 26.3 API；1.21.11 寫法不同的行在行尾加 `// @1.21.11: <替代程式碼>`，只適用單一版本的區塊第一行加 `// @only <版本>`（見 `Skills/paper-nms/PLATFORM.md`）。唯一例外是 `paper-world-clock`（API 只有 26.3）：registry 寫 `mc_versions: ["26.3"]`（抽取腳本會跳過其他版本）、網站 frontmatter 寫 `mcVersions: ["26.3"]`（技能頁顯示支援版本），區塊仍標 `// @only 26.3` 方便閱讀。
 

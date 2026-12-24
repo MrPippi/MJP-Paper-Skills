@@ -8,12 +8,12 @@
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
-[![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
-[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
+[![Skills compile](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml)
+[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Skills)](LICENSE)
 
-[**文件網站**](https://mrpippi.github.io/MJP-Paper-Skills) · [**技能目錄**](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills) · [**版本變更紀錄**](CHANGELOG.md)
+[**文件網站**](https://mrpippi.github.io/MJP-Skills) · [**技能目錄**](https://mrpippi.github.io/MJP-Skills/docs/skills) · [**版本變更紀錄**](CHANGELOG.md)
 
 [English](README.md) · 繁體中文 · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@
 
 ---
 
-MJP-Paper-Skills 為 AI 程式設計工具提供一套經過審核的 Paper 插件作法：目前的 NMS 名稱、正確的執行緒，以及各版本的 API 差異。較小的模型受益最多。在我們自己的小規模評測中，Claude Haiku 5.5 有技能時 18 次通過 14 次，沒有技能時通過 7 次；Claude Sonnet 5.6 兩種情況幾乎都通過（有技能 14/15，沒有技能 15/15），所以使用這個等級的模型時，請把技能當成經過檢查的參考程式碼。方法與限制見 [`eval/`](eval/RESULTS.md)。
+MJP Skills 為 AI 程式設計工具提供一套經過審核的 Paper 插件作法：目前的 NMS 名稱、正確的執行緒，以及各版本的 API 差異。較小的模型受益最多。在我們自己的小規模評測中，Claude Haiku 5.5 有技能時 18 次通過 14 次，沒有技能時通過 7 次；Claude Sonnet 5.6 兩種情況幾乎都通過（有技能 14/15，沒有技能 15/15），所以使用這個等級的模型時，請把技能當成經過檢查的參考程式碼。方法與限制見 [`eval/`](eval/RESULTS.md)。
 
 每個技能都是一份 `SKILL.md`，內含程式碼範本、建置設定、執行緒規則與失敗回退，代理會在撰寫程式碼前先讀取。
 
@@ -33,7 +33,7 @@ MJP-Paper-Skills 為 AI 程式設計工具提供一套經過審核的 Paper 插�
 - **執行緒安全的設計**：每個技能都會說明每次呼叫是在哪個執行緒執行（主執行緒、Netty IO 或非同步）。
 - **不限工具**：開放的 [Agent Skills](https://agentskills.io) 格式可搭配 Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI 等工具。
 - **兩條路線**：16 個處理底層工作的 NMS 技能，以及 32 個只需 `paper-api` 的 Paper API 技能。
-- **易讀的文件**：每個技能也發布於[文件網站](https://mrpippi.github.io/MJP-Paper-Skills)，提供英文與繁體中文版本。
+- **易讀的文件**：每個技能也發布於[文件網站](https://mrpippi.github.io/MJP-Skills)，提供英文與繁體中文版本。
 
 ## 目錄
 
@@ -56,7 +56,7 @@ MJP-Paper-Skills 為 AI 程式設計工具提供一套經過審核的 Paper 插�
 1. 在你的插件專案根目錄執行：
 
    ```bash
-   npx skills add MrPippi/MJP-Paper-Skills
+   npx skills add MrPippi/MJP-Skills
    ```
 
 2. 選擇要安裝的技能。CLI 會偵測你的 AI 工具（Claude Code、Codex、Cursor……），詢問要為哪些工具安裝，以及使用符號連結（建議）還是複製。
@@ -66,21 +66,21 @@ MJP-Paper-Skills 為 AI 程式設計工具提供一套經過審核的 Paper 插�
 
 | 目標 | 指令 |
 |------|---------|
-| 列出可用的技能 | `npx skills add MrPippi/MJP-Paper-Skills --list` |
-| 安裝單一技能 | `npx skills add MrPippi/MJP-Paper-Skills --skill paper-dialog-ui` |
-| 為指定工具安裝全部技能，不再詢問 | `npx skills add MrPippi/MJP-Paper-Skills --skill '*' -a claude-code codex -y` |
+| 列出可用的技能 | `npx skills add MrPippi/MJP-Skills --list` |
+| 安裝單一技能 | `npx skills add MrPippi/MJP-Skills --skill paper-dialog-ui` |
+| 為指定工具安裝全部技能，不再詢問 | `npx skills add MrPippi/MJP-Skills --skill '*' -a claude-code codex -y` |
 | 安裝到所有專案（例如 `~/.claude/skills/`） | 在任何 `add` 指令後加上 `-g` |
 | 檢查是否有更新 | `npx skills check` |
 | 更新已安裝的技能 | `npx skills update` |
-| 安裝已發佈的版本 | `npx skills add MrPippi/MJP-Paper-Skills@v7.12.1 --skill paper-dialog-ui` |
+| 安裝已發佈的版本 | `npx skills add MrPippi/MJP-Skills@v7.12.1 --skill paper-dialog-ui` |
 | 移除技能 | `npx skills remove paper-dialog-ui` |
 
-技能不會自動更新。`npx skills check` 比對的是 `skills-lock.json` 記錄的 Git commit 與本 repo 最新的 commit（不是版本號），所以 `main` 上任何新 commit 都會顯示為有更新。想使用測試過的版本，請從 [Release](https://github.com/MrPippi/MJP-Paper-Skills/releases) 的 tag 安裝。
+技能不會自動更新。`npx skills check` 比對的是 `skills-lock.json` 記錄的 Git commit 與本 repo 最新的 commit（不是版本號），所以 `main` 上任何新 commit 都會顯示為有更新。想使用測試過的版本，請從 [Release](https://github.com/MrPippi/MJP-Skills/releases) 的 tag 安裝。
 
 <details>
 <summary>手動安裝</summary>
 
-將 `MJP-Paper-Skills/.claude/skills/` 複製到你的 AI 工具載入技能的資料夾：
+將 `MJP-Skills/.claude/skills/` 複製到你的 AI 工具載入技能的資料夾：
 
 | 工具 | 常見專案路徑 |
 |------|---------------------|
@@ -90,8 +90,8 @@ MJP-Paper-Skills 為 AI 程式設計工具提供一套經過審核的 Paper 插�
 | GitHub Copilot | `.github/skills/` |
 
 ```bash
-git clone https://github.com/MrPippi/MJP-Paper-Skills.git
-cp -r MJP-Paper-Skills/.claude/skills .agents/skills   # adjust the target for your tool
+git clone https://github.com/MrPippi/MJP-Skills.git
+cp -r MJP-Skills/.claude/skills .agents/skills   # adjust the target for your tool
 ```
 
 </details>
@@ -121,7 +121,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## 技能目錄
 
-共 48 個技能，皆已針對 Paper 1.21.11 與 26.3 編譯驗證。可在[文件網站](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)依條件篩選並查看完整範本；機器可讀的索引為 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)。
+共 48 個技能，皆已針對 Paper 1.21.11 與 26.3 編譯驗證。可在[文件網站](https://mrpippi.github.io/MJP-Skills/docs/skills)依條件篩選並查看完整範本；機器可讀的索引為 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)。
 
 ### NMS（16 個技能，需要 Paperweight userdev）
 
@@ -221,7 +221,7 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 ## 倉庫結構
 
 ```text
-MJP-Paper-Skills/
+MJP-Skills/
 ├── .claude/skills/           # 可直接複製的技能資料夾（鏡像 Skills/，PLATFORM 資料夾除外）
 ├── Skills/                   # 技能的規範來源
 │   ├── skills-registry.yml   # 全部 48 個技能的索引（paper-nms + paper-api）

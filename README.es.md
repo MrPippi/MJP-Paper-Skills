@@ -8,12 +8,12 @@ NMS de bajo nivel con los nombres oficiales de Mojang y Paper API puro, para cua
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
-[![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
-[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
+[![Skills compile](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml)
+[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Skills)](LICENSE)
 
-[**Documentación**](https://mrpippi.github.io/MJP-Paper-Skills) · [**Catálogo de skills**](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills) · [**Registro de cambios**](CHANGELOG.md)
+[**Documentación**](https://mrpippi.github.io/MJP-Skills) · [**Catálogo de skills**](https://mrpippi.github.io/MJP-Skills/docs/skills) · [**Registro de cambios**](CHANGELOG.md)
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · Español · [Português (BR)](README.pt-BR.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@ NMS de bajo nivel con los nombres oficiales de Mojang y Paper API puro, para cua
 
 ---
 
-MJP-Paper-Skills da a las herramientas de programación con IA una guía contrastada para plugins de Paper: nombres de NMS actuales, los hilos correctos y las diferencias de API entre versiones. Los modelos más pequeños son los que más ganan. En nuestra propia evaluación, de tamaño reducido, Claude Haiku 5.5 superó 14 de 18 ejecuciones con los skills y 7 de 18 sin ellos; Claude Sonnet 5.6 superó casi todo en ambos casos (14 de 15 con ellos, 15 de 15 sin ellos), así que con un modelo de ese nivel conviene usar los skills como código de referencia comprobado. Método y límites: [`eval/`](eval/RESULTS.md).
+MJP Skills da a las herramientas de programación con IA una guía contrastada para plugins de Paper: nombres de NMS actuales, los hilos correctos y las diferencias de API entre versiones. Los modelos más pequeños son los que más ganan. En nuestra propia evaluación, de tamaño reducido, Claude Haiku 5.5 superó 14 de 18 ejecuciones con los skills y 7 de 18 sin ellos; Claude Sonnet 5.6 superó casi todo en ambos casos (14 de 15 con ellos, 15 de 15 sin ellos), así que con un modelo de ese nivel conviene usar los skills como código de referencia comprobado. Método y límites: [`eval/`](eval/RESULTS.md).
 
 Cada skill es un `SKILL.md` con una plantilla de código, la configuración de compilación, las reglas de hilos y las alternativas de respaldo que el agente lee antes de escribir código.
 
@@ -33,7 +33,7 @@ Cada skill es un `SKILL.md` con una plantilla de código, la configuración de c
 - **Seguro entre hilos por diseño**: cada skill indica en qué hilo se ejecuta cada llamada (principal, Netty IO o asíncrono).
 - **Independiente de la herramienta**: el formato abierto [Agent Skills](https://agentskills.io) funciona con Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI y más.
 - **Dos vertientes**: 16 skills de NMS para trabajo de bajo nivel y 32 skills de Paper API que solo necesitan `paper-api`.
-- **Documentación legible**: cada skill también se publica en el [sitio de documentación](https://mrpippi.github.io/MJP-Paper-Skills), en inglés y chino tradicional.
+- **Documentación legible**: cada skill también se publica en el [sitio de documentación](https://mrpippi.github.io/MJP-Skills), en inglés y chino tradicional.
 
 ## Contenido
 
@@ -56,7 +56,7 @@ La [CLI de skills](https://github.com/vercel-labs/skills) instala directamente d
 1. En la carpeta raíz de tu proyecto de plugin, ejecuta:
 
    ```bash
-   npx skills add MrPippi/MJP-Paper-Skills
+   npx skills add MrPippi/MJP-Skills
    ```
 
 2. Elige los skills que quieras. La CLI detecta tus herramientas de IA (Claude Code, Codex, Cursor, …) y te pregunta para cuáles instalar, y si usar enlaces simbólicos (recomendado) o copiar.
@@ -66,21 +66,21 @@ Cada skill incluye la configuración de compilación y las reglas de hilos que n
 
 | Objetivo | Comando |
 |------|---------|
-| Listar los skills disponibles | `npx skills add MrPippi/MJP-Paper-Skills --list` |
-| Instalar un skill | `npx skills add MrPippi/MJP-Paper-Skills --skill paper-dialog-ui` |
-| Instalar todo para herramientas concretas, sin preguntas | `npx skills add MrPippi/MJP-Paper-Skills --skill '*' -a claude-code codex -y` |
+| Listar los skills disponibles | `npx skills add MrPippi/MJP-Skills --list` |
+| Instalar un skill | `npx skills add MrPippi/MJP-Skills --skill paper-dialog-ui` |
+| Instalar todo para herramientas concretas, sin preguntas | `npx skills add MrPippi/MJP-Skills --skill '*' -a claude-code codex -y` |
 | Instalar para todos tus proyectos (p. ej. `~/.claude/skills/`) | añade `-g` a cualquier comando `add` |
 | Buscar actualizaciones | `npx skills check` |
 | Actualizar los skills instalados | `npx skills update` |
-| Instalar una versión publicada | `npx skills add MrPippi/MJP-Paper-Skills@v7.12.1 --skill paper-dialog-ui` |
+| Instalar una versión publicada | `npx skills add MrPippi/MJP-Skills@v7.12.1 --skill paper-dialog-ui` |
 | Eliminar un skill | `npx skills remove paper-dialog-ui` |
 
-Las actualizaciones no son automáticas. `npx skills check` compara el commit de Git guardado en `skills-lock.json` con el último commit de este repositorio (no el número de versión), así que cualquier commit nuevo en `main` aparece como actualización. Para usar una versión probada, instala desde la etiqueta de una [release](https://github.com/MrPippi/MJP-Paper-Skills/releases).
+Las actualizaciones no son automáticas. `npx skills check` compara el commit de Git guardado en `skills-lock.json` con el último commit de este repositorio (no el número de versión), así que cualquier commit nuevo en `main` aparece como actualización. Para usar una versión probada, instala desde la etiqueta de una [release](https://github.com/MrPippi/MJP-Skills/releases).
 
 <details>
 <summary>Instalación manual</summary>
 
-Copia `MJP-Paper-Skills/.claude/skills/` en la carpeta desde la que tu herramienta de IA carga los skills:
+Copia `MJP-Skills/.claude/skills/` en la carpeta desde la que tu herramienta de IA carga los skills:
 
 | Herramienta | Ruta de proyecto habitual |
 |------|---------------------|
@@ -90,8 +90,8 @@ Copia `MJP-Paper-Skills/.claude/skills/` en la carpeta desde la que tu herramien
 | GitHub Copilot | `.github/skills/` |
 
 ```bash
-git clone https://github.com/MrPippi/MJP-Paper-Skills.git
-cp -r MJP-Paper-Skills/.claude/skills .agents/skills   # adjust the target for your tool
+git clone https://github.com/MrPippi/MJP-Skills.git
+cp -r MJP-Skills/.claude/skills .agents/skills   # adjust the target for your tool
 ```
 
 </details>
@@ -121,7 +121,7 @@ Describe la funcionalidad con lenguaje natural. La herramienta compara tu petici
 
 ## Catálogo de skills
 
-48 skills, todos verificados por compilación con Paper 1.21.11 y 26.3. Explóralos con filtros y plantillas completas en el [sitio de documentación](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills); el índice legible por máquina es [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
+48 skills, todos verificados por compilación con Paper 1.21.11 y 26.3. Explóralos con filtros y plantillas completas en el [sitio de documentación](https://mrpippi.github.io/MJP-Skills/docs/skills); el índice legible por máquina es [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
 
 ### NMS (16 skills, requiere Paperweight userdev)
 
@@ -221,7 +221,7 @@ Las plantillas canónicas de `build.gradle` y `paper-plugin.yml` están en los d
 ## Estructura del repositorio
 
 ```text
-MJP-Paper-Skills/
+MJP-Skills/
 ├── .claude/skills/           # Carpeta de skills lista para copiar (refleja Skills/, salvo las carpetas PLATFORM)
 ├── Skills/                   # Fuentes canónicas de los skills
 │   ├── skills-registry.yml   # Índice de los 48 skills (paper-nms + paper-api)

@@ -2,7 +2,7 @@
 /**
  * Copies the shared docs each skill depends on (platform build setup, threading and
  * naming rules) into `<skill>/references/`, so a skill installed on its own
- * (e.g. `npx skills add MrPippi/MJP-Paper-Skills --skill <id>`) is self-contained.
+ * (e.g. `npx skills add MrPippi/MJP-Skills --skill <id>`) is self-contained.
  *
  * Which docs a platform's skills get comes from the registry (`platform_file` and `references`
  * of each entry under `platforms:`). Sources of truth stay in Skills/<platform>/ and Skills/_shared;
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { REPO_ROOT, readRegistry, skillsPath } from './lib/registry.mjs';
 
 export { REPO_ROOT };
-const GITHUB_BLOB = 'https://github.com/MrPippi/MJP-Paper-Skills/blob/main';
+const GITHUB_BLOB = 'https://github.com/MrPippi/MJP-Skills/blob/main';
 const PLATFORMS = readRegistry().platforms;
 
 /**
