@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [7.13.0] - 2026-12-24
+
 技能庫 registry 版本 `7.12.1` → `7.13.0`。共 49 個技能（NMS 16、Paper API 33）。
 
 ### Added — `paper-temporary-inventory`
