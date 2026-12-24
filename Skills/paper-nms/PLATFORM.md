@@ -1,6 +1,6 @@
 # Paper NMS Platform / Paper NMS 平台
 
-This platform defines the base build setup for Paper NMS development, using Paperweight userdev and official Mojang names (vanilla has no longer been obfuscated since Minecraft 26.1). All code produced by the MJP-Paper-Skills NMS skills targets this platform by default.
+This platform defines the base build setup for Paper NMS development, using Paperweight userdev and official Mojang names (vanilla has no longer been obfuscated since Minecraft 26.1). All code produced by the MJP Skills NMS skills targets this platform by default.
 
 - **MC versions**: **1.21.11** and **26.3** (both compile-verified; templates default to 26.3)
 - **Java**: 1.21.11 → 21; 26.3 → 25 (minimum for Paper 26.x)

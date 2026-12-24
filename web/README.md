@@ -1,6 +1,6 @@
-# MJP-Paper-Skills Web — Minecraft Paper Agent Skills 網站
+# MJP Skills Web — Minecraft Java Plugin Skills 網站
 
-MJP-Paper-Skills 官方網站，提供 Skills 瀏覽、搜尋與詳細頁功能。以 Next.js static export 產出 `out/`，部署於 GitHub Pages。
+MJP Skills 官方網站，提供 Skills 瀏覽、搜尋與詳細頁功能。以 Next.js static export 產出 `out/`，部署於 GitHub Pages。
 
 ## 需求
 

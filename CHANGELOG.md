@@ -5,6 +5,10 @@
 
 ## [Unreleased]
 
+### Changed — 網站顯示名稱
+
+- 網站的分頁標題、頁尾、文件標題與搜尋說明統一為 **MJP Skills — Minecraft Java Plugin Skills**，與 README 標題一致；repo 名稱、網址與安裝指令不變
+
 ## [7.12.1] - 2026-12-22
 
 技能庫 registry 版本 `7.12.0` → `7.12.1`。共 48 個技能（NMS 16、Paper API 32），沒有新增技能，範本程式碼的行為不變。

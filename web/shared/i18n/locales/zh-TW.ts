@@ -63,7 +63,7 @@ export const zhTW: Translations = {
   },
   docs: {
     overviewLabel: '文件',
-    overviewTitle: 'MJP Paper Skills 文件',
+    overviewTitle: 'MJP Skills 文件',
     overviewDescription: '安裝、平台建置設定、執行緒與命名概念、48 個 Skills，以及 NMS API 速查表。',
     sections: { start: '開始使用', platforms: '平台', concepts: '核心概念', skills: 'Skills', reference: '速查表' },
     sectionDescriptions: {
