@@ -2,7 +2,9 @@
 
 Runs of 2026-12-22 with Claude Code 2.1.355 and registry 7.12.0. How the tasks work: [`README.md`](README.md).
 
-**The skills clearly helped the smaller model and did not measurably help the larger one.**
+**On the first nine tasks the skills clearly helped the smaller model and did not measurably help the larger one.** On a
+tenth, taken from bugs in a real project, they decided the result for the larger models too: see
+[A task from a real project](#a-task-from-a-real-project).
 
 | Model | Tasks | With skills | Without skills |
 |---|---|---|---|
@@ -30,6 +32,28 @@ Runs of 2026-12-22 with Claude Code 2.1.355 and registry 7.12.0. How the tasks w
   also solved without skills. Sonnet always used the matching skill.
 - The skills cost more: the average Sonnet run was about twice as expensive with them, the average Haiku run
   about 1.7 times.
+
+## A task from a real project
+
+Runs of 2026-12-24 with the skills of registry 7.13.0. The first nine tasks were made up. This one, `kit-editor`, comes from the
+history of a real plugin project, where items were lost again and again while players edited a kit in their own inventory. The skill
+`paper-temporary-inventory` was written after the runs without skills, and the bar for keeping it, 5 of 6 passed runs, was set before the
+runs with it.
+
+| Request | Skills | Claude Opus 5.6 | Claude Sonnet 5.6 |
+|---|---|---|---|
+| The feature in everyday words (the task as it is now) | none | 0/3 | 0/3 |
+| The same, with all skills installed | yes | **3/3** | **3/3** |
+| The same plus one sentence: items must never be lost or duplicated, whatever happens | none | 3/3 | 3/3 |
+
+- **One bug decided it.** All six failing plugins kept the player's real items in a file of their own and deleted it when editing ended. If
+  the server saves the player during editing and is killed soon after, the player file still holds the kit and the real items are gone. They
+  passed 14 or 15 of the 16 checks; one of them also let kit items out through the cursor and the crafting grid.
+- **The models can do it, they just need the hint.** One sentence in the request had the same effect as the skill. A skill is worth it
+  when nobody thinks of that sentence.
+- The agents found the skill by themselves in all six runs. Cost per run rose from $0.61 to $0.65 (Opus) and from $0.14 to $0.23 (Sonnet).
+- **Limits.** Three runs per cell, one task, and the author of the skill also wrote the checks. The crash has to hit a short moment, so the
+  bug is rare; it costs a player the whole inventory when it does.
 
 ## Where the skills fell short
 

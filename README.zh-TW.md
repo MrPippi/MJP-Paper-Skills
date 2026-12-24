@@ -8,7 +8,7 @@
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-49-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Skills)](LICENSE)
@@ -21,7 +21,7 @@
 
 ---
 
-MJP Skills 為 AI 程式設計工具提供一套經過審核的 Paper 插件作法：目前的 NMS 名稱、正確的執行緒，以及各版本的 API 差異。較小的模型受益最多。在我們自己的小規模評測中，Claude Haiku 5.5 有技能時 18 次通過 14 次，沒有技能時通過 7 次；Claude Sonnet 5.6 兩種情況幾乎都通過（有技能 14/15，沒有技能 15/15），所以使用這個等級的模型時，請把技能當成經過檢查的參考程式碼。方法與限制見 [`eval/`](eval/RESULTS.md)。
+MJP Skills 為 AI 程式設計工具提供一套經過審核的 Paper 插件作法：目前的 NMS 名稱、正確的執行緒，以及各版本的 API 差異。較小的模型受益最多。在我們自己的小規模評測中，Claude Haiku 5.5 有技能時 18 次通過 14 次，沒有技能時通過 7 次；Claude Sonnet 5.6 兩種情況幾乎都通過（有技能 14/15，沒有技能 15/15），所以使用這個等級的模型時，請把技能當成經過檢查的參考程式碼。較強的模型也有一個受益的例子：以平常的說法要求做 Kit 編輯器時，Claude Opus 5.6 與 Sonnet 5.6 有技能時 6 次全部通過，沒有技能時 0 次，每次都敗在同一個少見、但會讓玩家失去物品的當機情況。方法與限制見 [`eval/`](eval/RESULTS.md)。
 
 每個技能都是一份 `SKILL.md`，內含程式碼範本、建置設定、執行緒規則與失敗回退，代理會在撰寫程式碼前先讀取。
 
@@ -32,7 +32,7 @@ MJP Skills 為 AI 程式設計工具提供一套經過審核的 Paper 插件作�
 - **Mojang 官方名稱**：NMS 程式碼使用 Paperweight userdev，以及 Minecraft 自 26.1 起以未混淆形式發行的名稱。
 - **執行緒安全的設計**：每個技能都會說明每次呼叫是在哪個執行緒執行（主執行緒、Netty IO 或非同步）。
 - **不限工具**：開放的 [Agent Skills](https://agentskills.io) 格式可搭配 Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI 等工具。
-- **兩條路線**：16 個處理底層工作的 NMS 技能，以及 32 個只需 `paper-api` 的 Paper API 技能。
+- **兩條路線**：16 個處理底層工作的 NMS 技能，以及 33 個只需 `paper-api` 的 Paper API 技能。
 - **易讀的文件**：每個技能也發布於[文件網站](https://mrpippi.github.io/MJP-Skills)，提供英文與繁體中文版本。
 
 ## 目錄
@@ -121,7 +121,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## 技能目錄
 
-共 48 個技能，皆已針對 Paper 1.21.11 與 26.3 編譯驗證。可在[文件網站](https://mrpippi.github.io/MJP-Skills/docs/skills)依條件篩選並查看完整範本；機器可讀的索引為 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)。
+共 49 個技能，皆已針對 Paper 1.21.11 與 26.3 編譯驗證。可在[文件網站](https://mrpippi.github.io/MJP-Skills/docs/skills)依條件篩選並查看完整範本；機器可讀的索引為 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)。
 
 ### NMS（16 個技能，需要 Paperweight userdev）
 
@@ -144,7 +144,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 橋接 | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | 不依賴 Paperweight、以反射存取 NMS |
 | 橋接 | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | 支援多版本 NMS 的 Adapter 模式 |
 
-### Paper API（32 個技能，只需 `paper-api`）
+### Paper API（33 個技能，只需 `paper-api`）
 
 | 類別 | 技能 | 功能 |
 |----------|-------|--------------|
@@ -156,6 +156,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 資料 | [`paper-config-lang`](Skills/paper/paper-config-lang/SKILL.md) | 不可變設定物件、設定檔版本管理與 MiniMessage 語言檔 |
 | 資料 | [`paper-datapack-bundling`](Skills/paper/paper-datapack-bundling/SKILL.md) | 資料包放在插件 jar 內，由 bootstrapper 啟用 |
 | 資料 | [`paper-item-storage`](Skills/paper/paper-item-storage/SKILL.md) | 物品序列化、個人倉庫與背包，不遺失也不複製物品 |
+| 資料 | [`paper-temporary-inventory`](Skills/paper/paper-temporary-inventory/SKILL.md) | 暫時換掉玩家背包（Kit 編輯器、競技場發裝），斷線、死亡、當機後都能歸還真實物品 |
 | 整合 | [`paper-service-api`](Skills/paper/paper-service-api/SKILL.md) | 透過 ServicesManager 提供跨插件 API |
 | 整合 | [`paper-softdepend-hook`](Skills/paper/paper-softdepend-hook/SKILL.md) | Vault 與 PlaceholderAPI 的軟依賴 Hook |
 | 整合 | [`paper-embedded-http`](Skills/paper/paper-embedded-http/SKILL.md) | 綁定 localhost、附限流的內嵌 JSON HTTP API |
@@ -224,12 +225,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 MJP-Skills/
 ├── .claude/skills/           # 可直接複製的技能資料夾（鏡像 Skills/，PLATFORM 資料夾除外）
 ├── Skills/                   # 技能的規範來源
-│   ├── skills-registry.yml   # 全部 48 個技能的索引（paper-nms + paper-api）
+│   ├── skills-registry.yml   # 全部 49 個技能的索引（paper-nms + paper-api）
 │   ├── _shared/              # 所有技能共用的執行緒與命名規則
 │   ├── paper-nms/PLATFORM.md # NMS build.gradle / paper-plugin.yml 範本、版本對照表
 │   ├── paper-api/PLATFORM.md # Paper API 建置設定、軟依賴座標
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/（16 個 NMS 技能）
-│   └── paper/<skill-id>/     # SKILL.md（長範本另有 template.md）+ examples.md + references/（32 個 Paper API 技能）
+│   └── paper/<skill-id>/     # SKILL.md（長範本另有 template.md）+ examples.md + references/（33 個 Paper API 技能）
 ├── scripts/                  # references/ 同步、範本擷取、目錄同步、實機檢查、dev bundle canary
 ├── verify/                   # 為各版本編譯所擷取範本的 Gradle 專案
 │   └── runtime/              # 實機情境：各技能的探測插件與預期檢查項目

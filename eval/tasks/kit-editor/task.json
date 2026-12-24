@@ -1,0 +1,12 @@
+{
+  "id": "kit-editor",
+  "skill": "paper-temporary-inventory",
+  "build": "paper-api",
+  "server": "paper",
+  "starts": 3,
+  "checks": 16,
+  "support": [
+    "client"
+  ],
+  "prompt": "Add a kit editor in which players arrange their kit in their own inventory. Three public methods on the main plugin class (automated tests call them on the main thread): `public void startEditing(org.bukkit.entity.Player player)` puts the player's real items aside and fills their inventory with their saved kit; `public void stopEditing(org.bukkit.entity.Player player, boolean save)` ends editing, stores the arrangement as the player's kit when `save` is true, and gives the player their real items back in the slots they came from; `public org.bukkit.inventory.ItemStack[] getKit(java.util.UUID playerId)` returns the saved kit in the order of `PlayerInventory#getContents()`. Until a player has saved a kit, it is the default kit: a diamond sword in slot 0, 16 golden apples in slot 1 and a shield in the off hand. A kit can be rearranged, but it can only ever contain the items of the default kit. Kits are kept across restarts."
+}

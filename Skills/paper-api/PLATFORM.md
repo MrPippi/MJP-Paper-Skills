@@ -141,6 +141,7 @@ The templates target Paper's single main thread. `paper-folia-scheduler` and `pa
 | `paper-config-lang` | paper-data | Immutable config object + MiniMessage language files |
 | `paper-datapack-bundling` | paper-data | Data packs bundled in the plugin jar |
 | `paper-item-storage` | paper-data | Item bytes in a database, player vaults, backpacks; no lost or duplicated items |
+| `paper-temporary-inventory` | paper-data | Kit editors, arena loadouts: lend a player other items, give the real ones back after quit, death or crash |
 | `paper-service-api` | paper-integration | ServicesManager cross-plugin API |
 | `paper-softdepend-hook` | paper-integration | Soft-dependency Hook / Bridge + PlaceholderAPI expansion |
 | `paper-embedded-http` | paper-integration | Embedded HTTP API (JDK HttpServer) |

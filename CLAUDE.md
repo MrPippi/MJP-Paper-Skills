@@ -18,7 +18,7 @@ MJP Skills（Minecraft Java Plugin Skills）是一套 Paper 插件開發的 Agen
 執行時目錄：**`.claude/skills/`**（Claude Code 專用）
 規範來源：**`Skills/`**（authoritative source，與 `.claude/skills/` 內容相同）
 
-Web app（`web/`）保留供文件瀏覽；`web/data/skills/` 含全部 48 個技能頁面。
+Web app（`web/`）保留供文件瀏覽；`web/data/skills/` 含全部 49 個技能頁面。
 
 ### Repository Layout
 
@@ -36,13 +36,13 @@ MJP-Skills/
 │   ├── skills-eval.yml                  ← 手動觸發：跑 eval/ 評測（使用 Claude 訂閱額度）
 │   └── skills-runtime.yml               ← 在真的 Paper（部分情境另跑 Folia）伺服器上跑 verify/runtime/ 的情境（改到涵蓋的技能時、每週一），不擋 PR
 ├── .claude/
-│   └── skills/                          ← Claude Code 執行時（48 個技能，與 Skills/ 同步）
+│   └── skills/                          ← Claude Code 執行時（49 個技能，與 Skills/ 同步）
 │       ├── skills-registry.yml          ← 與 Skills/ 相同
 │       ├── _shared/
 │       ├── nms/
 │       └── paper/
 ├── Skills/                              ← Canonical source
-│   ├── skills-registry.yml              ← v7.12.1，48 個技能（paper-nms + paper-api）
+│   ├── skills-registry.yml              ← v7.13.0，49 個技能（paper-nms + paper-api）
 │   ├── _shared/
 │   │   ├── nms-threading.md
 │   │   ├── nms-obfuscation.md
@@ -74,7 +74,7 @@ MJP-Skills/
 │       ├── network.md                   ← Netty pipeline 結構與執行緒模型
 │       └── bukkit-nms-bridge.md         ← Bukkit ↔ NMS 橋接轉換表
 └── web/                                 ← Next.js 文件站
-    └── data/skills/                     ← 48 個技能 .md（已完整）
+    └── data/skills/                     ← 49 個技能 .md（已完整）
 ```
 
 ---
@@ -116,7 +116,7 @@ MJP-Skills/
 
 ## Skills Index
 
-所有技能以 `Skills/skills-registry.yml`（v7.12.1）為準（共 48 個：NMS 16 個、Paper API 32 個）。✅ = 已同步至 `.claude/skills/`。
+所有技能以 `Skills/skills-registry.yml`（v7.13.0）為準（共 49 個：NMS 16 個、Paper API 33 個）。✅ = 已同步至 `.claude/skills/`。
 
 **NMS 技能**（`platform: paper-nms`，`Skills/nms/`）
 
@@ -151,6 +151,7 @@ MJP-Skills/
 | `paper-config-lang` | paper-data | 不可變設定物件、config-version、MiniMessage 語言檔 | ✅ |
 | `paper-datapack-bundling` | paper-data | 插件 jar 內附資料包（DATAPACK_DISCOVERY、自動啟用、pack.mcmeta 版本範圍） | ✅ |
 | `paper-item-storage` | paper-data | 物品序列化與個人倉庫／背包：共用介面防複製、存檔失敗重試、資料損壞時拒絕開啟 | ✅ |
+| `paper-temporary-inventory` | paper-data | 暫時取走玩家背包並安全歸還（Kit 編輯器、競技場發裝）：真實物品存玩家 PDC、斷線／死亡／當機不遺失不複製 | ✅ |
 | `paper-service-api` | paper-integration | ServicesManager 跨插件 API（只加不改、容忍版本落差） | ✅ |
 | `paper-softdepend-hook` | paper-integration | 軟依賴 Hook／Bridge、Vault、PlaceholderAPI expansion | ✅ |
 | `paper-embedded-http` | paper-integration | 內嵌 JDK HttpServer JSON API（127.0.0.1、限流、快照） | ✅ |
@@ -311,7 +312,7 @@ Paper API 技能（`Skills/paper/`）使用相同結構，差異：`name: paper-
 
 ## Web App (`web/`)
 
-Next.js 16 靜態匯出至 `web/out/`。`web/data/skills/` 含全部 48 個技能（每個一個 `.md`）。
+Next.js 16 靜態匯出至 `web/out/`。`web/data/skills/` 含全部 49 個技能（每個一個 `.md`）。
 
 ```bash
 cd web

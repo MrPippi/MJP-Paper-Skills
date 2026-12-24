@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+技能庫 registry 版本 `7.12.1` → `7.13.0`。共 49 個技能（NMS 16、Paper API 33）。
+
+### Added — `paper-temporary-inventory`
+
+- 暫時取走玩家背包並安全歸還（Kit 編輯器、競技場與小遊戲發裝）：真實物品存進玩家自己的 PDC，與背包一起存檔，斷線、死亡、關服、當機都不遺失或複製
+- 題材來自實際插件專案中反覆出現的問題。以平常的說法提出需求時，Claude Opus 5.6 與 Sonnet 5.6 沒有技能 0/6、有技能 6/6（`eval/RESULTS.md`）
+- 評測新增 `kit-editor` 題目；實機檢查新增 `temporary-inventory` 情境（18 項，26.3 與 1.21.11）；`TestClient.rejoin` 以玩家存檔重新登入
+
 ### Changed — 專案更名為 MJP-Skills
 
 - repo 由 `MrPippi/MJP-Paper-Skills` 改為 `MrPippi/MJP-Skills`；舊的 GitHub 網址會自動轉址

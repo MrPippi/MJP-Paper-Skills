@@ -141,6 +141,7 @@ Paper 自 2024-12-13 硬分叉後不再引入新的 Spigot API，因此 Spigot �
 | `paper-config-lang` | paper-data | 不可變設定物件 + MiniMessage 語言檔 |
 | `paper-datapack-bundling` | paper-data | 插件 jar 內附資料包 |
 | `paper-item-storage` | paper-data | 物品位元組存資料庫、個人倉庫、背包，不遺失不複製 |
+| `paper-temporary-inventory` | paper-data | Kit 編輯器、競技場發裝：暫時換掉背包，斷線、死亡、當機後歸還真實物品 |
 | `paper-service-api` | paper-integration | ServicesManager 跨插件 API |
 | `paper-softdepend-hook` | paper-integration | 軟依賴 Hook／Bridge + PlaceholderAPI expansion |
 | `paper-embedded-http` | paper-integration | 內嵌 HTTP API（JDK HttpServer） |

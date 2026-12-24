@@ -27,7 +27,7 @@ export const zhTW: Translations = {
     titleLead: '一句話，',
     titleAccent: '寫出 Paper 插件。',
     heroDescription:
-      '48 個專為 Paper 插件開發打造的 AI Agent Skills，Claude Code、Codex、Cursor、Copilot 都能用 —— 從 NMS 封包、Netty 攔截、自定義實體，到 Dialog、SQLite、跨插件 API 與 PvP 玩法。每個範本都對 1.21.11 與 26.3 實際編譯驗證。',
+      '49 個專為 Paper 插件開發打造的 AI Agent Skills，Claude Code、Codex、Cursor、Copilot 都能用 —— 從 NMS 封包、Netty 攔截、自定義實體，到 Dialog、SQLite、跨插件 API 與 PvP 玩法。每個範本都對 1.21.11 與 26.3 實際編譯驗證。',
     ctaPrimary: '開始使用',
     ctaSecondary: '瀏覽 Skills',
     statsSkills: 'Skills',
@@ -64,7 +64,7 @@ export const zhTW: Translations = {
   docs: {
     overviewLabel: '文件',
     overviewTitle: 'MJP Skills 文件',
-    overviewDescription: '安裝、平台建置設定、執行緒與命名概念、48 個 Skills，以及 NMS API 速查表。',
+    overviewDescription: '安裝、平台建置設定、執行緒與命名概念、49 個 Skills，以及 NMS API 速查表。',
     sections: { start: '開始使用', platforms: '平台', concepts: '核心概念', skills: 'Skills', reference: '速查表' },
     sectionDescriptions: {
       start: '安裝 Skills、觸發方式與常見問題。',
@@ -149,7 +149,7 @@ export const zhTW: Translations = {
       },
       {
         q: '技能真的能讓產生的程式碼更好嗎？',
-        a: '要看模型。在我們自己的小規模測試中，Claude Haiku 5.5 有技能時 18 次通過 14 次，沒有技能時通過 7 次。Claude Sonnet 5.6 有技能時通過 14/15，沒有技能時通過 15/15，看不出效果，所以使用這個等級的模型時，請把技能當成經過檢查的參考程式碼。方法、結果與限制在儲存庫的 eval 資料夾。',
+        a: '要看模型。在我們自己的小規模測試中，Claude Haiku 5.5 有技能時 18 次通過 14 次，沒有技能時通過 7 次。Claude Sonnet 5.6 有技能時通過 14/15，沒有技能時通過 15/15，看不出效果，所以使用這個等級的模型時，請把技能當成經過檢查的參考程式碼。強的模型也有用得到的例子：以平常的說法要求做 Kit 編輯器時，Opus 5.6 與 Sonnet 5.6 有技能時 6 次全部通過，沒有技能時 0 次，都是因為同一個少見、會失去物品的當機。方法、結果與限制在儲存庫的 eval 資料夾。',
       },
       {
         q: '支援哪些 Minecraft 版本？',

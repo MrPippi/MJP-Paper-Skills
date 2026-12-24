@@ -31,6 +31,7 @@
     "scoreboard-probe": { "templates": "paper/paper-scoreboard/examples", "support": ["client"], "include": ["com/example/board", "com/example/probe"] },
     "guard-probe": { "templates": "paper/paper-mob-goals/examples", "support": ["client"], "include": ["com/example/guard", "com/example/probe"] },
     "vault-probe": { "templates": "paper/paper-item-storage/examples", "support": ["client"], "include": ["com/example/vault", "com/example/probe"] },
+    "loan-probe": { "templates": "paper/paper-temporary-inventory/examples", "support": ["client"], "include": ["com/example/loan", "com/example/probe"] },
     "mysql-probe": { "templates": "paper/paper-mysql-pool/examples", "include": ["com/example/coins", "com/example/probe"] },
     "nms-probe": { "templates": ["nms/nms-custom-entity/skill", "nms/nms-attribute-modifier/skill", "nms/nms-nbt-manipulation/skill", "nms/nms-scoreboard/skill", "nms/nms-packet-interceptor/skill", "nms/nms-fake-player/skill", "nms/nms-boss-event/examples", "nms/nms-block-entity/skill"], "support": ["client"], "include": ["com/example/entities", "com/example/rpg", "com/example/nbt", "com/example/display", "com/example/network", "com/example/bot", "com/example/block", "com/example/probe"] }
   },
@@ -204,6 +205,14 @@
       "plugins": ["vault-probe"],
       "starts": 2,
       "checks": 21
+    },
+    {
+      "id": "temporary-inventory",
+      "skills": ["paper-temporary-inventory"],
+      "mc": ["26.3", "1.21.11"],
+      "plugins": ["loan-probe"],
+      "starts": 3,
+      "checks": 18
     },
     {
       "id": "mysql-pool",

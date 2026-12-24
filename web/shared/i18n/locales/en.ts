@@ -27,7 +27,7 @@ export const en: Translations = {
     titleLead: 'One prompt.',
     titleAccent: 'A working Paper plugin.',
     heroDescription:
-      '48 agent skills built for Paper plugin development, for Claude Code, Codex, Cursor, Copilot and more — from NMS packets, Netty interception and custom entities to Dialogs, SQLite, cross-plugin APIs and PvP gameplay. Every template is compile-verified against 1.21.11 and 26.3.',
+      '49 agent skills built for Paper plugin development, for Claude Code, Codex, Cursor, Copilot and more — from NMS packets, Netty interception and custom entities to Dialogs, SQLite, cross-plugin APIs and PvP gameplay. Every template is compile-verified against 1.21.11 and 26.3.',
     ctaPrimary: 'Get started',
     ctaSecondary: 'Browse skills',
     statsSkills: 'Skills',
@@ -64,7 +64,7 @@ export const en: Translations = {
   docs: {
     overviewLabel: 'Docs',
     overviewTitle: 'MJP Skills docs',
-    overviewDescription: 'Installation, platform build setup, threading and naming concepts, all 48 skills, and the NMS API reference.',
+    overviewDescription: 'Installation, platform build setup, threading and naming concepts, all 49 skills, and the NMS API reference.',
     sections: { start: 'Get started', platforms: 'Platforms', concepts: 'Concepts', skills: 'Skills', reference: 'Reference' },
     sectionDescriptions: {
       start: 'Install the skills, trigger them, and FAQ.',
@@ -149,7 +149,7 @@ export const en: Translations = {
       },
       {
         q: 'Do the skills make the generated code better?',
-        a: 'It depends on the model. In our own small evaluation, Claude Haiku 5.5 passed 14 of 18 runs with the skills and 7 of 18 without. Claude Sonnet 5.6 passed almost everything either way (14 of 15 with, 15 of 15 without), and the skills made each run more expensive. With a model of that level, treat them as checked reference code. The method, results and limits are in the eval folder of the repository.',
+        a: 'It depends on the model. In our own small evaluation, Claude Haiku 5.5 passed 14 of 18 runs with the skills and 7 of 18 without. Claude Sonnet 5.6 passed almost everything either way (14 of 15 with, 15 of 15 without), and the skills made each run more expensive. With a model of that level, treat them as checked reference code. One case where stronger models gained too: for a kit editor requested in everyday words, Opus 5.6 and Sonnet 5.6 passed 6 of 6 runs with the skill and 0 of 6 without, always because of the same rare crash that loses items. The method, results and limits are in the eval folder of the repository.',
       },
       {
         q: 'Which Minecraft versions are supported?',
