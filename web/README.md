@@ -51,7 +51,7 @@ npm run dev
 
 | 變數 | 說明 | 預設值 |
 |------|------|--------|
-| `NEXT_PUBLIC_SITE_URL` | 網站正式 URL（SEO、sitemap 用） | `https://mrpippi.github.io/MJP-Paper-Skills`（見 `config/site.ts`） |
+| `NEXT_PUBLIC_SITE_URL` | 網站正式 URL（SEO、sitemap 用） | `https://mrpippi.github.io/MJP-Skills`（見 `config/site.ts`） |
 
 本機需要時可建立 `.env.local` 設定上述變數。
 

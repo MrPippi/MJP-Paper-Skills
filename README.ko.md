@@ -8,12 +8,12 @@
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
-[![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
-[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
+[![Skills compile](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml)
+[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Skills)](LICENSE)
 
-[**문서**](https://mrpippi.github.io/MJP-Paper-Skills) · [**스킬 카탈로그**](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills) · [**변경 이력**](CHANGELOG.md)
+[**문서**](https://mrpippi.github.io/MJP-Skills) · [**스킬 카탈로그**](https://mrpippi.github.io/MJP-Skills/docs/skills) · [**변경 이력**](CHANGELOG.md)
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · 한국어 · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@
 
 ---
 
-MJP-Paper-Skills는 AI 코딩 도구에 Paper 플러그인 개발을 위한 검증된 플레이북을 제공합니다. 현재 NMS 이름, 올바른 스레드, 버전별 API 차이를 다룹니다. 작은 모델일수록 효과가 큽니다. 자체적으로 진행한 소규모 평가에서 Claude Haiku 5.5는 스킬이 있을 때 18회 중 14회, 없을 때 7회 통과했습니다. Claude Sonnet 5.6은 어느 쪽이든 거의 모두 통과했으므로(스킬 있음 14/15, 없음 15/15), 이 수준의 모델에서는 스킬을 검증된 참고 코드로 활용하세요. 방법과 한계는 [`eval/`](eval/RESULTS.md)에 있습니다.
+MJP Skills는 AI 코딩 도구에 Paper 플러그인 개발을 위한 검증된 플레이북을 제공합니다. 현재 NMS 이름, 올바른 스레드, 버전별 API 차이를 다룹니다. 작은 모델일수록 효과가 큽니다. 자체적으로 진행한 소규모 평가에서 Claude Haiku 5.5는 스킬이 있을 때 18회 중 14회, 없을 때 7회 통과했습니다. Claude Sonnet 5.6은 어느 쪽이든 거의 모두 통과했으므로(스킬 있음 14/15, 없음 15/15), 이 수준의 모델에서는 스킬을 검증된 참고 코드로 활용하세요. 방법과 한계는 [`eval/`](eval/RESULTS.md)에 있습니다.
 
 각 스킬은 코드 템플릿, 빌드 설정, 스레딩 규칙, 폴백을 담은 `SKILL.md`이며, 에이전트는 코드를 작성하기 전에 이를 읽습니다.
 
@@ -33,7 +33,7 @@ MJP-Paper-Skills는 AI 코딩 도구에 Paper 플러그인 개발을 위한 검�
 - **스레드 안전 설계**: 각 스킬은 모든 호출이 어느 스레드(메인, Netty IO, 비동기)에서 실행되는지 명시합니다.
 - **도구에 종속되지 않음**: 개방형 [Agent Skills](https://agentskills.io) 형식은 Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI 등에서 동작합니다.
 - **두 가지 트랙**: 저수준 작업을 위한 NMS 스킬 16개와 `paper-api`만 필요한 Paper API 스킬 32개가 있습니다.
-- **읽기 쉬운 문서**: 모든 스킬은 [문서 사이트](https://mrpippi.github.io/MJP-Paper-Skills)에도 게시되어 있으며, 영어와 중국어 번체로 제공됩니다.
+- **읽기 쉬운 문서**: 모든 스킬은 [문서 사이트](https://mrpippi.github.io/MJP-Skills)에도 게시되어 있으며, 영어와 중국어 번체로 제공됩니다.
 
 ## 목차
 
@@ -56,7 +56,7 @@ MJP-Paper-Skills는 AI 코딩 도구에 Paper 플러그인 개발을 위한 검�
 1. 플러그인 프로젝트의 루트 폴더에서 다음을 실행합니다.
 
    ```bash
-   npx skills add MrPippi/MJP-Paper-Skills
+   npx skills add MrPippi/MJP-Skills
    ```
 
 2. 설치할 스킬을 고릅니다. CLI가 AI 도구(Claude Code, Codex, Cursor 등)를 감지하고, 어떤 도구용으로 설치할지와 심볼릭 링크(권장) 또는 복사 중 무엇을 쓸지 묻습니다.
@@ -66,21 +66,21 @@ MJP-Paper-Skills는 AI 코딩 도구에 Paper 플러그인 개발을 위한 검�
 
 | 목표 | 명령 |
 |------|---------|
-| 사용 가능한 스킬 목록 보기 | `npx skills add MrPippi/MJP-Paper-Skills --list` |
-| 스킬 하나 설치 | `npx skills add MrPippi/MJP-Paper-Skills --skill paper-dialog-ui` |
-| 지정한 도구용으로 전체를 프롬프트 없이 설치 | `npx skills add MrPippi/MJP-Paper-Skills --skill '*' -a claude-code codex -y` |
+| 사용 가능한 스킬 목록 보기 | `npx skills add MrPippi/MJP-Skills --list` |
+| 스킬 하나 설치 | `npx skills add MrPippi/MJP-Skills --skill paper-dialog-ui` |
+| 지정한 도구용으로 전체를 프롬프트 없이 설치 | `npx skills add MrPippi/MJP-Skills --skill '*' -a claude-code codex -y` |
 | 모든 프로젝트용으로 설치 (예: `~/.claude/skills/`) | 어떤 `add` 명령에든 `-g`를 추가 |
 | 업데이트 확인 | `npx skills check` |
 | 설치된 스킬 업데이트 | `npx skills update` |
-| 릴리스 버전 설치 | `npx skills add MrPippi/MJP-Paper-Skills@v7.12.1 --skill paper-dialog-ui` |
+| 릴리스 버전 설치 | `npx skills add MrPippi/MJP-Skills@v7.12.1 --skill paper-dialog-ui` |
 | 스킬 제거 | `npx skills remove paper-dialog-ui` |
 
-스킬은 자동으로 업데이트되지 않습니다. `npx skills check`는 `skills-lock.json`에 기록된 Git 커밋과 이 저장소의 최신 커밋(버전 번호가 아님)을 비교하므로 `main`의 새 커밋은 모두 업데이트로 표시됩니다. 검증된 버전을 쓰려면 [릴리스](https://github.com/MrPippi/MJP-Paper-Skills/releases) 태그에서 설치하세요.
+스킬은 자동으로 업데이트되지 않습니다. `npx skills check`는 `skills-lock.json`에 기록된 Git 커밋과 이 저장소의 최신 커밋(버전 번호가 아님)을 비교하므로 `main`의 새 커밋은 모두 업데이트로 표시됩니다. 검증된 버전을 쓰려면 [릴리스](https://github.com/MrPippi/MJP-Skills/releases) 태그에서 설치하세요.
 
 <details>
 <summary>수동 설치</summary>
 
-`MJP-Paper-Skills/.claude/skills/`를 AI 도구가 스킬을 불러오는 폴더로 복사합니다.
+`MJP-Skills/.claude/skills/`를 AI 도구가 스킬을 불러오는 폴더로 복사합니다.
 
 | 도구 | 일반적인 프로젝트 경로 |
 |------|---------------------|
@@ -90,8 +90,8 @@ MJP-Paper-Skills는 AI 코딩 도구에 Paper 플러그인 개발을 위한 검�
 | GitHub Copilot | `.github/skills/` |
 
 ```bash
-git clone https://github.com/MrPippi/MJP-Paper-Skills.git
-cp -r MJP-Paper-Skills/.claude/skills .agents/skills   # adjust the target for your tool
+git clone https://github.com/MrPippi/MJP-Skills.git
+cp -r MJP-Skills/.claude/skills .agents/skills   # adjust the target for your tool
 ```
 
 </details>
@@ -121,7 +121,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## 스킬 카탈로그
 
-48개의 스킬은 모두 Paper 1.21.11과 26.3를 대상으로 컴파일 검증되었습니다. 필터와 전체 템플릿은 [문서 사이트](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)에서 확인할 수 있으며, 기계가 읽을 수 있는 색인은 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)입니다.
+48개의 스킬은 모두 Paper 1.21.11과 26.3를 대상으로 컴파일 검증되었습니다. 필터와 전체 템플릿은 [문서 사이트](https://mrpippi.github.io/MJP-Skills/docs/skills)에서 확인할 수 있으며, 기계가 읽을 수 있는 색인은 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)입니다.
 
 ### NMS (스킬 16개, Paperweight userdev 필요)
 
@@ -221,7 +221,7 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 ## 저장소 구조
 
 ```text
-MJP-Paper-Skills/
+MJP-Skills/
 ├── .claude/skills/           # 바로 복사해 쓸 수 있는 스킬 폴더 (PLATFORM 폴더를 제외하고 Skills/를 미러링)
 ├── Skills/                   # 표준 스킬 소스
 │   ├── skills-registry.yml   # 전체 48개 스킬 색인 (paper-nms + paper-api)

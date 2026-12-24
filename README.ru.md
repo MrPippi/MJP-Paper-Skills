@@ -8,12 +8,12 @@
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
-[![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
-[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
+[![Skills compile](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml)
+[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Skills)](LICENSE)
 
-[**Документация**](https://mrpippi.github.io/MJP-Paper-Skills) · [**Каталог навыков**](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills) · [**Журнал изменений**](CHANGELOG.md)
+[**Документация**](https://mrpippi.github.io/MJP-Skills) · [**Каталог навыков**](https://mrpippi.github.io/MJP-Skills/docs/skills) · [**Журнал изменений**](CHANGELOG.md)
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · Русский
 
@@ -21,7 +21,7 @@
 
 ---
 
-MJP-Paper-Skills даёт ИИ-инструментам для программирования проверенное руководство по плагинам Paper: актуальные названия NMS, правильные потоки и различия API между версиями. Больше всего выигрывают небольшие модели. В нашей собственной небольшой оценке Claude Haiku 5.5 прошёл 14 из 18 запусков с навыками и 7 из 18 без них; Claude Sonnet 5.6 прошёл почти всё в обоих случаях (14 из 15 с навыками, 15 из 15 без них), поэтому с моделью такого уровня используйте навыки как проверенный справочный код. Метод и ограничения: [`eval/`](eval/RESULTS.md).
+MJP Skills даёт ИИ-инструментам для программирования проверенное руководство по плагинам Paper: актуальные названия NMS, правильные потоки и различия API между версиями. Больше всего выигрывают небольшие модели. В нашей собственной небольшой оценке Claude Haiku 5.5 прошёл 14 из 18 запусков с навыками и 7 из 18 без них; Claude Sonnet 5.6 прошёл почти всё в обоих случаях (14 из 15 с навыками, 15 из 15 без них), поэтому с моделью такого уровня используйте навыки как проверенный справочный код. Метод и ограничения: [`eval/`](eval/RESULTS.md).
 
 Каждый навык — это файл `SKILL.md` с шаблоном кода, настройкой сборки, правилами работы с потоками и запасными вариантами, который агент читает перед написанием кода.
 
@@ -33,7 +33,7 @@ MJP-Paper-Skills даёт ИИ-инструментам для программ�
 - **Потокобезопасность по умолчанию**: каждый навык указывает, в каком потоке выполняется каждый вызов (основной, Netty IO или асинхронный).
 - **Не привязано к инструменту**: открытый формат [Agent Skills](https://agentskills.io) работает с Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI и другими.
 - **Два направления**: 16 навыков NMS для низкоуровневой работы и 32 навыков Paper API, которым нужен только `paper-api`.
-- **Удобная документация**: каждый навык также опубликован на [сайте документации](https://mrpippi.github.io/MJP-Paper-Skills) на английском и традиционном китайском.
+- **Удобная документация**: каждый навык также опубликован на [сайте документации](https://mrpippi.github.io/MJP-Skills) на английском и традиционном китайском.
 
 ## Содержание
 
@@ -56,7 +56,7 @@ MJP-Paper-Skills даёт ИИ-инструментам для программ�
 1. В корневой папке вашего проекта плагина выполните:
 
    ```bash
-   npx skills add MrPippi/MJP-Paper-Skills
+   npx skills add MrPippi/MJP-Skills
    ```
 
 2. Выберите нужные навыки. CLI определяет ваши ИИ-инструменты (Claude Code, Codex, Cursor, …) и спрашивает, для каких из них установить, а также использовать ли символические ссылки (рекомендуется) или копирование.
@@ -66,21 +66,21 @@ MJP-Paper-Skills даёт ИИ-инструментам для программ�
 
 | Цель | Команда |
 |------|---------|
-| Показать доступные навыки | `npx skills add MrPippi/MJP-Paper-Skills --list` |
-| Установить один навык | `npx skills add MrPippi/MJP-Paper-Skills --skill paper-dialog-ui` |
-| Установить всё для выбранных инструментов, без запросов | `npx skills add MrPippi/MJP-Paper-Skills --skill '*' -a claude-code codex -y` |
+| Показать доступные навыки | `npx skills add MrPippi/MJP-Skills --list` |
+| Установить один навык | `npx skills add MrPippi/MJP-Skills --skill paper-dialog-ui` |
+| Установить всё для выбранных инструментов, без запросов | `npx skills add MrPippi/MJP-Skills --skill '*' -a claude-code codex -y` |
 | Установить для всех ваших проектов (напр. `~/.claude/skills/`) | добавьте `-g` к любой команде `add` |
 | Проверить обновления | `npx skills check` |
 | Обновить установленные навыки | `npx skills update` |
-| Установить опубликованную версию | `npx skills add MrPippi/MJP-Paper-Skills@v7.12.1 --skill paper-dialog-ui` |
+| Установить опубликованную версию | `npx skills add MrPippi/MJP-Skills@v7.12.1 --skill paper-dialog-ui` |
 | Удалить навык | `npx skills remove paper-dialog-ui` |
 
-Навыки не обновляются автоматически. `npx skills check` сравнивает Git-коммит из `skills-lock.json` с последним коммитом этого репозитория (а не номер версии), поэтому любой новый коммит в `main` считается обновлением. Чтобы использовать проверенную версию, устанавливайте из тега [релиза](https://github.com/MrPippi/MJP-Paper-Skills/releases).
+Навыки не обновляются автоматически. `npx skills check` сравнивает Git-коммит из `skills-lock.json` с последним коммитом этого репозитория (а не номер версии), поэтому любой новый коммит в `main` считается обновлением. Чтобы использовать проверенную версию, устанавливайте из тега [релиза](https://github.com/MrPippi/MJP-Skills/releases).
 
 <details>
 <summary>Ручная установка</summary>
 
-Скопируйте `MJP-Paper-Skills/.claude/skills/` в папку, из которой ваш ИИ-инструмент загружает навыки:
+Скопируйте `MJP-Skills/.claude/skills/` в папку, из которой ваш ИИ-инструмент загружает навыки:
 
 | Инструмент | Типичный путь в проекте |
 |------|---------------------|
@@ -90,8 +90,8 @@ MJP-Paper-Skills даёт ИИ-инструментам для программ�
 | GitHub Copilot | `.github/skills/` |
 
 ```bash
-git clone https://github.com/MrPippi/MJP-Paper-Skills.git
-cp -r MJP-Paper-Skills/.claude/skills .agents/skills   # adjust the target for your tool
+git clone https://github.com/MrPippi/MJP-Skills.git
+cp -r MJP-Skills/.claude/skills .agents/skills   # adjust the target for your tool
 ```
 
 </details>
@@ -121,7 +121,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## Каталог навыков
 
-48 навыков, все с проверенной компиляцией на Paper 1.21.11 и 26.3. Просматривайте их с фильтрами и полными шаблонами на [сайте документации](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills); машиночитаемый индекс — [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
+48 навыков, все с проверенной компиляцией на Paper 1.21.11 и 26.3. Просматривайте их с фильтрами и полными шаблонами на [сайте документации](https://mrpippi.github.io/MJP-Skills/docs/skills); машиночитаемый индекс — [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
 
 ### NMS (16 навыков, требуется Paperweight userdev)
 
@@ -221,7 +221,7 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 ## Структура репозитория
 
 ```text
-MJP-Paper-Skills/
+MJP-Skills/
 ├── .claude/skills/           # Готовая для копирования папка навыков (зеркало Skills/, кроме папок PLATFORM)
 ├── Skills/                   # Канонические исходники навыков
 │   ├── skills-registry.yml   # Индекс всех 48 навыков (paper-nms + paper-api)

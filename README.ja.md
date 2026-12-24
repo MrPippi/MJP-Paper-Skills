@@ -8,12 +8,12 @@ Mojang 公式名称を使う低レベルな NMS と純粋な Paper API に対応
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
-[![Skills compile](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Paper-Skills/actions/workflows/skills-compile.yml)
-[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Paper-Skills)](LICENSE)
+[![Skills compile](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml)
+[![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Skills)](LICENSE)
 
-[**ドキュメント**](https://mrpippi.github.io/MJP-Paper-Skills) · [**スキルカタログ**](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills) · [**変更履歴**](CHANGELOG.md)
+[**ドキュメント**](https://mrpippi.github.io/MJP-Skills) · [**スキルカタログ**](https://mrpippi.github.io/MJP-Skills/docs/skills) · [**変更履歴**](CHANGELOG.md)
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · 日本語 · [한국어](README.ko.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@ Mojang 公式名称を使う低レベルな NMS と純粋な Paper API に対応
 
 ---
 
-MJP-Paper-Skills は、Paper プラグイン開発のための検証済みプレイブックを AI コーディングツールに提供します。現行の NMS 名称、正しいスレッド、バージョン間の API の違いを扱います。効果が大きいのは小型のモデルです。私たちが行った小規模な評価では、Claude Haiku 5.5 はスキルありで 18 回中 14 回、スキルなしで 7 回合格しました。Claude Sonnet 5.6 はどちらでもほぼすべて合格したため（スキルあり 14/15、スキルなし 15/15）、このクラスのモデルでは、スキルを検証済みの参考コードとしてお使いください。方法と限界は [`eval/`](eval/RESULTS.md) にあります。
+MJP Skills は、Paper プラグイン開発のための検証済みプレイブックを AI コーディングツールに提供します。現行の NMS 名称、正しいスレッド、バージョン間の API の違いを扱います。効果が大きいのは小型のモデルです。私たちが行った小規模な評価では、Claude Haiku 5.5 はスキルありで 18 回中 14 回、スキルなしで 7 回合格しました。Claude Sonnet 5.6 はどちらでもほぼすべて合格したため（スキルあり 14/15、スキルなし 15/15）、このクラスのモデルでは、スキルを検証済みの参考コードとしてお使いください。方法と限界は [`eval/`](eval/RESULTS.md) にあります。
 
 各スキルは `SKILL.md` であり、コードテンプレート、ビルド設定、スレッドのルール、フォールバックを含み、エージェントはコードを書く前にそれを読み込みます。
 
@@ -33,7 +33,7 @@ MJP-Paper-Skills は、Paper プラグイン開発のための検証済みプレ
 - **スレッドセーフな設計**：各スキルは、すべての呼び出しがどのスレッド（メイン、Netty IO、非同期）で実行されるかを明記しています。
 - **ツールに依存しない**：オープンな [Agent Skills](https://agentskills.io) 形式は、Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI などで動作します。
 - **2 つのトラック**：低レベルな作業向けの NMS スキル 16 個と、`paper-api` だけで動作する Paper API スキル 32 個があります。
-- **読みやすいドキュメント**：すべてのスキルは[ドキュメントサイト](https://mrpippi.github.io/MJP-Paper-Skills)でも公開されており、英語と繁体字中国語で読めます。
+- **読みやすいドキュメント**：すべてのスキルは[ドキュメントサイト](https://mrpippi.github.io/MJP-Skills)でも公開されており、英語と繁体字中国語で読めます。
 
 ## 目次
 
@@ -56,7 +56,7 @@ MJP-Paper-Skills は、Paper プラグイン開発のための検証済みプレ
 1. プラグインプロジェクトのルートフォルダで次を実行します。
 
    ```bash
-   npx skills add MrPippi/MJP-Paper-Skills
+   npx skills add MrPippi/MJP-Skills
    ```
 
 2. インストールするスキルを選びます。CLI は AI ツール（Claude Code、Codex、Cursor など）を検出し、どのツール向けにインストールするか、およびシンボリックリンク（推奨）とコピーのどちらにするかを尋ねます。
@@ -66,21 +66,21 @@ MJP-Paper-Skills は、Paper プラグイン開発のための検証済みプレ
 
 | 目的 | コマンド |
 |------|---------|
-| 利用可能なスキルを一覧表示 | `npx skills add MrPippi/MJP-Paper-Skills --list` |
-| スキルを 1 つインストール | `npx skills add MrPippi/MJP-Paper-Skills --skill paper-dialog-ui` |
-| 指定したツール向けにすべてをプロンプトなしでインストール | `npx skills add MrPippi/MJP-Paper-Skills --skill '*' -a claude-code codex -y` |
+| 利用可能なスキルを一覧表示 | `npx skills add MrPippi/MJP-Skills --list` |
+| スキルを 1 つインストール | `npx skills add MrPippi/MJP-Skills --skill paper-dialog-ui` |
+| 指定したツール向けにすべてをプロンプトなしでインストール | `npx skills add MrPippi/MJP-Skills --skill '*' -a claude-code codex -y` |
 | すべてのプロジェクト向けにインストール（例: `~/.claude/skills/`） | 任意の `add` コマンドに `-g` を付ける |
 | 更新の有無を確認 | `npx skills check` |
 | インストール済みのスキルを更新 | `npx skills update` |
-| リリース版をインストール | `npx skills add MrPippi/MJP-Paper-Skills@v7.12.1 --skill paper-dialog-ui` |
+| リリース版をインストール | `npx skills add MrPippi/MJP-Skills@v7.12.1 --skill paper-dialog-ui` |
 | スキルを削除 | `npx skills remove paper-dialog-ui` |
 
-スキルは自動では更新されません。`npx skills check` は `skills-lock.json` に記録された Git コミットとこのリポジトリの最新コミット（バージョン番号ではありません）を比較するため、`main` への新しいコミットはすべて更新として表示されます。検証済みのバージョンを使うには、[リリース](https://github.com/MrPippi/MJP-Paper-Skills/releases)のタグからインストールしてください。
+スキルは自動では更新されません。`npx skills check` は `skills-lock.json` に記録された Git コミットとこのリポジトリの最新コミット（バージョン番号ではありません）を比較するため、`main` への新しいコミットはすべて更新として表示されます。検証済みのバージョンを使うには、[リリース](https://github.com/MrPippi/MJP-Skills/releases)のタグからインストールしてください。
 
 <details>
 <summary>手動インストール</summary>
 
-`MJP-Paper-Skills/.claude/skills/` を、お使いの AI ツールがスキルを読み込むフォルダにコピーします。
+`MJP-Skills/.claude/skills/` を、お使いの AI ツールがスキルを読み込むフォルダにコピーします。
 
 | ツール | 一般的なプロジェクトパス |
 |------|---------------------|
@@ -90,8 +90,8 @@ MJP-Paper-Skills は、Paper プラグイン開発のための検証済みプレ
 | GitHub Copilot | `.github/skills/` |
 
 ```bash
-git clone https://github.com/MrPippi/MJP-Paper-Skills.git
-cp -r MJP-Paper-Skills/.claude/skills .agents/skills   # adjust the target for your tool
+git clone https://github.com/MrPippi/MJP-Skills.git
+cp -r MJP-Skills/.claude/skills .agents/skills   # adjust the target for your tool
 ```
 
 </details>
@@ -121,7 +121,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## スキルカタログ
 
-48 個のスキルはすべて、Paper 1.21.11 と 26.3 に対してコンパイル検証済みです。フィルターや完全なテンプレートは[ドキュメントサイト](https://mrpippi.github.io/MJP-Paper-Skills/docs/skills)で確認できます。機械可読なインデックスは [`Skills/skills-registry.yml`](Skills/skills-registry.yml) です。
+48 個のスキルはすべて、Paper 1.21.11 と 26.3 に対してコンパイル検証済みです。フィルターや完全なテンプレートは[ドキュメントサイト](https://mrpippi.github.io/MJP-Skills/docs/skills)で確認できます。機械可読なインデックスは [`Skills/skills-registry.yml`](Skills/skills-registry.yml) です。
 
 ### NMS（16 スキル、Paperweight userdev が必要）
 
@@ -221,7 +221,7 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 ## リポジトリ構成
 
 ```text
-MJP-Paper-Skills/
+MJP-Skills/
 ├── .claude/skills/           # コピーしてすぐ使えるスキルフォルダ（PLATFORM フォルダを除き Skills/ のミラー）
 ├── Skills/                   # 正規のスキルソース
 │   ├── skills-registry.yml   # 全 48 スキルのインデックス（paper-nms + paper-api）

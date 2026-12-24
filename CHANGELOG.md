@@ -1,13 +1,19 @@
 # Changelog
 
-本檔記錄 MJP-Paper-Skills（原名 MJP-Claude-Skills）的重要變更，格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
+本檔記錄 MJP Skills（repo 曾名 MJP-Claude-Skills、MJP-Paper-Skills）的重要變更，格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
 技能庫版本以 `Skills/skills-registry.yml` 的 `version` 為準。
 
 ## [Unreleased]
 
+### Changed — 專案更名為 MJP-Skills
+
+- repo 由 `MrPippi/MJP-Paper-Skills` 改為 `MrPippi/MJP-Skills`；舊的 GitHub 網址會自動轉址
+- 文件網站改為 <https://mrpippi.github.io/MJP-Skills>，**舊網站網址不再可用**
+- 安裝指令改為 `npx skills add MrPippi/MJP-Skills`
+
 ### Changed — 網站顯示名稱
 
-- 網站的分頁標題、頁尾、文件標題與搜尋說明統一為 **MJP Skills — Minecraft Java Plugin Skills**，與 README 標題一致；repo 名稱、網址與安裝指令不變
+- 網站的分頁標題、頁尾、文件標題與搜尋說明統一為 **MJP Skills — Minecraft Java Plugin Skills**，與 README 標題一致
 
 ## [7.12.1] - 2026-12-22
 

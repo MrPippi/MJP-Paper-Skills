@@ -2,7 +2,7 @@
 
 # Paper API Threading Rules / Paper API 執行緒規則
 
-Threading rules shared by the `Skills/paper/` skills. For NMS and Netty-level rules, see [`nms-threading.md`](https://github.com/MrPippi/MJP-Paper-Skills/blob/main/Skills/_shared/nms-threading.md).
+Threading rules shared by the `Skills/paper/` skills. For NMS and Netty-level rules, see [`nms-threading.md`](https://github.com/MrPippi/MJP-Skills/blob/main/Skills/_shared/nms-threading.md).
 
 ---
 
