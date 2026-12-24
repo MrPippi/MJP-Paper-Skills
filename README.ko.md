@@ -8,7 +8,7 @@
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-49-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Skills)](LICENSE)
@@ -21,7 +21,7 @@
 
 ---
 
-MJP Skills는 AI 코딩 도구에 Paper 플러그인 개발을 위한 검증된 플레이북을 제공합니다. 현재 NMS 이름, 올바른 스레드, 버전별 API 차이를 다룹니다. 작은 모델일수록 효과가 큽니다. 자체적으로 진행한 소규모 평가에서 Claude Haiku 5.5는 스킬이 있을 때 18회 중 14회, 없을 때 7회 통과했습니다. Claude Sonnet 5.6은 어느 쪽이든 거의 모두 통과했으므로(스킬 있음 14/15, 없음 15/15), 이 수준의 모델에서는 스킬을 검증된 참고 코드로 활용하세요. 방법과 한계는 [`eval/`](eval/RESULTS.md)에 있습니다.
+MJP Skills는 AI 코딩 도구에 Paper 플러그인 개발을 위한 검증된 플레이북을 제공합니다. 현재 NMS 이름, 올바른 스레드, 버전별 API 차이를 다룹니다. 작은 모델일수록 효과가 큽니다. 자체적으로 진행한 소규모 평가에서 Claude Haiku 5.5는 스킬이 있을 때 18회 중 14회, 없을 때 7회 통과했습니다. Claude Sonnet 5.6은 어느 쪽이든 거의 모두 통과했으므로(스킬 있음 14/15, 없음 15/15), 이 수준의 모델에서는 스킬을 검증된 참고 코드로 활용하세요. 더 강한 모델도 도움을 받은 사례가 하나 있습니다. 키트 편집기를 평소 말투로 요청했을 때 Claude Opus 5.6과 Sonnet 5.6은 스킬이 있으면 6회 중 6회, 없으면 0회 통과했습니다. 실패 원인은 매번 같았고, 드물지만 플레이어의 아이템이 사라지는 크래시 상황이었습니다. 방법과 한계는 [`eval/`](eval/RESULTS.md)에 있습니다.
 
 각 스킬은 코드 템플릿, 빌드 설정, 스레딩 규칙, 폴백을 담은 `SKILL.md`이며, 에이전트는 코드를 작성하기 전에 이를 읽습니다.
 
@@ -32,7 +32,7 @@ MJP Skills는 AI 코딩 도구에 Paper 플러그인 개발을 위한 검증된 
 - **공식 Mojang 이름**: NMS 코드는 Paperweight userdev와, 26.1부터 Minecraft가 난독화 없이 제공하는 이름을 사용합니다.
 - **스레드 안전 설계**: 각 스킬은 모든 호출이 어느 스레드(메인, Netty IO, 비동기)에서 실행되는지 명시합니다.
 - **도구에 종속되지 않음**: 개방형 [Agent Skills](https://agentskills.io) 형식은 Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI 등에서 동작합니다.
-- **두 가지 트랙**: 저수준 작업을 위한 NMS 스킬 16개와 `paper-api`만 필요한 Paper API 스킬 32개가 있습니다.
+- **두 가지 트랙**: 저수준 작업을 위한 NMS 스킬 16개와 `paper-api`만 필요한 Paper API 스킬 33개가 있습니다.
 - **읽기 쉬운 문서**: 모든 스킬은 [문서 사이트](https://mrpippi.github.io/MJP-Skills)에도 게시되어 있으며, 영어와 중국어 번체로 제공됩니다.
 
 ## 목차
@@ -121,7 +121,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## 스킬 카탈로그
 
-48개의 스킬은 모두 Paper 1.21.11과 26.3를 대상으로 컴파일 검증되었습니다. 필터와 전체 템플릿은 [문서 사이트](https://mrpippi.github.io/MJP-Skills/docs/skills)에서 확인할 수 있으며, 기계가 읽을 수 있는 색인은 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)입니다.
+49개의 스킬은 모두 Paper 1.21.11과 26.3를 대상으로 컴파일 검증되었습니다. 필터와 전체 템플릿은 [문서 사이트](https://mrpippi.github.io/MJP-Skills/docs/skills)에서 확인할 수 있으며, 기계가 읽을 수 있는 색인은 [`Skills/skills-registry.yml`](Skills/skills-registry.yml)입니다.
 
 ### NMS (스킬 16개, Paperweight userdev 필요)
 
@@ -144,7 +144,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 브리지 | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | Paperweight 없이 리플렉션으로 NMS에 접근 |
 | 브리지 | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | 멀티 버전 NMS 지원을 위한 어댑터 패턴 |
 
-### Paper API (스킬 32개, `paper-api`만 필요)
+### Paper API (스킬 33개, `paper-api`만 필요)
 
 | 카테고리 | 스킬 | 기능 |
 |----------|-------|--------------|
@@ -156,6 +156,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | 데이터 | [`paper-config-lang`](Skills/paper/paper-config-lang/SKILL.md) | 불변 설정 객체, 설정 버전 관리, MiniMessage 언어 파일 |
 | 데이터 | [`paper-datapack-bundling`](Skills/paper/paper-datapack-bundling/SKILL.md) | 플러그인 jar에 데이터 팩을 넣고 bootstrapper에서 활성화 |
 | 데이터 | [`paper-item-storage`](Skills/paper/paper-item-storage/SKILL.md) | 아이템 직렬화, 개인 창고, 배낭. 아이템 유실과 복제 방지 |
+| 데이터 | [`paper-temporary-inventory`](Skills/paper/paper-temporary-inventory/SKILL.md) | 플레이어 인벤토리를 잠시 교체(키트 편집기, 아레나 장비)하고 접속 종료, 사망, 크래시 후에도 원래 아이템을 반환 |
 | 연동 | [`paper-service-api`](Skills/paper/paper-service-api/SKILL.md) | ServicesManager를 통한 플러그인 간 API |
 | 연동 | [`paper-softdepend-hook`](Skills/paper/paper-softdepend-hook/SKILL.md) | Vault와 PlaceholderAPI용 소프트 의존성 훅 |
 | 연동 | [`paper-embedded-http`](Skills/paper/paper-embedded-http/SKILL.md) | localhost에 바인딩되고 요청 제한을 갖춘 내장 JSON HTTP API |
@@ -224,12 +225,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 MJP-Skills/
 ├── .claude/skills/           # 바로 복사해 쓸 수 있는 스킬 폴더 (PLATFORM 폴더를 제외하고 Skills/를 미러링)
 ├── Skills/                   # 표준 스킬 소스
-│   ├── skills-registry.yml   # 전체 48개 스킬 색인 (paper-nms + paper-api)
+│   ├── skills-registry.yml   # 전체 49개 스킬 색인 (paper-nms + paper-api)
 │   ├── _shared/              # 모든 스킬이 공유하는 스레딩 및 명명 규칙
 │   ├── paper-nms/PLATFORM.md # NMS build.gradle / paper-plugin.yml 템플릿, 버전 표
 │   ├── paper-api/PLATFORM.md # Paper API 빌드 설정, 소프트 의존성 좌표
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/ (NMS 스킬 16개)
-│   └── paper/<skill-id>/     # SKILL.md (긴 템플릿은 template.md) + examples.md + references/ (Paper API 스킬 32개)
+│   └── paper/<skill-id>/     # SKILL.md (긴 템플릿은 template.md) + examples.md + references/ (Paper API 스킬 33개)
 ├── scripts/                  # references/ 동기화, 템플릿 추출, 카탈로그 동기화, 실서버 검사, dev bundle canary
 ├── verify/                   # 추출한 템플릿을 버전별로 컴파일하는 Gradle 프로젝트
 │   └── runtime/              # 실서버 시나리오: 스킬별 프로브 플러그인과 예상 검사 항목

@@ -1,0 +1,4 @@
+name: LoanProbe
+version: '1.0'
+main: com.example.probe.loan.LoanProbe
+api-version: '${apiVersion}'

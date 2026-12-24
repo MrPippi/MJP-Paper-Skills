@@ -1,4 +1,4 @@
-version: "7.12.1"
+version: "7.13.0"
 updated: "2026-12-22"
 description: "MJP Skills — Minecraft Java Plugin Skills / 技能索引：NMS（paper-nms）與純 Paper API（paper-api），Paper 1.21.11 / 26.x"
 
@@ -1895,6 +1895,43 @@ skills:
       - "backpack"
       - "物品複製漏洞"
       - "BukkitObjectOutputStream"
+
+  - id: paper-temporary-inventory
+    version: "1.0.0"
+    status: active
+    platform: paper-api
+    category: paper-data
+    description: "暫時取走玩家背包並安全歸還：Kit 編輯器、競技場發裝；真實物品存進玩家 PDC，斷線、死亡、關服、當機都不遺失或複製 / Replace a player's inventory for a while and give it back safely: kit editors and arena loadouts; the real items wait in the player's PDC, so quit, death, shutdown and crash neither lose nor duplicate them"
+    skill_file: paper/paper-temporary-inventory/SKILL.md
+    examples_file: paper/paper-temporary-inventory/examples.md
+    inputs:
+      - name: base_package
+        description: "插件根 package"
+        required: true
+      - name: borrowed
+        description: "暫時發給玩家的物品"
+        required: true
+      - name: usable
+        description: "玩家能否使用、丟棄、撿取物品（編輯器為否，對戰為是）"
+        required: false
+    outputs:
+      - name: "InventoryLoan.java"
+        description: "真實物品存進 PDC 與歸還；處理斷線、登入、死亡、停用"
+      - name: "LoanGuard.java"
+        description: "編輯期間防止物品進出"
+      - name: "LoanPlugin.java"
+        description: "組裝"
+    tags: [paper-api, inventory, pdc, kit, minigame]
+    trigger_keywords:
+      - "Kit 編輯器"
+      - "暫存背包"
+      - "背包快照"
+      - "還原背包"
+      - "競技場發裝"
+      - "kit editor"
+      - "temporary inventory"
+      - "inventory snapshot"
+      - "save and restore inventory"
 
   - id: paper-mysql-pool
     version: "1.0.0"

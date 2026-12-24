@@ -8,7 +8,7 @@ Mojang 公式名称を使う低レベルな NMS と純粋な Paper API に対応
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-49-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Skills)](LICENSE)
@@ -21,7 +21,7 @@ Mojang 公式名称を使う低レベルな NMS と純粋な Paper API に対応
 
 ---
 
-MJP Skills は、Paper プラグイン開発のための検証済みプレイブックを AI コーディングツールに提供します。現行の NMS 名称、正しいスレッド、バージョン間の API の違いを扱います。効果が大きいのは小型のモデルです。私たちが行った小規模な評価では、Claude Haiku 5.5 はスキルありで 18 回中 14 回、スキルなしで 7 回合格しました。Claude Sonnet 5.6 はどちらでもほぼすべて合格したため（スキルあり 14/15、スキルなし 15/15）、このクラスのモデルでは、スキルを検証済みの参考コードとしてお使いください。方法と限界は [`eval/`](eval/RESULTS.md) にあります。
+MJP Skills は、Paper プラグイン開発のための検証済みプレイブックを AI コーディングツールに提供します。現行の NMS 名称、正しいスレッド、バージョン間の API の違いを扱います。効果が大きいのは小型のモデルです。私たちが行った小規模な評価では、Claude Haiku 5.5 はスキルありで 18 回中 14 回、スキルなしで 7 回合格しました。Claude Sonnet 5.6 はどちらでもほぼすべて合格したため（スキルあり 14/15、スキルなし 15/15）、このクラスのモデルでは、スキルを検証済みの参考コードとしてお使いください。より強力なモデルでも効果が出た例が 1 つあります。キットエディターを普段の言い方で依頼した場合、Claude Opus 5.6 と Sonnet 5.6 はスキルありで 6 回中 6 回、なしでは 0 回の合格でした。失敗の原因は毎回同じで、まれに起こりプレイヤーのアイテムが失われるクラッシュです。方法と限界は [`eval/`](eval/RESULTS.md) にあります。
 
 各スキルは `SKILL.md` であり、コードテンプレート、ビルド設定、スレッドのルール、フォールバックを含み、エージェントはコードを書く前にそれを読み込みます。
 
@@ -32,7 +32,7 @@ MJP Skills は、Paper プラグイン開発のための検証済みプレイブ
 - **Mojang 公式名称**：NMS コードは Paperweight userdev と、26.1 以降 Minecraft が難読化せずに提供している名称を使います。
 - **スレッドセーフな設計**：各スキルは、すべての呼び出しがどのスレッド（メイン、Netty IO、非同期）で実行されるかを明記しています。
 - **ツールに依存しない**：オープンな [Agent Skills](https://agentskills.io) 形式は、Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Gemini CLI などで動作します。
-- **2 つのトラック**：低レベルな作業向けの NMS スキル 16 個と、`paper-api` だけで動作する Paper API スキル 32 個があります。
+- **2 つのトラック**：低レベルな作業向けの NMS スキル 16 個と、`paper-api` だけで動作する Paper API スキル 33 個があります。
 - **読みやすいドキュメント**：すべてのスキルは[ドキュメントサイト](https://mrpippi.github.io/MJP-Skills)でも公開されており、英語と繁体字中国語で読めます。
 
 ## 目次
@@ -121,7 +121,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 
 ## スキルカタログ
 
-48 個のスキルはすべて、Paper 1.21.11 と 26.3 に対してコンパイル検証済みです。フィルターや完全なテンプレートは[ドキュメントサイト](https://mrpippi.github.io/MJP-Skills/docs/skills)で確認できます。機械可読なインデックスは [`Skills/skills-registry.yml`](Skills/skills-registry.yml) です。
+49 個のスキルはすべて、Paper 1.21.11 と 26.3 に対してコンパイル検証済みです。フィルターや完全なテンプレートは[ドキュメントサイト](https://mrpippi.github.io/MJP-Skills/docs/skills)で確認できます。機械可読なインデックスは [`Skills/skills-registry.yml`](Skills/skills-registry.yml) です。
 
 ### NMS（16 スキル、Paperweight userdev が必要）
 
@@ -144,7 +144,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | ブリッジ | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | Paperweight を使わない、リフレクションベースの NMS アクセス |
 | ブリッジ | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | マルチバージョン NMS 対応のためのアダプターパターン |
 
-### Paper API（32 スキル、`paper-api` のみ必要）
+### Paper API（33 スキル、`paper-api` のみ必要）
 
 | カテゴリ | スキル | 内容 |
 |----------|-------|--------------|
@@ -156,6 +156,7 @@ Before writing Paper plugin code, find the matching skill in <skills-folder>/ski
 | データ | [`paper-config-lang`](Skills/paper/paper-config-lang/SKILL.md) | イミュータブルな設定オブジェクト、設定のバージョン管理、MiniMessage 言語ファイル |
 | データ | [`paper-datapack-bundling`](Skills/paper/paper-datapack-bundling/SKILL.md) | プラグイン jar 内のデータパックを bootstrapper から有効化 |
 | データ | [`paper-item-storage`](Skills/paper/paper-item-storage/SKILL.md) | アイテムのシリアライズ、個人倉庫、バックパック。消失も複製も防止 |
+| データ | [`paper-temporary-inventory`](Skills/paper/paper-temporary-inventory/SKILL.md) | プレイヤーのインベントリを一時的に入れ替え（キットエディター、アリーナ装備）、切断・死亡・クラッシュ後も本来のアイテムを返却 |
 | 連携 | [`paper-service-api`](Skills/paper/paper-service-api/SKILL.md) | ServicesManager によるプラグイン間 API |
 | 連携 | [`paper-softdepend-hook`](Skills/paper/paper-softdepend-hook/SKILL.md) | Vault と PlaceholderAPI のソフト依存関係フック |
 | 連携 | [`paper-embedded-http`](Skills/paper/paper-embedded-http/SKILL.md) | localhost にバインドし、レート制限を備えた組み込み JSON HTTP API |
@@ -224,12 +225,12 @@ Your request ──▶ skill description ──▶ SKILL.md ──▶ references
 MJP-Skills/
 ├── .claude/skills/           # コピーしてすぐ使えるスキルフォルダ（PLATFORM フォルダを除き Skills/ のミラー）
 ├── Skills/                   # 正規のスキルソース
-│   ├── skills-registry.yml   # 全 48 スキルのインデックス（paper-nms + paper-api）
+│   ├── skills-registry.yml   # 全 49 スキルのインデックス（paper-nms + paper-api）
 │   ├── _shared/              # すべてのスキルで共通のスレッドと命名のルール
 │   ├── paper-nms/PLATFORM.md # NMS 用 build.gradle / paper-plugin.yml テンプレート、バージョン表
 │   ├── paper-api/PLATFORM.md # Paper API のビルド設定、ソフト依存関係の座標
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/（NMS スキル 16 個）
-│   └── paper/<skill-id>/     # SKILL.md（長いテンプレートは template.md）+ examples.md + references/（Paper API スキル 32 個）
+│   └── paper/<skill-id>/     # SKILL.md（長いテンプレートは template.md）+ examples.md + references/（Paper API スキル 33 個）
 ├── scripts/                  # references/ の同期、テンプレート抽出、カタログ同期、実機チェック、dev bundle canary
 ├── verify/                   # 抽出したテンプレートをバージョンごとにコンパイルする Gradle プロジェクト
 │   └── runtime/              # 実機シナリオ：スキルごとのプローブプラグインと期待するチェック

@@ -19,6 +19,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.entity.Player;
@@ -49,11 +52,24 @@ public final class TestClient {
     }
 
     public static TestClient join(Location at, String name) {
+        return join(at, name, false);
+    }
+
+    /** Joins with the data of the player file, like a player who comes back; {@link #join} always starts as a new player. */
+    public static TestClient rejoin(Location at, String name) {
+        return join(at, name, true);
+    }
+
+    private static TestClient join(Location at, String name, boolean saved) {
         ServerLevel level = ((CraftWorld) at.getWorld()).getHandle();
         MinecraftServer server = level.getServer();
         GameProfile profile = new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name);
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer handle = new ServerPlayer(server, level, profile, cookie.clientInformation());
+        if (saved) {
+            server.getPlayerList().loadPlayerData(new NameAndId(profile))
+                    .ifPresent(tag -> handle.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), tag)));
+        }
         handle.snapTo(at.getX(), at.getY(), at.getZ(), at.getYaw(), at.getPitch());
 
         Connection connection = new Connection(PacketFlow.SERVERBOUND);

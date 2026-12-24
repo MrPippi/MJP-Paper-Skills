@@ -19,6 +19,7 @@ skill addresses:
 | `nms-actionbar` | `nms-packet-sender` | An NMS packet reaches a (simulated) online player |
 | `economy` | `paper-economy-ledger` | Eight threads at once, overflow, speed, and correct balances after the server process is killed twice |
 | `item-vault` | `paper-item-storage` | Two viewers, instant reopening, disconnecting and stopping the server with an open vault: no item lost or duplicated |
+| `kit-editor` | `paper-temporary-inventory` | A player's real items are put aside while they arrange a kit: dying, disconnecting, containers, dropped items, and the server stopped or killed at three moments |
 | `nms-guard` | `nms-custom-entity` | Minecraft 1.21.11: an NMS mob attacks only skeletons, does not burn, and is still a guard after a restart |
 
 Results so far: [`RESULTS.md`](RESULTS.md).
@@ -46,7 +47,7 @@ one thing:
 ## Running it
 
 Requires Claude Code logged in (or `CLAUDE_CODE_OAUTH_TOKEN` / `ANTHROPIC_API_KEY`), JDK 25 and Node.js.
-Generation uses your Claude plan or API credits: 18 agent runs per repeat of the nine tasks.
+Generation uses your Claude plan or API credits: 20 agent runs per repeat of the ten tasks.
 
 ```bash
 node scripts/eval-generate.mjs --out verify/build/eval/run1            # all tasks, both conditions

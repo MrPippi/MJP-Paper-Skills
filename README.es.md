@@ -8,7 +8,7 @@ NMS de bajo nivel con los nombres oficiales de Mojang y Paper API puro, para cua
 
 [![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.3-2ea44f)](https://papermc.io)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange)](https://adoptium.net)
-[![Skills](https://img.shields.io/badge/skills-48-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
+[![Skills](https://img.shields.io/badge/skills-49-blue)](https://mrpippi.github.io/MJP-Skills/docs/skills)
 [![Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-8a63d2)](https://agentskills.io)
 [![Skills compile](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml/badge.svg)](https://github.com/MrPippi/MJP-Skills/actions/workflows/skills-compile.yml)
 [![License: MIT](https://img.shields.io/github/license/MrPippi/MJP-Skills)](LICENSE)
@@ -21,7 +21,7 @@ NMS de bajo nivel con los nombres oficiales de Mojang y Paper API puro, para cua
 
 ---
 
-MJP Skills da a las herramientas de programación con IA una guía contrastada para plugins de Paper: nombres de NMS actuales, los hilos correctos y las diferencias de API entre versiones. Los modelos más pequeños son los que más ganan. En nuestra propia evaluación, de tamaño reducido, Claude Haiku 5.5 superó 14 de 18 ejecuciones con los skills y 7 de 18 sin ellos; Claude Sonnet 5.6 superó casi todo en ambos casos (14 de 15 con ellos, 15 de 15 sin ellos), así que con un modelo de ese nivel conviene usar los skills como código de referencia comprobado. Método y límites: [`eval/`](eval/RESULTS.md).
+MJP Skills da a las herramientas de programación con IA una guía contrastada para plugins de Paper: nombres de NMS actuales, los hilos correctos y las diferencias de API entre versiones. Los modelos más pequeños son los que más ganan. En nuestra propia evaluación, de tamaño reducido, Claude Haiku 5.5 superó 14 de 18 ejecuciones con los skills y 7 de 18 sin ellos; Claude Sonnet 5.6 superó casi todo en ambos casos (14 de 15 con ellos, 15 de 15 sin ellos), así que con un modelo de ese nivel conviene usar los skills como código de referencia comprobado. Hay un caso en el que también ganaron los modelos más potentes: al pedir un editor de kits con palabras corrientes, Claude Opus 5.6 y Sonnet 5.6 superaron 6 de 6 ejecuciones con el skill y 0 de 6 sin él, siempre por la misma caída poco frecuente del servidor que hace perder los ítems del jugador. Método y límites: [`eval/`](eval/RESULTS.md).
 
 Cada skill es un `SKILL.md` con una plantilla de código, la configuración de compilación, las reglas de hilos y las alternativas de respaldo que el agente lee antes de escribir código.
 
@@ -32,7 +32,7 @@ Cada skill es un `SKILL.md` con una plantilla de código, la configuración de c
 - **Nombres oficiales de Mojang**: el código NMS usa Paperweight userdev y los nombres que Minecraft distribuye sin ofuscar desde la 26.1.
 - **Seguro entre hilos por diseño**: cada skill indica en qué hilo se ejecuta cada llamada (principal, Netty IO o asíncrono).
 - **Independiente de la herramienta**: el formato abierto [Agent Skills](https://agentskills.io) funciona con Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI y más.
-- **Dos vertientes**: 16 skills de NMS para trabajo de bajo nivel y 32 skills de Paper API que solo necesitan `paper-api`.
+- **Dos vertientes**: 16 skills de NMS para trabajo de bajo nivel y 33 skills de Paper API que solo necesitan `paper-api`.
 - **Documentación legible**: cada skill también se publica en el [sitio de documentación](https://mrpippi.github.io/MJP-Skills), en inglés y chino tradicional.
 
 ## Contenido
@@ -121,7 +121,7 @@ Describe la funcionalidad con lenguaje natural. La herramienta compara tu petici
 
 ## Catálogo de skills
 
-48 skills, todos verificados por compilación con Paper 1.21.11 y 26.3. Explóralos con filtros y plantillas completas en el [sitio de documentación](https://mrpippi.github.io/MJP-Skills/docs/skills); el índice legible por máquina es [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
+49 skills, todos verificados por compilación con Paper 1.21.11 y 26.3. Explóralos con filtros y plantillas completas en el [sitio de documentación](https://mrpippi.github.io/MJP-Skills/docs/skills); el índice legible por máquina es [`Skills/skills-registry.yml`](Skills/skills-registry.yml).
 
 ### NMS (16 skills, requiere Paperweight userdev)
 
@@ -144,7 +144,7 @@ Describe la funcionalidad con lenguaje natural. La herramienta compara tu petici
 | Puente | [`nms-reflection-bridge`](Skills/nms/nms-reflection-bridge/SKILL.md) | Acceso a NMS mediante reflexión, sin Paperweight |
 | Puente | [`nms-version-adapter`](Skills/nms/nms-version-adapter/SKILL.md) | Patrón Adapter para soporte NMS multiversión |
 
-### Paper API (32 skills, requiere solo `paper-api`)
+### Paper API (33 skills, requiere solo `paper-api`)
 
 | Categoría | Skill | Qué hace |
 |----------|-------|--------------|
@@ -156,6 +156,7 @@ Describe la funcionalidad con lenguaje natural. La herramienta compara tu petici
 | Datos | [`paper-config-lang`](Skills/paper/paper-config-lang/SKILL.md) | Objetos de configuración inmutables, versionado de configuración y archivos de idioma con MiniMessage |
 | Datos | [`paper-datapack-bundling`](Skills/paper/paper-datapack-bundling/SKILL.md) | Data packs dentro del jar del plugin, activados desde un bootstrapper |
 | Datos | [`paper-item-storage`](Skills/paper/paper-item-storage/SKILL.md) | Serialización de ítems, bóvedas y mochilas sin perder ni duplicar ítems |
+| Datos | [`paper-temporary-inventory`](Skills/paper/paper-temporary-inventory/SKILL.md) | Prestar otros ítems al jugador (editores de kits, equipo de arena) y devolver los reales tras una desconexión, muerte o caída del servidor |
 | Integración | [`paper-service-api`](Skills/paper/paper-service-api/SKILL.md) | APIs entre plugins mediante ServicesManager |
 | Integración | [`paper-softdepend-hook`](Skills/paper/paper-softdepend-hook/SKILL.md) | Hooks de dependencias suaves para Vault y PlaceholderAPI |
 | Integración | [`paper-embedded-http`](Skills/paper/paper-embedded-http/SKILL.md) | API HTTP JSON embebida enlazada a localhost, con limitación de tasa |
@@ -224,12 +225,12 @@ Las plantillas canónicas de `build.gradle` y `paper-plugin.yml` están en los d
 MJP-Skills/
 ├── .claude/skills/           # Carpeta de skills lista para copiar (refleja Skills/, salvo las carpetas PLATFORM)
 ├── Skills/                   # Fuentes canónicas de los skills
-│   ├── skills-registry.yml   # Índice de los 48 skills (paper-nms + paper-api)
+│   ├── skills-registry.yml   # Índice de los 49 skills (paper-nms + paper-api)
 │   ├── _shared/              # Reglas de hilos y nomenclatura compartidas por todos los skills
 │   ├── paper-nms/PLATFORM.md # Plantillas de build.gradle / paper-plugin.yml para NMS, tabla de versiones
 │   ├── paper-api/PLATFORM.md # Configuración de compilación de Paper API, coordenadas de dependencias suaves
 │   ├── nms/<skill-id>/       # SKILL.md + examples.md + references/ (16 skills de NMS)
-│   └── paper/<skill-id>/     # SKILL.md (+ template.md para plantillas largas) + examples.md + references/ (32 skills de Paper API)
+│   └── paper/<skill-id>/     # SKILL.md (+ template.md para plantillas largas) + examples.md + references/ (33 skills de Paper API)
 ├── scripts/                  # sincronización de references/, extracción de plantillas, sincronización del catálogo, comprobaciones en servidor, canary del dev bundle
 ├── verify/                   # Proyecto Gradle que compila las plantillas extraídas para cada versión
 │   └── runtime/              # Escenarios en servidor real: plugins de sondeo y comprobaciones esperadas por skill
